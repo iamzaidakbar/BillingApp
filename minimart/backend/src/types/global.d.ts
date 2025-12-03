@@ -5,6 +5,7 @@ declare namespace NodeJS {
     NODE_ENV: 'development' | 'production' | 'test';
     PORT: string;
     MONGO_URI: string;
+    ADMIN_SECRET: string;
   }
 }
 
@@ -16,4 +17,3 @@ declare namespace Express {
 }
 
 export {};
-

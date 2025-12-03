@@ -1,11 +1,25 @@
 import { Router, Request, Response } from 'express';
+import adminSecret from '../middleware/adminSecret';
+import categoryRoutes from './category.routes';
+import itemRoutes from './item.routes';
+import saleRoutes from './sale.routes';
 
 const router = Router();
 
-// Health check endpoint
+/**
+ * @route   GET /api/health
+ * @desc    Health check endpoint (public)
+ * @access  Public
+ */
 router.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok' });
 });
 
-export default router;
+/**
+ * Protected routes - require x-admin-secret header
+ */
+router.use('/categories', adminSecret, categoryRoutes);
+router.use('/items', adminSecret, itemRoutes);
+router.use('/sales', adminSecret, saleRoutes);
 
+export default router;
