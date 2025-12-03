@@ -1,5 +1,5 @@
 import Sale from '../models/Sale';
-import { Types } from 'mongoose';
+import { Types, PipelineStage } from 'mongoose';
 
 export interface DailySummary {
   totalSalesCount: number;
@@ -50,7 +50,7 @@ export const reportService = {
     endOfDay.setUTCHours(23, 59, 59, 999);
 
     // Aggregate summary
-    const summaryPipeline = [
+    const summaryPipeline: PipelineStage[] = [
       {
         $match: {
           createdAt: { $gte: startOfDay, $lte: endOfDay },
@@ -84,7 +84,7 @@ export const reportService = {
         };
 
     // Aggregate top items
-    const topItemsPipeline = [
+    const topItemsPipeline: PipelineStage[] = [
       {
         $match: {
           createdAt: { $gte: startOfDay, $lte: endOfDay },
@@ -136,14 +136,13 @@ export const reportService = {
     const endDate = new Date(to);
     endDate.setUTCHours(23, 59, 59, 999);
 
-    // Build match criteria
-    const matchCriteria: Record<string, unknown> = {
-      createdAt: { $gte: startDate, $lte: endDate },
-    };
-
-    // Build pipeline
-    const pipeline: Record<string, unknown>[] = [
-      { $match: matchCriteria },
+    // Build pipeline dynamically
+    const pipeline: PipelineStage[] = [
+      {
+        $match: {
+          createdAt: { $gte: startDate, $lte: endDate },
+        },
+      },
       { $unwind: '$items' },
     ];
 
@@ -155,17 +154,16 @@ export const reportService = {
     }
 
     // Group by item
-    pipeline.push(
-      {
-        $group: {
-          _id: '$items.itemId',
-          name: { $first: '$items.name' },
-          qtySold: { $sum: '$items.qty' },
-          revenue: { $sum: '$items.lineTotal' },
-        },
+    pipeline.push({
+      $group: {
+        _id: '$items.itemId',
+        name: { $first: '$items.name' },
+        qtySold: { $sum: '$items.qty' },
+        revenue: { $sum: '$items.lineTotal' },
       },
-      { $sort: { revenue: -1 } }
-    );
+    });
+
+    pipeline.push({ $sort: { revenue: -1 } });
 
     // Calculate tax collected (need to lookup item taxRate)
     pipeline.push({
@@ -216,4 +214,3 @@ export const reportService = {
 };
 
 export default reportService;
-
