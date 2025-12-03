@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import Sale from '../models/Sale';
 import Item from '../models/Item';
 import { ISaleDocument, CreateSaleDTO, ISaleItem } from '../types/sale.types';
@@ -22,6 +23,16 @@ export const saleService = {
     for (const saleItem of data.items) {
       if (!itemMap.has(saleItem.itemId)) {
         throw new Error(`Item with ID ${saleItem.itemId} not found or inactive`);
+      }
+    }
+
+    // Validate stock levels
+    for (const saleItem of data.items) {
+      const dbItem = itemMap.get(saleItem.itemId)!;
+      if (dbItem.stockLevel < saleItem.qty) {
+        throw new Error(
+          `Insufficient stock for "${dbItem.name}". Available: ${dbItem.stockLevel}, Requested: ${saleItem.qty}`
+        );
       }
     }
 
@@ -53,8 +64,8 @@ export const saleService = {
     // Calculate total
     const total = subtotal + taxTotal - discount;
 
-    // Generate temporary invoice number
-    const invoiceNumber = `TEMP-${Date.now()}`;
+    // Generate unique invoice number
+    const invoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
     // Create sale document
     const sale = new Sale({
@@ -67,7 +78,17 @@ export const saleService = {
       paymentMethod: data.paymentMethod,
     });
 
-    return sale.save();
+    // Save the sale
+    const savedSale = await sale.save();
+
+    // Deduct stock levels
+    for (const saleItem of data.items) {
+      await Item.findByIdAndUpdate(saleItem.itemId, {
+        $inc: { stockLevel: -saleItem.qty },
+      });
+    }
+
+    return savedSale;
   },
 
   /**
@@ -118,4 +139,3 @@ export const saleService = {
 };
 
 export default saleService;
-

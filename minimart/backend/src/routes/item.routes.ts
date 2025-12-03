@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import itemController from '../controllers/item.controller';
+import { validateObjectId } from '../middleware/validateObjectId';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get('/', itemController.getAll);
  * @access  Protected (x-admin-secret)
  * @query   populate - Include category data (default: true)
  */
-router.get('/:id', itemController.getById);
+router.get('/:id', validateObjectId('id'), itemController.getById);
 
 /**
  * @route   POST /api/items
@@ -35,14 +36,13 @@ router.post('/', itemController.create);
  * @access  Protected (x-admin-secret)
  * @body    { name?: string, categoryId?: string, unitPrice?: number, taxRate?: number, sku?: string, isActive?: boolean, stockLevel?: number }
  */
-router.put('/:id', itemController.update);
+router.put('/:id', validateObjectId('id'), itemController.update);
 
 /**
  * @route   DELETE /api/items/:id
  * @desc    Soft delete an item (set isActive = false)
  * @access  Protected (x-admin-secret)
  */
-router.delete('/:id', itemController.delete);
+router.delete('/:id', validateObjectId('id'), itemController.delete);
 
 export default router;
-

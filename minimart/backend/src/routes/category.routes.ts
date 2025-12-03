@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import categoryController from '../controllers/category.controller';
+import { validateObjectId } from '../middleware/validateObjectId';
 
 const router = Router();
 
@@ -16,7 +17,7 @@ router.get('/', categoryController.getAll);
  * @desc    Get a single category by ID
  * @access  Protected (x-admin-secret)
  */
-router.get('/:id', categoryController.getById);
+router.get('/:id', validateObjectId('id'), categoryController.getById);
 
 /**
  * @route   POST /api/categories
@@ -32,14 +33,13 @@ router.post('/', categoryController.create);
  * @access  Protected (x-admin-secret)
  * @body    { name?: string, order?: number, isActive?: boolean }
  */
-router.put('/:id', categoryController.update);
+router.put('/:id', validateObjectId('id'), categoryController.update);
 
 /**
  * @route   DELETE /api/categories/:id
  * @desc    Soft delete a category (set isActive = false)
  * @access  Protected (x-admin-secret)
  */
-router.delete('/:id', categoryController.delete);
+router.delete('/:id', validateObjectId('id'), categoryController.delete);
 
 export default router;
-

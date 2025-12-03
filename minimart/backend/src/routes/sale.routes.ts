@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import saleController from '../controllers/sale.controller';
+import { validateObjectId } from '../middleware/validateObjectId';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get('/', saleController.getAll);
  * @desc    Get a single sale by ID
  * @access  Protected (x-admin-secret)
  */
-router.get('/:id', saleController.getById);
+router.get('/:id', validateObjectId('id'), saleController.getById);
 
 /**
  * @route   POST /api/sales
@@ -30,4 +31,3 @@ router.get('/:id', saleController.getById);
 router.post('/', saleController.create);
 
 export default router;
-
