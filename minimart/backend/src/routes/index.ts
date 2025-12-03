@@ -3,6 +3,7 @@ import adminSecret from '../middleware/adminSecret';
 import categoryRoutes from './category.routes';
 import itemRoutes from './item.routes';
 import saleRoutes from './sale.routes';
+import reportRoutes from '../reports/report.routes';
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.get('/health', (_req: Request, res: Response) => {
 router.use('/categories', adminSecret, categoryRoutes);
 router.use('/items', adminSecret, itemRoutes);
 router.use('/sales', adminSecret, saleRoutes);
+router.use('/reports', adminSecret, reportRoutes);
 
 export default router;
