@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: minimart-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - minimart-network
+
+  backend:
+    build: ./backend
+    container_name: minimart-backend
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - MONGO_URI=mongodb://mongo:27017/minimart
+    depends_on:
+      - mongo
+    networks:
+      - minimart-network
+
+  frontend:
+    build: ./frontend
+    container_name: minimart-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    networks:
+      - minimart-network
+
+volumes:
+  mongo-data:
+
+networks:
+  minimart-network:
+    driver: bridge
+
