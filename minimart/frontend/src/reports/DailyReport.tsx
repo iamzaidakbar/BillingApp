@@ -9,6 +9,7 @@ import {
   Package,
 } from 'lucide-react';
 import api from '../lib/api';
+import { getLocalDateString, formatDate } from '../lib/date';
 import { DateFilter } from './ReportFilters';
 import { exportCSV, formatDateForFilename } from './ExportCSV';
 
@@ -33,10 +34,8 @@ interface DailyReportData {
 }
 
 export function DailyReport() {
-  const [date, setDate] = useState(() => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  });
+  // Use local date (IST) for default
+  const [date, setDate] = useState(() => getLocalDateString());
   const [reportData, setReportData] = useState<DailyReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -189,7 +188,7 @@ export function DailyReport() {
             <div className="p-6 border-b border-slate-800">
               <h3 className="text-lg font-semibold text-white">Top Selling Items</h3>
               <p className="text-sm text-slate-400 mt-1">
-                Items sold on {new Date(reportData.date).toLocaleDateString('en-IN')}
+                Items sold on {formatDate(reportData.date + 'T00:00:00')}
               </p>
             </div>
 
@@ -261,4 +260,3 @@ export function DailyReport() {
 }
 
 export default DailyReport;
-

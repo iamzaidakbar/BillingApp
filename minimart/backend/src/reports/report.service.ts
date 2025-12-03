@@ -1,5 +1,6 @@
 import Sale from '../models/Sale';
 import { Types, PipelineStage } from 'mongoose';
+import { getDayRangeIST, formatDateIST } from '../utils/date';
 
 export interface DailySummary {
   totalSalesCount: number;
@@ -40,14 +41,11 @@ export interface ItemSalesReportResult {
 export const reportService = {
   /**
    * Get daily sales report
+   * @param dateStr - Date string in YYYY-MM-DD format (interpreted as IST)
    */
-  async getDailyReport(date: Date): Promise<DailyReportResult> {
-    // Set date range for the entire day (using UTC to match MongoDB timestamps)
-    const startOfDay = new Date(date);
-    startOfDay.setUTCHours(0, 0, 0, 0);
-
-    const endOfDay = new Date(date);
-    endOfDay.setUTCHours(23, 59, 59, 999);
+  async getDailyReport(dateStr: string): Promise<DailyReportResult> {
+    // Get IST day boundaries in UTC for MongoDB query
+    const { startOfDay, endOfDay } = getDayRangeIST(dateStr);
 
     // Aggregate summary
     const summaryPipeline: PipelineStage[] = [
@@ -115,7 +113,7 @@ export const reportService = {
     const topItems = await Sale.aggregate(topItemsPipeline);
 
     return {
-      date: date.toISOString().split('T')[0],
+      date: dateStr,
       summary,
       topItems,
     };
@@ -123,18 +121,18 @@ export const reportService = {
 
   /**
    * Get item-wise sales report
+   * @param fromStr - Start date string in YYYY-MM-DD format (interpreted as IST)
+   * @param toStr - End date string in YYYY-MM-DD format (interpreted as IST)
+   * @param itemId - Optional item ID to filter by
    */
   async getItemSalesReport(
-    from: Date,
-    to: Date,
+    fromStr: string,
+    toStr: string,
     itemId?: string
   ): Promise<ItemSalesReportResult> {
-    // Set time boundaries (using UTC to match MongoDB timestamps)
-    const startDate = new Date(from);
-    startDate.setUTCHours(0, 0, 0, 0);
-
-    const endDate = new Date(to);
-    endDate.setUTCHours(23, 59, 59, 999);
+    // Get IST day boundaries in UTC for MongoDB query
+    const { startOfDay: startDate } = getDayRangeIST(fromStr);
+    const { endOfDay: endDate } = getDayRangeIST(toStr);
 
     // Build pipeline dynamically
     const pipeline: PipelineStage[] = [
@@ -205,8 +203,8 @@ export const reportService = {
 
     return {
       range: {
-        from: startDate.toISOString().split('T')[0],
-        to: endDate.toISOString().split('T')[0],
+        from: fromStr,
+        to: toStr,
       },
       items,
     };

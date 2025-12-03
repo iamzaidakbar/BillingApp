@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import reportService from './report.service';
+import { formatDateIST } from '../utils/date';
 
 export const reportController = {
   /**
@@ -10,11 +11,11 @@ export const reportController = {
     try {
       const { date } = req.query;
 
-      // Parse date or use today
-      let reportDate: Date;
+      // Parse date or use today (in IST)
+      let dateStr: string;
       if (date && typeof date === 'string') {
-        reportDate = new Date(date);
-        if (isNaN(reportDate.getTime())) {
+        // Validate date format (YYYY-MM-DD)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           res.status(400).json({
             success: false,
             error: 'Validation Error',
@@ -22,11 +23,13 @@ export const reportController = {
           });
           return;
         }
+        dateStr = date;
       } else {
-        reportDate = new Date();
+        // Use today's date in IST
+        dateStr = formatDateIST(new Date());
       }
 
-      const report = await reportService.getDailyReport(reportDate);
+      const report = await reportService.getDailyReport(dateStr);
 
       res.json({
         success: true,
@@ -50,13 +53,13 @@ export const reportController = {
     try {
       const { from, to, itemId } = req.query;
 
-      // Default date range: last 7 days
-      let fromDate: Date;
-      let toDate: Date;
+      // Default date range: last 7 days (in IST)
+      let fromStr: string;
+      let toStr: string;
 
       if (from && typeof from === 'string') {
-        fromDate = new Date(from);
-        if (isNaN(fromDate.getTime())) {
+        // Validate date format (YYYY-MM-DD)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) {
           res.status(400).json({
             success: false,
             error: 'Validation Error',
@@ -64,14 +67,17 @@ export const reportController = {
           });
           return;
         }
+        fromStr = from;
       } else {
-        fromDate = new Date();
+        // Default to 7 days ago in IST
+        const fromDate = new Date();
         fromDate.setDate(fromDate.getDate() - 7);
+        fromStr = formatDateIST(fromDate);
       }
 
       if (to && typeof to === 'string') {
-        toDate = new Date(to);
-        if (isNaN(toDate.getTime())) {
+        // Validate date format (YYYY-MM-DD)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) {
           res.status(400).json({
             success: false,
             error: 'Validation Error',
@@ -79,12 +85,14 @@ export const reportController = {
           });
           return;
         }
+        toStr = to;
       } else {
-        toDate = new Date();
+        // Default to today in IST
+        toStr = formatDateIST(new Date());
       }
 
       // Validate date range
-      if (fromDate > toDate) {
+      if (fromStr > toStr) {
         res.status(400).json({
           success: false,
           error: 'Validation Error',
@@ -117,8 +125,8 @@ export const reportController = {
       }
 
       const report = await reportService.getItemSalesReport(
-        fromDate,
-        toDate,
+        fromStr,
+        toStr,
         validatedItemId
       );
 
@@ -138,4 +146,3 @@ export const reportController = {
 };
 
 export default reportController;
-

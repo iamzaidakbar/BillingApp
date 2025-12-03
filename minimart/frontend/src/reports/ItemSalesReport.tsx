@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Download, RefreshCw, Package, TrendingUp } from 'lucide-react';
 import api from '../lib/api';
+import { getLocalDateString, getDaysAgo, formatDate } from '../lib/date';
 import { DateRangeFilter, ItemFilter } from './ReportFilters';
 import { exportCSV, formatDateForFilename } from './ExportCSV';
 import { Item } from '../types';
@@ -22,14 +23,9 @@ interface ItemSalesReportData {
 }
 
 export function ItemSalesReport() {
-  const [fromDate, setFromDate] = useState(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 7);
-    return date.toISOString().split('T')[0];
-  });
-  const [toDate, setToDate] = useState(() => {
-    return new Date().toISOString().split('T')[0];
-  });
+  // Use local dates (IST)
+  const [fromDate, setFromDate] = useState(() => getDaysAgo(7));
+  const [toDate, setToDate] = useState(() => getLocalDateString());
   const [selectedItem, setSelectedItem] = useState('');
   const [items, setItems] = useState<Item[]>([]);
   const [reportData, setReportData] = useState<ItemSalesReportData | null>(null);
@@ -208,8 +204,8 @@ export function ItemSalesReport() {
             <div className="p-6 border-b border-slate-800">
               <h3 className="text-lg font-semibold text-white">Item Sales Breakdown</h3>
               <p className="text-sm text-slate-400 mt-1">
-                {new Date(reportData.range.from).toLocaleDateString('en-IN')} -{' '}
-                {new Date(reportData.range.to).toLocaleDateString('en-IN')}
+                {formatDate(reportData.range.from + 'T00:00:00')} -{' '}
+                {formatDate(reportData.range.to + 'T00:00:00')}
               </p>
             </div>
 
