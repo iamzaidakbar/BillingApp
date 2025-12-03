@@ -1,14 +1,16 @@
 import crypto from 'crypto';
 import Sale from '../models/Sale';
 import Item from '../models/Item';
-import { ISaleDocument, CreateSaleDTO, ISaleItem } from '../types/sale.types';
+import { ISaleDocument, CreateSaleDTO, ISaleItem, IPayment, CreateSaleResponse } from '../types/sale.types';
 import { IItemDocument } from '../types/item.types';
+
+const VALID_PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'] as const;
 
 export const saleService = {
   /**
-   * Create a new sale
+   * Create a new sale with split payment support
    */
-  async create(data: CreateSaleDTO): Promise<ISaleDocument> {
+  async create(data: CreateSaleDTO): Promise<CreateSaleResponse> {
     // Fetch all items from DB
     const itemIds = data.items.map((item) => item.itemId);
     const dbItems = await Item.find({ _id: { $in: itemIds }, isActive: true });
@@ -62,7 +64,57 @@ export const saleService = {
     const discount = data.discount || 0;
 
     // Calculate total
-    const total = subtotal + taxTotal - discount;
+    const total = Math.round((subtotal + taxTotal - discount) * 100) / 100;
+
+    // Handle payments - backward compatibility
+    let payments: IPayment[] = [];
+    let primaryPaymentMethod = 'CASH';
+
+    if (data.payments && data.payments.length > 0) {
+      // Validate each payment
+      for (const payment of data.payments) {
+        if (!VALID_PAYMENT_METHODS.includes(payment.method)) {
+          throw new Error(`Invalid payment method: ${payment.method}. Must be one of: ${VALID_PAYMENT_METHODS.join(', ')}`);
+        }
+        if (typeof payment.amount !== 'number' || payment.amount <= 0) {
+          throw new Error('Each payment must have a positive amount');
+        }
+      }
+
+      payments = data.payments.map(p => ({
+        method: p.method,
+        amount: Math.round(p.amount * 100) / 100,
+        reference: p.reference?.trim() || undefined,
+      }));
+
+      // Determine primary payment method (highest amount)
+      const primaryPayment = payments.reduce((a, b) => a.amount > b.amount ? a : b);
+      primaryPaymentMethod = primaryPayment.method;
+    } else if (data.paymentMethod) {
+      // Backward compatibility: single payment method
+      if (!VALID_PAYMENT_METHODS.includes(data.paymentMethod as typeof VALID_PAYMENT_METHODS[number])) {
+        throw new Error(`Invalid payment method: ${data.paymentMethod}. Must be one of: ${VALID_PAYMENT_METHODS.join(', ')}`);
+      }
+      payments = [{
+        method: data.paymentMethod as IPayment['method'],
+        amount: total,
+      }];
+      primaryPaymentMethod = data.paymentMethod;
+    } else {
+      throw new Error('Payment information is required (either payments array or paymentMethod)');
+    }
+
+    // Calculate sum of payments
+    const sumPayments = payments.reduce((sum, p) => sum + p.amount, 0);
+
+    // Validate payment sufficiency
+    if (sumPayments < total) {
+      const remaining = Math.round((total - sumPayments) * 100) / 100;
+      throw new Error(`Insufficient payment. Total: ${total}, Paid: ${sumPayments}, Remaining: ${remaining}`);
+    }
+
+    // Calculate change
+    const changeGiven = Math.round(Math.max(0, sumPayments - total) * 100) / 100;
 
     // Generate unique invoice number
     const invoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -74,8 +126,10 @@ export const saleService = {
       subtotal: Math.round(subtotal * 100) / 100,
       taxTotal: Math.round(taxTotal * 100) / 100,
       discount: Math.round(discount * 100) / 100,
-      total: Math.round(total * 100) / 100,
-      paymentMethod: data.paymentMethod,
+      total,
+      paymentMethod: primaryPaymentMethod,
+      payments,
+      changeGiven,
       customerName: data.customerName?.trim() || undefined,
     });
 
@@ -89,7 +143,10 @@ export const saleService = {
       });
     }
 
-    return savedSale;
+    return {
+      sale: savedSale,
+      changeGiven,
+    };
   },
 
   /**

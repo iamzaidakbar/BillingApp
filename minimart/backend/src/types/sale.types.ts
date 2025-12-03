@@ -1,5 +1,14 @@
 import { Document, Types } from 'mongoose';
 
+// Payment type for split payment support
+export type PaymentMethodType = 'CASH' | 'UPI' | 'CARD' | 'WALLET' | 'OTHER';
+
+export interface IPayment {
+  method: PaymentMethodType;
+  amount: number;
+  reference?: string;
+}
+
 export interface ISaleItem {
   itemId: Types.ObjectId;
   name: string;
@@ -15,7 +24,9 @@ export interface ISale {
   taxTotal: number;
   discount: number;
   total: number;
-  paymentMethod: string;
+  paymentMethod: string; // Primary payment method (kept for backward compatibility)
+  payments: IPayment[]; // Split payments array
+  changeGiven: number;
   customerName?: string;
 }
 
@@ -30,10 +41,23 @@ export interface CreateSaleItemDTO {
   qty: number;
 }
 
+// Payment input from request
+export interface PaymentDTO {
+  method: PaymentMethodType;
+  amount: number;
+  reference?: string;
+}
+
 export interface CreateSaleDTO {
   items: CreateSaleItemDTO[];
-  paymentMethod: string;
+  paymentMethod?: string; // Optional for backward compatibility
+  payments?: PaymentDTO[]; // New split payments array
   discount?: number;
   customerName?: string;
 }
 
+// Response type
+export interface CreateSaleResponse {
+  sale: ISaleDocument;
+  changeGiven: number;
+}

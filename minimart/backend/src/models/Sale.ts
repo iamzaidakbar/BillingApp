@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { ISaleDocument, ISaleItem } from '../types/sale.types';
+import { ISaleDocument, ISaleItem, IPayment } from '../types/sale.types';
 
 const SaleItemSchema = new Schema<ISaleItem>(
   {
@@ -24,6 +24,28 @@ const SaleItemSchema = new Schema<ISaleItem>(
     lineTotal: {
       type: Number,
       required: true,
+    },
+  },
+  { _id: false }
+);
+
+// Payment schema for split payments
+const PaymentSchema = new Schema<IPayment>(
+  {
+    method: {
+      type: String,
+      required: true,
+      enum: ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'],
+    },
+    amount: {
+      type: Number,
+      required: true,
+      min: [0, 'Payment amount must be positive'],
+    },
+    reference: {
+      type: String,
+      required: false,
+      trim: true,
     },
   },
   { _id: false }
@@ -65,11 +87,23 @@ const SaleSchema = new Schema<ISaleDocument>(
       required: true,
       min: 0,
     },
+    // Primary payment method (kept for backward compatibility)
     paymentMethod: {
       type: String,
       required: [true, 'Payment method is required'],
-      enum: ['CASH', 'CARD', 'UPI', 'OTHER'],
+      enum: ['CASH', 'CARD', 'UPI', 'WALLET', 'OTHER'],
       default: 'CASH',
+    },
+    // Split payments array
+    payments: {
+      type: [PaymentSchema],
+      default: [],
+    },
+    // Change given to customer (when overpaid)
+    changeGiven: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     customerName: {
       type: String,
@@ -89,4 +123,3 @@ SaleSchema.index({ createdAt: -1 });
 const Sale = mongoose.model<ISaleDocument>('Sale', SaleSchema);
 
 export default Sale;
-

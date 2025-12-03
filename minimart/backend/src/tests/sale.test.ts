@@ -23,6 +23,7 @@ describe('Sale API', () => {
       categoryId,
       unitPrice: 25,
       taxRate: 10,
+      stockLevel: 100,
     });
     item1Id = item1._id.toString();
 
@@ -31,6 +32,7 @@ describe('Sale API', () => {
       categoryId,
       unitPrice: 20,
       taxRate: 5,
+      stockLevel: 100,
     });
     item2Id = item2._id.toString();
   });
@@ -60,7 +62,7 @@ describe('Sale API', () => {
       expect(res.body.sale.taxTotal).toBe(8);
       expect(res.body.sale.total).toBe(118);
       expect(res.body.sale.items).toHaveLength(2);
-      expect(res.body.sale.invoiceNumber).toMatch(/^TEMP-\d+$/);
+      expect(res.body.sale.invoiceNumber).toMatch(/^INV-\d+-[A-F0-9]+$/);
     });
 
     it('should fetch real item data from DB', async () => {
@@ -136,7 +138,7 @@ describe('Sale API', () => {
       expect(res.body.message).toContain('quantity of at least 1');
     });
 
-    it('should return 400 for missing paymentMethod', async () => {
+    it('should return 400 for missing paymentMethod when no payments array', async () => {
       const res = await request(app)
         .post('/api/sales')
         .set('x-admin-secret', ADMIN_SECRET)
@@ -179,27 +181,197 @@ describe('Sale API', () => {
     });
   });
 
+  // Split Payment Tests
+  describe('POST /api/sales (Split Payments)', () => {
+    it('should create a sale with split payments (sum equals total)', async () => {
+      // item1: 25 * 2 = 50 + tax 5 = 55
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 2 }],
+          payments: [
+            { method: 'CASH', amount: 30 },
+            { method: 'UPI', amount: 25, reference: 'TXN123456' },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.sale.total).toBe(55);
+      expect(res.body.sale.payments).toHaveLength(2);
+      expect(res.body.sale.payments[0].method).toBe('CASH');
+      expect(res.body.sale.payments[0].amount).toBe(30);
+      expect(res.body.sale.payments[1].method).toBe('UPI');
+      expect(res.body.sale.payments[1].amount).toBe(25);
+      expect(res.body.sale.payments[1].reference).toBe('TXN123456');
+      expect(res.body.changeGiven).toBe(0);
+    });
+
+    it('should create a sale with overpayment and return change', async () => {
+      // item1: 25 * 2 = 50 + tax 5 = 55
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 2 }],
+          payments: [
+            { method: 'CASH', amount: 100 },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.sale.total).toBe(55);
+      expect(res.body.changeGiven).toBe(45);
+      expect(res.body.sale.changeGiven).toBe(45);
+    });
+
+    it('should return 400 for insufficient payment', async () => {
+      // item1: 25 * 2 = 50 + tax 5 = 55
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 2 }],
+          payments: [
+            { method: 'CASH', amount: 30 },
+            { method: 'CARD', amount: 10 },
+          ],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('Insufficient payment');
+      expect(res.body.message).toContain('Remaining: 15');
+    });
+
+    it('should return 400 for invalid payment method in payments array', async () => {
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 1 }],
+          payments: [
+            { method: 'BITCOIN', amount: 100 },
+          ],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('Payment method must be one of');
+    });
+
+    it('should return 400 for payment with zero amount', async () => {
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 1 }],
+          payments: [
+            { method: 'CASH', amount: 0 },
+          ],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('positive amount');
+    });
+
+    it('should return 400 for payment with negative amount', async () => {
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 1 }],
+          payments: [
+            { method: 'CASH', amount: -50 },
+          ],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('positive amount');
+    });
+
+    it('should set primary payment method to highest amount payment', async () => {
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 2 }],
+          payments: [
+            { method: 'CASH', amount: 20 },
+            { method: 'UPI', amount: 35 },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.sale.paymentMethod).toBe('UPI');
+    });
+
+    it('should support WALLET payment method', async () => {
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 2 }],
+          payments: [
+            { method: 'WALLET', amount: 55, reference: 'WALLET-REF-001' },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.sale.payments[0].method).toBe('WALLET');
+      expect(res.body.sale.payments[0].reference).toBe('WALLET-REF-001');
+    });
+
+    it('should handle three-way split payment', async () => {
+      // item1: 25 * 4 = 100 + tax 10 = 110
+      const res = await request(app)
+        .post('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET)
+        .send({
+          items: [{ itemId: item1Id, qty: 4 }],
+          payments: [
+            { method: 'CASH', amount: 50 },
+            { method: 'CARD', amount: 40, reference: 'CARD-123' },
+            { method: 'UPI', amount: 25, reference: 'UPI-456' },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.sale.total).toBe(110);
+      expect(res.body.sale.payments).toHaveLength(3);
+      expect(res.body.changeGiven).toBe(5); // 50+40+25 - 110 = 5
+    });
+  });
+
   describe('GET /api/sales', () => {
     beforeEach(async () => {
       // Create some sales
       await Sale.create([
         {
-          invoiceNumber: 'TEMP-1',
+          invoiceNumber: 'INV-1-ABC123',
           items: [{ itemId: item1Id, name: 'Coca Cola', qty: 2, unitPrice: 25, lineTotal: 50 }],
           subtotal: 50,
           taxTotal: 5,
           discount: 0,
           total: 55,
           paymentMethod: 'CASH',
+          payments: [{ method: 'CASH', amount: 55 }],
+          changeGiven: 0,
         },
         {
-          invoiceNumber: 'TEMP-2',
+          invoiceNumber: 'INV-2-DEF456',
           items: [{ itemId: item2Id, name: 'Pepsi', qty: 1, unitPrice: 20, lineTotal: 20 }],
           subtotal: 20,
           taxTotal: 1,
           discount: 0,
           total: 21,
           paymentMethod: 'CARD',
+          payments: [{ method: 'CARD', amount: 21, reference: 'TXN-001' }],
+          changeGiven: 0,
         },
       ]);
     });
@@ -227,18 +399,30 @@ describe('Sale API', () => {
       expect(res.body.pagination.limit).toBe(1);
       expect(res.body.pagination.totalPages).toBe(2);
     });
+
+    it('should return sales with payments array', async () => {
+      const res = await request(app)
+        .get('/api/sales')
+        .set('x-admin-secret', ADMIN_SECRET);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data[0].payments).toBeDefined();
+      expect(Array.isArray(res.body.data[0].payments)).toBe(true);
+    });
   });
 
   describe('GET /api/sales/:id', () => {
     it('should get a single sale', async () => {
       const sale = await Sale.create({
-        invoiceNumber: 'TEMP-123',
+        invoiceNumber: 'INV-123-XYZ789',
         items: [{ itemId: item1Id, name: 'Coca Cola', qty: 2, unitPrice: 25, lineTotal: 50 }],
         subtotal: 50,
         taxTotal: 5,
         discount: 0,
         total: 55,
         paymentMethod: 'CASH',
+        payments: [{ method: 'CASH', amount: 60 }],
+        changeGiven: 5,
       });
 
       const res = await request(app)
@@ -247,7 +431,9 @@ describe('Sale API', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.invoiceNumber).toBe('TEMP-123');
+      expect(res.body.data.invoiceNumber).toBe('INV-123-XYZ789');
+      expect(res.body.data.payments).toHaveLength(1);
+      expect(res.body.data.changeGiven).toBe(5);
     });
 
     it('should return 404 for non-existent sale', async () => {
@@ -261,4 +447,3 @@ describe('Sale API', () => {
     });
   });
 });
-

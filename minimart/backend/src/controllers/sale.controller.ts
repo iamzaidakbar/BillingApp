@@ -1,17 +1,19 @@
 import { Request, Response } from 'express';
 import saleService from '../services/sale.service';
-import { CreateSaleDTO } from '../types/sale.types';
+import { CreateSaleDTO, PaymentDTO } from '../types/sale.types';
+
+const VALID_PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'];
 
 export const saleController = {
   /**
    * POST /api/sales
-   * Create a new sale
+   * Create a new sale with split payment support
    */
   async create(req: Request, res: Response): Promise<void> {
     try {
-      const { items, paymentMethod, discount, customerName } = req.body as CreateSaleDTO;
+      const { items, paymentMethod, payments, discount, customerName } = req.body as CreateSaleDTO;
 
-      // Validation
+      // Validate items
       if (!items || !Array.isArray(items) || items.length === 0) {
         res.status(400).json({
           success: false,
@@ -42,42 +44,81 @@ export const saleController = {
         }
       }
 
-      if (!paymentMethod) {
+      // Validate payments (if provided)
+      if (payments && Array.isArray(payments) && payments.length > 0) {
+        for (let i = 0; i < payments.length; i++) {
+          const payment = payments[i] as PaymentDTO;
+          
+          if (!payment.method) {
+            res.status(400).json({
+              success: false,
+              error: 'Validation Error',
+              message: `Payment ${i + 1} must have a method`,
+            });
+            return;
+          }
+
+          if (!VALID_PAYMENT_METHODS.includes(payment.method)) {
+            res.status(400).json({
+              success: false,
+              error: 'Validation Error',
+              message: `Payment method must be one of: ${VALID_PAYMENT_METHODS.join(', ')}`,
+            });
+            return;
+          }
+
+          if (typeof payment.amount !== 'number' || payment.amount <= 0) {
+            res.status(400).json({
+              success: false,
+              error: 'Validation Error',
+              message: `Payment ${i + 1} must have a positive amount`,
+            });
+            return;
+          }
+        }
+      } else if (!paymentMethod) {
+        // Backward compatibility: require paymentMethod if no payments array
         res.status(400).json({
           success: false,
           error: 'Validation Error',
-          message: 'Payment method is required',
+          message: 'Payment method is required (either payments array or paymentMethod)',
+        });
+        return;
+      } else if (!VALID_PAYMENT_METHODS.includes(paymentMethod)) {
+        // Validate legacy paymentMethod
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: `Payment method must be one of: ${VALID_PAYMENT_METHODS.join(', ')}`,
         });
         return;
       }
 
-      const validPaymentMethods = ['CASH', 'CARD', 'UPI', 'OTHER'];
-      if (!validPaymentMethods.includes(paymentMethod)) {
-        res.status(400).json({
-          success: false,
-          error: 'Validation Error',
-          message: `Payment method must be one of: ${validPaymentMethods.join(', ')}`,
-        });
-        return;
-      }
-
-      const sale = await saleService.create({
+      // Create sale
+      const result = await saleService.create({
         items,
         paymentMethod,
+        payments,
         discount: discount ?? 0,
         customerName,
       });
 
       res.status(201).json({
         success: true,
-        sale,
+        sale: result.sale,
+        changeGiven: result.changeGiven,
         message: 'Sale recorded',
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to create sale';
 
-      // Check if it's a validation error (item not found)
-      if (message.includes('not found')) {
+      // Check if it's a validation/business error
+      if (
+        message.includes('not found') ||
+        message.includes('Insufficient') ||
+        message.includes('Invalid payment') ||
+        message.includes('required')
+      ) {
         res.status(400).json({
           success: false,
           error: 'Validation Error',
@@ -166,4 +207,3 @@ export const saleController = {
 };
 
 export default saleController;
-
