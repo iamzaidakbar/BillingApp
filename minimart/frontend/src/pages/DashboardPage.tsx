@@ -1,52 +1,540 @@
-import { Package, FolderTree, ShoppingCart, TrendingUp } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Package,
+  FolderTree,
+  ShoppingCart,
+  TrendingUp,
+  AlertTriangle,
+  Clock,
+  ArrowUpRight,
+  RefreshCw,
+  User,
+  Calendar,
+  IndianRupee,
+  History,
+} from 'lucide-react';
+import api from '../lib/api';
+import { Category, Item } from '../types';
+import { SaleResponse } from '../types/pos';
 
-const stats = [
-  { label: 'Total Categories', value: '—', icon: FolderTree, color: 'from-blue-500 to-cyan-500' },
-  { label: 'Total Items', value: '—', icon: Package, color: 'from-emerald-500 to-teal-500' },
-  { label: 'Today\'s Sales', value: '—', icon: ShoppingCart, color: 'from-violet-500 to-purple-500' },
-  { label: 'Revenue', value: '—', icon: TrendingUp, color: 'from-amber-500 to-orange-500' },
-];
+interface DailyReportData {
+  date: string;
+  summary: {
+    totalSalesCount: number;
+    totalRevenue: number;
+    totalTax: number;
+    totalDiscount: number;
+  };
+  topItems: {
+    itemId: string;
+    name: string;
+    qtySold: number;
+    revenue: number;
+  }[];
+}
+
+interface SalesListResponse {
+  success: boolean;
+  data: SaleResponse[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+interface DashboardStats {
+  totalCategories: number;
+  activeCategories: number;
+  totalItems: number;
+  activeItems: number;
+  todaySalesCount: number;
+  todayRevenue: number;
+  allTimeSalesCount: number;
+  allTimeRevenue: number;
+  lowStockItems: Item[];
+  recentSales: SaleResponse[];
+  topItems: DailyReportData['topItems'];
+}
 
 export function DashboardPage() {
+  const [stats, setStats] = useState<DashboardStats>({
+    totalCategories: 0,
+    activeCategories: 0,
+    totalItems: 0,
+    activeItems: 0,
+    todaySalesCount: 0,
+    todayRevenue: 0,
+    allTimeSalesCount: 0,
+    allTimeRevenue: 0,
+    lowStockItems: [],
+    recentSales: [],
+    topItems: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const formatPrice = (price: number): string => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(price);
+  };
+
+  const formatTime = (dateString: string): string => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return 'Yesterday';
+    }
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+  };
+
+  const fetchDashboardData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const today = new Date().toISOString().split('T')[0];
+
+      // Fetch all data in parallel
+      const [categoriesRes, itemsRes, dailyReportRes, allSalesRes] = await Promise.all([
+        api.get<{ success: boolean; data: Category[] }>('/categories'),
+        api.get<{ success: boolean; data: Item[] }>('/items'),
+        api.get<{ success: boolean; data: DailyReportData }>(`/reports/daily?date=${today}`),
+        api.get<SalesListResponse>('/sales?limit=100'), // Get more sales for all-time calculation
+      ]);
+
+      const categories = categoriesRes.data.data || [];
+      const items = itemsRes.data.data || [];
+      const dailyReport = dailyReportRes.data.data;
+      const allSales = allSalesRes.data.data || [];
+
+      // Calculate all-time stats from sales
+      const allTimeRevenue = allSales.reduce((sum, sale) => sum + sale.total, 0);
+      const allTimeSalesCount = allSalesRes.data.pagination?.total || allSales.length;
+
+      // Calculate stats
+      const activeCategories = categories.filter((c) => c.isActive).length;
+      const activeItems = items.filter((i) => i.isActive).length;
+      const lowStockItems = items
+        .filter((i) => i.isActive && i.stockLevel <= 5)
+        .sort((a, b) => a.stockLevel - b.stockLevel)
+        .slice(0, 5);
+
+      setStats({
+        totalCategories: categories.length,
+        activeCategories,
+        totalItems: items.length,
+        activeItems,
+        todaySalesCount: dailyReport?.summary?.totalSalesCount || 0,
+        todayRevenue: dailyReport?.summary?.totalRevenue || 0,
+        allTimeSalesCount,
+        allTimeRevenue,
+        lowStockItems,
+        recentSales: allSales.slice(0, 5),
+        topItems: dailyReport?.topItems?.slice(0, 5) || [],
+      });
+    } catch (err) {
+      console.error('Failed to fetch dashboard data:', err);
+      setError('Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const statCards = [
+    {
+      label: 'Categories',
+      value: stats.activeCategories,
+      subtext: `${stats.totalCategories} total`,
+      icon: FolderTree,
+      color: 'from-blue-500 to-cyan-500',
+      link: '/admin/categories',
+    },
+    {
+      label: 'Items',
+      value: stats.activeItems,
+      subtext: `${stats.totalItems} total`,
+      icon: Package,
+      color: 'from-emerald-500 to-teal-500',
+      link: '/admin/items',
+    },
+    {
+      label: "Today's Sales",
+      value: stats.todaySalesCount,
+      subtext: stats.todaySalesCount === 0 ? `${stats.allTimeSalesCount} all-time` : 'transactions today',
+      icon: ShoppingCart,
+      color: 'from-violet-500 to-purple-500',
+      link: '/admin/bills',
+    },
+    {
+      label: "Today's Revenue",
+      value: stats.todayRevenue > 0 ? formatPrice(stats.todayRevenue) : formatPrice(stats.allTimeRevenue),
+      subtext: stats.todayRevenue > 0 ? 'gross revenue today' : 'total all-time',
+      icon: TrendingUp,
+      color: 'from-amber-500 to-orange-500',
+      link: '/admin/reports',
+      isAllTime: stats.todayRevenue === 0 && stats.allTimeRevenue > 0,
+    },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-slate-400">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+          <p className="text-slate-400 mt-1">Overview of your store's performance</p>
+        </div>
+        <button
+          onClick={fetchDashboardData}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+          <p className="text-red-400">{error}</p>
+        </div>
+      )}
+
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => (
-          <div
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        {statCards.map((stat) => (
+          <Link
             key={stat.label}
-            className="bg-slate-900 rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-colors"
+            to={stat.link}
+            className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all group relative"
           >
+            {'isAllTime' in stat && stat.isAllTime && (
+              <span className="absolute top-3 right-3 px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-medium rounded-md flex items-center gap-1">
+                <History className="w-3 h-3" />
+                All-time
+              </span>
+            )}
             <div className="flex items-center justify-between mb-4">
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                <stat.icon className="w-6 h-6 text-white" />
+              <div
+                className={`w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}
+              >
+                <stat.icon className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
               </div>
+              <ArrowUpRight className="w-5 h-5 text-slate-600 group-hover:text-emerald-400 transition-colors" />
             </div>
-            <p className="text-3xl font-bold text-white mb-1">{stat.value}</p>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stat.value}</p>
             <p className="text-sm text-slate-400">{stat.label}</p>
-          </div>
+            <p className="text-xs text-slate-500 mt-1">{stat.subtext}</p>
+          </Link>
         ))}
       </div>
 
-      {/* Welcome Card */}
-      <div className="bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-2xl p-8 border border-emerald-500/20">
-        <h3 className="text-2xl font-bold text-white mb-2">Welcome to MiniMart Admin</h3>
-        <p className="text-slate-300 mb-6">
-          Manage your inventory, process sales, and view reports from this dashboard.
-        </p>
-        <div className="flex gap-4">
-          <a
-            href="/admin/categories"
-            className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors"
-          >
-            Manage Categories
-          </a>
-          <a
-            href="/admin/items"
-            className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors"
-          >
-            Manage Items
-          </a>
+      {/* All-Time Summary (shown if today has no sales) */}
+      {stats.todaySalesCount === 0 && stats.allTimeSalesCount > 0 && (
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-5">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center">
+              <History className="w-4 h-4 text-blue-400" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-white">All-Time Statistics</h3>
+              <p className="text-xs text-slate-400">No sales today yet — showing all-time totals</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-slate-800/50 rounded-xl p-4">
+              <p className="text-2xl font-bold text-white">{stats.allTimeSalesCount}</p>
+              <p className="text-xs text-slate-400 mt-1">Total Sales</p>
+            </div>
+            <div className="bg-slate-800/50 rounded-xl p-4">
+              <p className="text-2xl font-bold text-emerald-400">{formatPrice(stats.allTimeRevenue)}</p>
+              <p className="text-xs text-slate-400 mt-1">Total Revenue</p>
+            </div>
+            <div className="bg-slate-800/50 rounded-xl p-4">
+              <p className="text-2xl font-bold text-white">{stats.activeCategories}</p>
+              <p className="text-xs text-slate-400 mt-1">Active Categories</p>
+            </div>
+            <div className="bg-slate-800/50 rounded-xl p-4">
+              <p className="text-2xl font-bold text-white">{stats.activeItems}</p>
+              <p className="text-xs text-slate-400 mt-1">Active Items</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Sales */}
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-violet-500/15 flex items-center justify-center">
+                <Clock className="w-4 h-4 text-violet-400" />
+              </div>
+              <h3 className="font-semibold text-white">Recent Sales</h3>
+            </div>
+            <Link
+              to="/admin/bills"
+              className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+            >
+              View all →
+            </Link>
+          </div>
+          <div className="divide-y divide-slate-800">
+            {stats.recentSales.length === 0 ? (
+              <div className="p-8 text-center">
+                <ShoppingCart className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+                <p className="text-slate-400">No sales yet</p>
+                <Link
+                  to="/admin/pos"
+                  className="text-emerald-400 hover:text-emerald-300 text-sm mt-2 inline-block"
+                >
+                  Make your first sale →
+                </Link>
+              </div>
+            ) : (
+              stats.recentSales.map((sale) => (
+                <div key={sale._id} className="px-5 py-3 hover:bg-slate-800/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+                        {sale.customerName ? (
+                          <User className="w-4 h-4 text-slate-400" />
+                        ) : (
+                          <ShoppingCart className="w-4 h-4 text-slate-400" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-white">
+                          {sale.customerName || 'Walk-in Customer'}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {sale.items.length} item{sale.items.length !== 1 ? 's' : ''} •{' '}
+                          {formatDate(sale.createdAt)} {formatTime(sale.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-emerald-400">
+                        {formatPrice(sale.total)}
+                      </p>
+                      <p className="text-xs text-slate-500">{sale.paymentMethod}</p>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Top Selling Items */}
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-white">Top Selling</h3>
+                <p className="text-xs text-slate-500">{stats.topItems.length > 0 ? 'Today' : 'No data today'}</p>
+              </div>
+            </div>
+            <Link
+              to="/admin/reports"
+              className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+            >
+              View report →
+            </Link>
+          </div>
+          <div className="divide-y divide-slate-800">
+            {stats.topItems.length === 0 ? (
+              <div className="p-8 text-center">
+                <Package className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+                <p className="text-slate-400">No sales data today</p>
+                <p className="text-slate-500 text-sm mt-1">Make sales to see top items</p>
+              </div>
+            ) : (
+              stats.topItems.map((item, index) => (
+                <div
+                  key={item.itemId}
+                  className="px-5 py-3 hover:bg-slate-800/50 transition-colors flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        index === 0
+                          ? 'bg-amber-500/20 text-amber-400'
+                          : index === 1
+                          ? 'bg-slate-400/20 text-slate-300'
+                          : index === 2
+                          ? 'bg-orange-500/20 text-orange-400'
+                          : 'bg-slate-700 text-slate-400'
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-white">{item.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {item.qtySold} sold • {formatPrice(item.revenue)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 text-emerald-400">
+                    <IndianRupee className="w-3 h-3" />
+                    <span className="text-sm font-semibold">{item.revenue.toLocaleString()}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Low Stock Warning */}
+      {stats.lowStockItems.length > 0 && (
+        <div className="bg-slate-900 rounded-2xl border border-amber-500/30 overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800 bg-amber-500/5">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-white">Low Stock Alert</h3>
+                <p className="text-xs text-slate-400">
+                  {stats.lowStockItems.length} item{stats.lowStockItems.length !== 1 ? 's' : ''}{' '}
+                  running low
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-800">
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    Item
+                  </th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    SKU
+                  </th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    Stock Level
+                  </th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {stats.lowStockItems.map((item) => (
+                  <tr key={item._id} className="hover:bg-slate-800/50 transition-colors">
+                    <td className="px-5 py-3">
+                      <span className="text-sm font-medium text-white">{item.name}</span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <span className="text-sm text-slate-400 font-mono">{item.sku || '—'}</span>
+                    </td>
+                    <td className="px-5 py-3 text-center">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                          item.stockLevel === 0
+                            ? 'bg-red-500/15 text-red-400'
+                            : item.stockLevel <= 3
+                            ? 'bg-amber-500/15 text-amber-400'
+                            : 'bg-yellow-500/15 text-yellow-400'
+                        }`}
+                      >
+                        {item.stockLevel} left
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <Link
+                        to="/admin/items"
+                        className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+                      >
+                        Update →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions */}
+      <div className="bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-2xl p-6 lg:p-8 border border-emerald-500/20">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <Calendar className="w-6 h-6 text-emerald-400" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-xl font-bold text-white mb-2">Quick Actions</h3>
+            <p className="text-slate-300 mb-5">
+              Start selling, manage inventory, or view detailed reports.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/admin/pos"
+                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors inline-flex items-center gap-2"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                Open POS
+              </Link>
+              <Link
+                to="/admin/items"
+                className="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors inline-flex items-center gap-2"
+              >
+                <Package className="w-4 h-4" />
+                Manage Items
+              </Link>
+              <Link
+                to="/admin/reports"
+                className="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors inline-flex items-center gap-2"
+              >
+                <TrendingUp className="w-4 h-4" />
+                View Reports
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -54,4 +542,3 @@ export function DashboardPage() {
 }
 
 export default DashboardPage;
-
