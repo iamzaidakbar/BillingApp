@@ -93,10 +93,33 @@ export const reportController = {
         return;
       }
 
+      // Validate itemId if provided
+      let validatedItemId: string | undefined;
+      if (itemId !== undefined) {
+        if (typeof itemId !== 'string') {
+          res.status(400).json({
+            success: false,
+            error: 'Validation Error',
+            message: 'itemId must be a single string value',
+          });
+          return;
+        }
+        // Validate MongoDB ObjectId format (24 hex characters)
+        if (!/^[0-9a-fA-F]{24}$/.test(itemId)) {
+          res.status(400).json({
+            success: false,
+            error: 'Validation Error',
+            message: 'itemId must be a valid ObjectId',
+          });
+          return;
+        }
+        validatedItemId = itemId;
+      }
+
       const report = await reportService.getItemSalesReport(
         fromDate,
         toDate,
-        itemId as string | undefined
+        validatedItemId
       );
 
       res.json({

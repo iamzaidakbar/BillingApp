@@ -69,3 +69,50 @@ input[type="checkbox"] {
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out;
 }
+
+/* Print styles for receipt */
+@media print {
+  /* Hide everything except the receipt */
+  body * {
+    visibility: hidden;
+  }
+  
+  #receipt,
+  #receipt * {
+    visibility: visible;
+  }
+  
+  #receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    margin: 0;
+    padding: 10mm;
+    background: white !important;
+    color: black !important;
+    font-size: 12px;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* Hide action buttons */
+  .print\\:hidden {
+    display: none !important;
+  }
+
+  /* Ensure white background */
+  #receipt table,
+  #receipt th,
+  #receipt td {
+    background: white !important;
+    color: black !important;
+    border-color: #ccc !important;
+  }
+
+  /* Page settings */
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+}

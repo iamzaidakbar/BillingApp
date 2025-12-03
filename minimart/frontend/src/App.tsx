@@ -3,7 +3,7 @@ import AdminLayout from './pages/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ItemsPage from './pages/ItemsPage';
-import POSPage from './pages/POSPage';
+import POSPage from './pos/POSPage';
 import ReportsPage from './pages/ReportsPage';
 
 function App() {
@@ -21,6 +21,9 @@ function App() {
           <Route path="pos" element={<POSPage />} />
           <Route path="reports" element={<ReportsPage />} />
         </Route>
+
+        {/* Standalone POS Route (full screen) */}
+        <Route path="/pos" element={<Navigate to="/admin/pos" replace />} />
 
         {/* 404 Fallback */}
         <Route
