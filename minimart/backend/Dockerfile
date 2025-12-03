@@ -33,7 +33,7 @@ RUN npm ci --only=production && \
     npm cache clean --force
 
 # Copy built files from builder stage
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/build ./build
 
 # Set ownership
 RUN chown -R nodejs:nodejs /app
@@ -53,4 +53,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD wget --quiet --tries=1 --spider http://localhost:4000/api/health || exit 1
 
 # Start the application
-CMD ["node", "dist/server.js"]
+CMD ["node", "build/server.js"]

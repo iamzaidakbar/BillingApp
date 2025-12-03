@@ -2,11 +2,14 @@
   "name": "minimart-backend",
   "version": "1.0.0",
   "description": "MiniMart Backend API",
-  "main": "dist/server.js",
+  "main": "build/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node build/server.js",
     "lint": "eslint src/**/*.ts",
     "test": "jest --runInBand --detectOpenHandles",
     "test:watch": "jest --watch",

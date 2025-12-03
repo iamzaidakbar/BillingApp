@@ -5,6 +5,7 @@ import app from './app';
 import { connectDB } from './config/db';
 
 const PORT = process.env.PORT || 4000;
+const isProduction = process.env.NODE_ENV === 'production';
 
 const startServer = async (): Promise<void> => {
   try {
@@ -13,10 +14,15 @@ const startServer = async (): Promise<void> => {
 
     // Start Express server
     app.listen(PORT, () => {
-      console.log(`Backend running at http://localhost:${PORT}`);
+      if (isProduction) {
+        console.log(`🚀 Server running on Railway: PORT ${PORT}`);
+      } else {
+        console.log(`🚀 Backend running at http://localhost:${PORT}`);
+      }
+      console.log(`📦 Environment: ${process.env.NODE_ENV || 'development'}`);
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error('❌ Failed to start server:', error);
     process.exit(1);
   }
 };
