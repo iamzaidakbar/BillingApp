@@ -8,6 +8,7 @@ const pageTitles: Record<string, string> = {
   '/admin/categories': 'Category Manager',
   '/admin/items': 'Item Manager',
   '/admin/pos': 'Point of Sale',
+  '/admin/bills': 'Bills',
   '/admin/reports': 'Reports',
 };
 

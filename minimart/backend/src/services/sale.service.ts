@@ -76,6 +76,7 @@ export const saleService = {
       discount: Math.round(discount * 100) / 100,
       total: Math.round(total * 100) / 100,
       paymentMethod: data.paymentMethod,
+      customerName: data.customerName?.trim() || undefined,
     });
 
     // Save the sale

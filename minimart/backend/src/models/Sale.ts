@@ -71,6 +71,11 @@ const SaleSchema = new Schema<ISaleDocument>(
       enum: ['CASH', 'CARD', 'UPI', 'OTHER'],
       default: 'CASH',
     },
+    customerName: {
+      type: String,
+      required: false,
+      trim: true,
+    },
   },
   {
     timestamps: true,

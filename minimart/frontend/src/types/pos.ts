@@ -25,6 +25,7 @@ export interface CreateSalePayload {
   items: SaleItem[];
   paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER';
   discount?: number;
+  customerName?: string;
 }
 
 export interface SaleResponse {
@@ -42,6 +43,7 @@ export interface SaleResponse {
   discount: number;
   total: number;
   paymentMethod: string;
+  customerName?: string;
   createdAt: string;
 }
 

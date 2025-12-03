@@ -111,8 +111,8 @@ export function POSItemGrid({ items, categories, onAddItem, isLoading }: POSItem
 
               {/* Tax indicator */}
               {item.taxRate > 0 && (
-                <span className="absolute bottom-2 right-2 text-[9px] text-slate-600">
-                  +{item.taxRate}%
+                <span className="absolute top-3 right-3 text-[9px] text-slate-600">
+                  {/* +{item.taxRate}% */}
                 </span>
               )}
             </button>

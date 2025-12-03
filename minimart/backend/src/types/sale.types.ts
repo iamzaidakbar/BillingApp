@@ -16,6 +16,7 @@ export interface ISale {
   discount: number;
   total: number;
   paymentMethod: string;
+  customerName?: string;
 }
 
 export interface ISaleDocument extends ISale, Document {
@@ -33,5 +34,6 @@ export interface CreateSaleDTO {
   items: CreateSaleItemDTO[];
   paymentMethod: string;
   discount?: number;
+  customerName?: string;
 }
 

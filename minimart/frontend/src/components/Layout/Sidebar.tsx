@@ -6,6 +6,7 @@ import {
   ShoppingCart,
   BarChart3,
   Store,
+  Receipt,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 
@@ -14,6 +15,7 @@ const navItems = [
   { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
   { to: '/admin/items', icon: Package, label: 'Items' },
   { to: '/admin/pos', icon: ShoppingCart, label: 'POS' },
+  { to: '/admin/bills', icon: Receipt, label: 'Bills' },
   { to: '/admin/reports', icon: BarChart3, label: 'Reports' },
 ];
 

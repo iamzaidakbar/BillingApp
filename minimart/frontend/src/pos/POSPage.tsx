@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, RefreshCw, ShoppingCart, X } from 'lucide-react';
+import { Search, RefreshCw } from 'lucide-react';
 import POSCategories from './POSCategories';
 import POSItemGrid from './POSItemGrid';
 import POSBasket from './POSBasket';
@@ -31,7 +31,6 @@ export function POSPage() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [isBasketOpen, setIsBasketOpen] = useState(false);
 
   // Fetch data on mount
   useEffect(() => {
@@ -80,11 +79,10 @@ export function POSPage() {
     }
   };
 
-  const handlePaymentConfirm = async (paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER') => {
-    const result = await processSale(paymentMethod);
+  const handlePaymentConfirm = async (paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER', customerName?: string) => {
+    const result = await processSale(paymentMethod, customerName);
     if (result) {
       setIsPaymentModalOpen(false);
-      setIsBasketOpen(false);
     }
   };
 
@@ -102,11 +100,9 @@ export function POSPage() {
     fetchItems();
   };
 
-  const itemCount = basket.items.reduce((sum, item) => sum + item.qty, 0);
-
   return (
     <div className="h-[calc(100vh-4rem)] flex bg-slate-950">
-      {/* Categories Sidebar */}
+      {/* Categories Sidebar - hover to expand */}
       <POSCategories
         categories={categories}
         selectedCategory={selectedCategory}
@@ -138,20 +134,6 @@ export function POSPage() {
           >
             <RefreshCw className={`w-4 h-4 ${itemsLoading ? 'animate-spin' : ''}`} />
           </button>
-
-          {/* Mobile Basket Toggle */}
-          <button
-            onClick={() => setIsBasketOpen(true)}
-            className="xl:hidden p-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 transition-all border border-emerald-500/30 relative"
-            title="View basket"
-          >
-            <ShoppingCart className="w-4 h-4" />
-            {itemCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">
-                {itemCount > 99 ? '99+' : itemCount}
-              </span>
-            )}
-          </button>
         </div>
 
         {/* Error Message */}
@@ -170,47 +152,15 @@ export function POSPage() {
         />
       </div>
 
-      {/* Desktop Basket - Always visible on xl screens */}
-      <div className="hidden xl:block">
-        <POSBasket
-          basket={basket}
-          onIncrement={incrementQty}
-          onDecrement={decrementQty}
-          onRemove={removeItem}
-          onClear={clearBasket}
-          onCheckout={handleCheckout}
-        />
-      </div>
-
-      {/* Mobile Basket - Slide-in panel */}
-      {isBasketOpen && (
-        <div className="xl:hidden fixed inset-0 z-50">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setIsBasketOpen(false)}
-          />
-          {/* Panel */}
-          <div className="absolute right-0 top-0 h-full w-full max-w-sm animate-slide-in-right">
-            <div className="relative h-full">
-              <button
-                onClick={() => setIsBasketOpen(false)}
-                className="absolute top-4 left-4 z-10 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <POSBasket
-                basket={basket}
-                onIncrement={incrementQty}
-                onDecrement={decrementQty}
-                onRemove={removeItem}
-                onClear={clearBasket}
-                onCheckout={handleCheckout}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Basket - hover to expand */}
+      <POSBasket
+        basket={basket}
+        onIncrement={incrementQty}
+        onDecrement={decrementQty}
+        onRemove={removeItem}
+        onClear={clearBasket}
+        onCheckout={handleCheckout}
+      />
 
       {/* Payment Modal */}
       {isPaymentModalOpen && (

@@ -125,7 +125,10 @@ export function usePOS() {
   }, []);
 
   // Process sale
-  const processSale = useCallback(async (paymentMethod: CreateSalePayload['paymentMethod']) => {
+  const processSale = useCallback(async (
+    paymentMethod: CreateSalePayload['paymentMethod'],
+    customerName?: string
+  ) => {
     if (basket.items.length === 0) {
       setError('Basket is empty');
       return null;
@@ -141,6 +144,7 @@ export function usePOS() {
           qty: item.qty,
         })),
         paymentMethod,
+        customerName: customerName?.trim() || undefined,
       };
 
       const response = await api.post<{ success: boolean; sale: SaleResponse; message: string }>(

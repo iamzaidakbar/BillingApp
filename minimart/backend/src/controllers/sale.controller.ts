@@ -9,7 +9,7 @@ export const saleController = {
    */
   async create(req: Request, res: Response): Promise<void> {
     try {
-      const { items, paymentMethod, discount } = req.body as CreateSaleDTO;
+      const { items, paymentMethod, discount, customerName } = req.body as CreateSaleDTO;
 
       // Validation
       if (!items || !Array.isArray(items) || items.length === 0) {
@@ -65,6 +65,7 @@ export const saleController = {
         items,
         paymentMethod,
         discount: discount ?? 0,
+        customerName,
       });
 
       res.status(201).json({

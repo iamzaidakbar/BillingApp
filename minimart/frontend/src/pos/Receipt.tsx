@@ -85,6 +85,12 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
                 <span className="text-slate-600">Time:</span>
                 <span>{formatTime(sale.createdAt)}</span>
               </div>
+              {sale.customerName && (
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Customer:</span>
+                  <span className="font-semibold">{sale.customerName}</span>
+                </div>
+              )}
             </div>
 
             {/* Items */}
