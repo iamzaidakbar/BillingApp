@@ -29,18 +29,22 @@ FROM nginx:stable-alpine
 # Install wget for health checks
 RUN apk add --no-cache wget
 
-# Copy custom nginx config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Copy custom nginx config template
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 # Copy built files from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Default port (Railway will override via PORT env var)
+ENV PORT=80
 
 # Expose port
 EXPOSE 80
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost/health || exit 1
+    CMD wget --quiet --tries=1 --spider http://localhost:${PORT}/health || exit 1
 
-# Start nginx
+# nginx docker image automatically uses envsubst on /etc/nginx/templates/*.template
+# and outputs to /etc/nginx/conf.d/
 CMD ["nginx", "-g", "daemon off;"]
