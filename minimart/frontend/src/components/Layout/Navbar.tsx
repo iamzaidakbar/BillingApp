@@ -6,14 +6,14 @@ interface NavbarProps {
 
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   return (
-    <header className="h-16 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 flex items-center justify-between px-6 sticky top-0 z-30">
-      {/* Title */}
-      <div>
-        <h2 className="text-xl font-semibold text-white">{title}</h2>
+    <header className="h-16 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
+      {/* Left side - Title */}
+      <div className="flex items-center ml-5">
+        <h2 className="text-lg lg:text-xl font-semibold text-white">{title}</h2>
       </div>
 
       {/* Right side */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 lg:gap-4">
         {/* Notifications */}
         <button className="relative p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
           <Bell className="w-5 h-5" />
@@ -21,13 +21,13 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
         </button>
 
         {/* Admin Badge */}
-        <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
-          <div className="text-right">
+        <div className="flex items-center gap-2 lg:gap-3 pl-2 lg:pl-4 border-l border-slate-700">
+          <div className="text-right hidden sm:block">
             <p className="text-sm font-medium text-white">Admin</p>
             <p className="text-xs text-slate-400">Super User</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-            <User className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
+            <User className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
         </div>
       </div>
@@ -36,4 +36,3 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
 }
 
 export default Navbar;
-

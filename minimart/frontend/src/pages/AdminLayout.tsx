@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Layout/Sidebar';
 import Navbar from '../components/Layout/Navbar';
+import { SidebarProvider } from '../hooks/useSidebar';
 
 const pageTitles: Record<string, string> = {
   '/admin': 'Dashboard',
@@ -10,19 +11,20 @@ const pageTitles: Record<string, string> = {
   '/admin/reports': 'Reports',
 };
 
-export function AdminLayout() {
+function AdminLayoutContent() {
   const location = useLocation();
   const title = pageTitles[location.pathname] || 'Dashboard';
+  const isPOS = location.pathname === '/admin/pos';
 
   return (
     <div className="min-h-screen bg-slate-950">
       {/* Sidebar */}
       <Sidebar />
 
-      {/* Main Content */}
-      <div className="ml-64 min-h-screen">
+      {/* Main Content - Fixed margin since sidebar expands as overlay */}
+      <div className="ml-[70px] min-h-screen transition-all duration-300 ease-in-out">
         <Navbar title={title} />
-        <main className="p-6">
+        <main className={isPOS ? 'p-0' : 'p-4 lg:p-6'}>
           <Outlet />
         </main>
       </div>
@@ -30,5 +32,12 @@ export function AdminLayout() {
   );
 }
 
-export default AdminLayout;
+export function AdminLayout() {
+  return (
+    <SidebarProvider>
+      <AdminLayoutContent />
+    </SidebarProvider>
+  );
+}
 
+export default AdminLayout;
