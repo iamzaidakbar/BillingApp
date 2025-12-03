@@ -1,0 +1,102 @@
+import { Edit2, Trash2, FolderTree } from 'lucide-react';
+import { Category } from '../../types';
+
+interface CategoryListProps {
+  categories: Category[];
+  onEdit: (category: Category) => void;
+  onDelete: (category: Category) => void;
+  isLoading?: boolean;
+}
+
+export function CategoryList({ categories, onEdit, onDelete, isLoading }: CategoryListProps) {
+  if (isLoading) {
+    return (
+      <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
+        <div className="flex flex-col items-center justify-center text-slate-400">
+          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
+          <p>Loading categories...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (categories.length === 0) {
+    return (
+      <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
+        <div className="flex flex-col items-center justify-center text-slate-400">
+          <FolderTree className="w-12 h-12 mb-4 opacity-50" />
+          <p className="text-lg font-medium mb-1">No categories found</p>
+          <p className="text-sm">Create your first category to get started</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-slate-800">
+            <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Name</th>
+            <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Order</th>
+            <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Status</th>
+            <th className="text-right px-6 py-4 text-sm font-medium text-slate-400">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {categories.map((category) => (
+            <tr
+              key={category._id}
+              className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
+            >
+              <td className="px-6 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center">
+                    <FolderTree className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <span className="font-medium text-white">{category.name}</span>
+                </div>
+              </td>
+              <td className="px-6 py-4">
+                <span className="text-slate-300">{category.order}</span>
+              </td>
+              <td className="px-6 py-4">
+                {category.isActive ? (
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    Active
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-500/20 text-red-400 border border-red-500/30">
+                    Inactive
+                  </span>
+                )}
+              </td>
+              <td className="px-6 py-4">
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => onEdit(category)}
+                    className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => onDelete(category)}
+                    disabled={!category.isActive}
+                    className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default CategoryList;
+
