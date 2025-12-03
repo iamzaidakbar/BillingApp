@@ -18,22 +18,6 @@ import api from '../lib/api';
 import { Category, Item } from '../types';
 import { SaleResponse } from '../types/pos';
 
-interface DailyReportData {
-  date: string;
-  summary: {
-    totalSalesCount: number;
-    totalRevenue: number;
-    totalTax: number;
-    totalDiscount: number;
-  };
-  topItems: {
-    itemId: string;
-    name: string;
-    qtySold: number;
-    revenue: number;
-  }[];
-}
-
 interface SalesListResponse {
   success: boolean;
   data: SaleResponse[];
@@ -43,6 +27,13 @@ interface SalesListResponse {
     total: number;
     totalPages: number;
   };
+}
+
+interface TopItemData {
+  itemId: string;
+  name: string;
+  qtySold: number;
+  revenue: number;
 }
 
 interface DashboardStats {
@@ -56,7 +47,7 @@ interface DashboardStats {
   allTimeRevenue: number;
   lowStockItems: Item[];
   recentSales: SaleResponse[];
-  topItems: DailyReportData['topItems'];
+  topItems: TopItemData[];
 }
 
 export function DashboardPage() {
@@ -112,20 +103,53 @@ export function DashboardPage() {
     setError(null);
 
     try {
-      const today = new Date().toISOString().split('T')[0];
-
       // Fetch all data in parallel
-      const [categoriesRes, itemsRes, dailyReportRes, allSalesRes] = await Promise.all([
+      const [categoriesRes, itemsRes, allSalesRes] = await Promise.all([
         api.get<{ success: boolean; data: Category[] }>('/categories'),
         api.get<{ success: boolean; data: Item[] }>('/items'),
-        api.get<{ success: boolean; data: DailyReportData }>(`/reports/daily?date=${today}`),
-        api.get<SalesListResponse>('/sales?limit=100'), // Get more sales for all-time calculation
+        api.get<SalesListResponse>('/sales?limit=100'),
       ]);
 
       const categories = categoriesRes.data.data || [];
       const items = itemsRes.data.data || [];
-      const dailyReport = dailyReportRes.data.data;
       const allSales = allSalesRes.data.data || [];
+
+      // Calculate today's sales using LOCAL date (fixes timezone issues)
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const todayEnd = new Date();
+      todayEnd.setHours(23, 59, 59, 999);
+
+      const todaySales = allSales.filter((sale) => {
+        const saleDate = new Date(sale.createdAt);
+        return saleDate >= todayStart && saleDate <= todayEnd;
+      });
+
+      const todaySalesCount = todaySales.length;
+      const todayRevenue = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+
+      // Calculate top items sold today
+      const itemSalesMap = new Map<string, { name: string; qtySold: number; revenue: number }>();
+      todaySales.forEach((sale) => {
+        sale.items.forEach((item) => {
+          const existing = itemSalesMap.get(item.itemId);
+          if (existing) {
+            existing.qtySold += item.qty;
+            existing.revenue += item.lineTotal;
+          } else {
+            itemSalesMap.set(item.itemId, {
+              name: item.name,
+              qtySold: item.qty,
+              revenue: item.lineTotal,
+            });
+          }
+        });
+      });
+
+      const topItems = Array.from(itemSalesMap.entries())
+        .map(([itemId, data]) => ({ itemId, ...data }))
+        .sort((a, b) => b.revenue - a.revenue)
+        .slice(0, 5);
 
       // Calculate all-time stats from sales
       const allTimeRevenue = allSales.reduce((sum, sale) => sum + sale.total, 0);
@@ -144,13 +168,13 @@ export function DashboardPage() {
         activeCategories,
         totalItems: items.length,
         activeItems,
-        todaySalesCount: dailyReport?.summary?.totalSalesCount || 0,
-        todayRevenue: dailyReport?.summary?.totalRevenue || 0,
+        todaySalesCount,
+        todayRevenue: Math.round(todayRevenue * 100) / 100,
         allTimeSalesCount,
         allTimeRevenue,
         lowStockItems,
         recentSales: allSales.slice(0, 5),
-        topItems: dailyReport?.topItems?.slice(0, 5) || [],
+        topItems,
       });
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
