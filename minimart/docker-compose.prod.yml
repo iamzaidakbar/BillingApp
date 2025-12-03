@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: minimart-mongo-prod
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=minimart
+    networks:
+      - minimart-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/minimart --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: minimart-backend:latest
+    container_name: minimart-backend-prod
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - MONGO_URI=mongodb://mongo:27017/minimart
+      - ADMIN_SECRET=${ADMIN_SECRET:-your-secure-secret-here}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - minimart-network
+    healthcheck:
+      test: wget --quiet --tries=1 --spider http://localhost:4000/api/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=${VITE_API_URL:-http://localhost:4000/api}
+        - VITE_ADMIN_SECRET=${ADMIN_SECRET:-your-secure-secret-here}
+    image: minimart-frontend:latest
+    container_name: minimart-frontend-prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - minimart-network
+    healthcheck:
+      test: wget --quiet --tries=1 --spider http://localhost/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mongo-data:
+    driver: local
+
+networks:
+  minimart-network:
+    driver: bridge
+

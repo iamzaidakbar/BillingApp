@@ -6,17 +6,37 @@ A fullstack admin application for managing a mini-mart inventory and operations.
 
 ```
 /minimart
-  /backend         # Node.js + Express + TypeScript API
-  /frontend        # React + Vite + Tailwind CSS
-  docker-compose.yml
-  README.md
+  /backend              # Node.js + Express + TypeScript API
+    /src
+      /config           # Database configuration
+      /controllers      # Request handlers
+      /middleware       # Auth middleware
+      /models           # Mongoose models
+      /reports          # Report service & routes
+      /routes           # API routes
+      /seed             # Database seeding
+      /services         # Business logic
+      /tests            # Jest test files
+      /types            # TypeScript definitions
+  /frontend             # React + Vite + Tailwind CSS
+    /src
+      /components       # Reusable UI components
+      /hooks            # Custom React hooks
+      /lib              # API client
+      /pages            # Page components
+      /pos              # POS system components
+      /reports          # Reports UI components
+      /types            # TypeScript definitions
+  /.github/workflows    # CI/CD pipeline
+  docker-compose.yml    # Development Docker setup
+  docker-compose.prod.yml # Production Docker setup
 ```
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18+ (or 20+)
 - npm or yarn
 - Docker & Docker Compose (for containerized setup)
 - MongoDB (for local development without Docker)
@@ -45,28 +65,60 @@ npm run dev
 
 Frontend runs at: http://localhost:5173
 
+### Environment Variables
+
+**Backend** (`/backend/.env`):
+```env
+NODE_ENV=development
+PORT=4000
+MONGO_URI=mongodb://localhost:27017/minimart
+ADMIN_SECRET=your-secret-key-here
+```
+
+**Frontend** (`/frontend/.env`):
+```env
+VITE_API_URL=http://localhost:4000/api
+VITE_ADMIN_SECRET=your-secret-key-here
+```
+
 ---
 
-## 🐳 Docker Compose (Full Stack)
+## 🐳 Docker Compose
 
-Run all services (MongoDB, Backend, Frontend) with a single command:
+### Development Mode
+
+Run all services (MongoDB, Backend, Frontend) with hot-reload:
 
 ```bash
 docker compose up --build
 ```
 
+### Production Mode
+
+Build and run optimized production images:
+
+```bash
+# Set environment variables
+export ADMIN_SECRET=your-secure-production-secret
+export VITE_API_URL=http://your-domain.com/api
+
+# Build and start
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
 ### Services
 
-| Service  | URL                   | Description     |
-| -------- | --------------------- | --------------- |
-| Frontend | http://localhost:5173 | React Admin App |
-| Backend  | http://localhost:4000 | Express API     |
-| MongoDB  | localhost:27017       | Database        |
+| Service  | Dev URL               | Prod URL        | Description     |
+| -------- | --------------------- | --------------- | --------------- |
+| Frontend | http://localhost:5173 | http://localhost | React Admin App |
+| Backend  | http://localhost:4000 | http://localhost:4000 | Express API     |
+| MongoDB  | localhost:27017       | localhost:27017 | Database        |
 
 ### Stop Services
 
 ```bash
-docker compose down
+docker compose down          # Development
+docker compose -f docker-compose.prod.yml down  # Production
 ```
 
 ### Stop and Remove Volumes
@@ -127,6 +179,85 @@ npm run test:coverage
 
 ---
 
+## 🔄 CI/CD Pipeline
+
+The project includes a GitHub Actions workflow (`.github/workflows/ci.yml`) that runs on every push and pull request to the main branch.
+
+### Pipeline Jobs
+
+1. **Backend Job**
+   - Install dependencies
+   - Run linter
+   - Run Jest tests (with MongoDB service)
+   - Build TypeScript
+
+2. **Frontend Job**
+   - Install dependencies
+   - Run linter
+   - Build Vite
+
+3. **Docker Job**
+   - Build backend Docker image
+   - Build frontend Docker image
+
+### Run CI Locally
+
+```bash
+# Backend
+cd backend
+npm ci
+npm run lint
+npm test
+npm run build
+
+# Frontend
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+---
+
+## 📊 Reports
+
+### Using the Reports UI
+
+Navigate to `/admin/reports` in the frontend to access:
+
+1. **Daily Report** - Sales summary for a specific date
+   - Total revenue, transactions, tax, discounts
+   - Top selling items table
+
+2. **Item Sales Report** - Sales breakdown by item
+   - Filter by date range and specific item
+   - Quantity sold, revenue, tax collected
+
+### CSV Export
+
+Both reports include an "Export CSV" button to download the data:
+
+- Daily report exports top items with quantities and revenue
+- Item sales report exports all items with full breakdown
+
+### Reports API
+
+```bash
+# Daily Report
+curl "http://localhost:4000/api/reports/daily?date=2025-12-03" \
+  -H "x-admin-secret: your-secret"
+
+# Item Sales Report
+curl "http://localhost:4000/api/reports/item-sales?from=2025-12-01&to=2025-12-03" \
+  -H "x-admin-secret: your-secret"
+
+# Item Sales Report (filtered by item)
+curl "http://localhost:4000/api/reports/item-sales?from=2025-12-01&to=2025-12-03&itemId=ITEM_ID" \
+  -H "x-admin-secret: your-secret"
+```
+
+---
+
 ## 📁 API Endpoints
 
 ### Health Check (Public)
@@ -165,62 +296,10 @@ npm run test:coverage
 
 ### Reports (Protected)
 
-| Method | Endpoint                | Description            |
-| ------ | ----------------------- | ---------------------- |
-| GET    | `/api/reports/daily`    | Daily sales report     |
+| Method | Endpoint                  | Description            |
+| ------ | ------------------------- | ---------------------- |
+| GET    | `/api/reports/daily`      | Daily sales report     |
 | GET    | `/api/reports/item-sales` | Item-wise sales report |
-
----
-
-## 📊 Reports API
-
-### Daily Sales Report
-
-```
-GET /api/reports/daily?date=YYYY-MM-DD
-```
-
-**Query Parameters:**
-- `date` (optional): Report date in YYYY-MM-DD format. Defaults to today.
-
-**Response:**
-```json
-{
-  "success": true,
-  "date": "2025-01-01",
-  "summary": {
-    "totalSalesCount": 12,
-    "totalRevenue": 3480,
-    "totalTax": 180,
-    "totalDiscount": 50
-  },
-  "topItems": [
-    { "itemId": "...", "name": "Coca Cola", "qtySold": 25, "revenue": 625 }
-  ]
-}
-```
-
-### Item-wise Sales Report
-
-```
-GET /api/reports/item-sales?from=YYYY-MM-DD&to=YYYY-MM-DD&itemId=xxx
-```
-
-**Query Parameters:**
-- `from` (optional): Start date. Defaults to 7 days ago.
-- `to` (optional): End date. Defaults to today.
-- `itemId` (optional): Filter by specific item.
-
-**Response:**
-```json
-{
-  "success": true,
-  "range": { "from": "2025-01-01", "to": "2025-01-07" },
-  "items": [
-    { "itemId": "...", "name": "Coca Cola", "qtySold": 50, "revenue": 1250, "taxCollected": 62.5 }
-  ]
-}
-```
 
 ---
 
@@ -233,37 +312,25 @@ curl -X GET http://localhost:4000/api/categories \
   -H "x-admin-secret: your-secret-key"
 ```
 
-Set `ADMIN_SECRET` in your `.env` file:
-
-```env
-ADMIN_SECRET=your-secret-key-here
-```
-
 ---
 
-## ⚙️ Environment Variables
+## 🖥️ Frontend Routes
 
-Create a `.env` file in `/backend`:
-
-```env
-# Server
-NODE_ENV=development
-PORT=4000
-
-# Database
-MONGO_URI=mongodb://localhost:27017/minimart
-
-# Security
-ADMIN_SECRET=your-secret-key-here
-```
+| Path               | Page               |
+| ------------------ | ------------------ |
+| `/`                | Redirects to admin |
+| `/admin`           | Dashboard          |
+| `/admin/categories`| Category Manager   |
+| `/admin/items`     | Item Manager       |
+| `/admin/pos`       | Point of Sale      |
+| `/admin/reports`   | Reports Dashboard  |
 
 ---
 
 ## 🛠️ Tech Stack
 
 **Backend:**
-
-- Node.js
+- Node.js 20
 - Express.js
 - TypeScript
 - Mongoose (MongoDB ODM)
@@ -271,17 +338,56 @@ ADMIN_SECRET=your-secret-key-here
 - Jest + Supertest (Testing)
 
 **Frontend:**
-
 - React 18
 - Vite
 - Tailwind CSS
 - TypeScript
+- React Router v6
+- React Hook Form + Zod
+- Axios
+- Lucide Icons
 
 **Infrastructure:**
-
-- Docker
-- Docker Compose
+- Docker + Docker Compose
+- Nginx (production frontend)
+- GitHub Actions (CI/CD)
 - MongoDB 6
+
+---
+
+## 🚀 Production Deployment
+
+### Build Production Images
+
+```bash
+# Build all services
+docker compose -f docker-compose.prod.yml build
+
+# Or build individually
+docker build -t minimart-backend:latest ./backend
+docker build -t minimart-frontend:latest ./frontend \
+  --build-arg VITE_API_URL=https://api.yourdomain.com
+```
+
+### Deploy
+
+```bash
+# Start all services
+docker compose -f docker-compose.prod.yml up -d
+
+# View logs
+docker compose -f docker-compose.prod.yml logs -f
+
+# Scale if needed
+docker compose -f docker-compose.prod.yml up -d --scale backend=3
+```
+
+### Health Checks
+
+All services include health checks:
+- Backend: `GET /api/health`
+- Frontend: `GET /health`
+- MongoDB: Internal ping command
 
 ---
 

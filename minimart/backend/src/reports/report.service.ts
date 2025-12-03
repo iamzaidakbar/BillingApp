@@ -42,12 +42,12 @@ export const reportService = {
    * Get daily sales report
    */
   async getDailyReport(date: Date): Promise<DailyReportResult> {
-    // Set date range for the entire day
+    // Set date range for the entire day (using UTC to match MongoDB timestamps)
     const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
+    startOfDay.setUTCHours(0, 0, 0, 0);
 
     const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
+    endOfDay.setUTCHours(23, 59, 59, 999);
 
     // Aggregate summary
     const summaryPipeline = [
@@ -129,12 +129,12 @@ export const reportService = {
     to: Date,
     itemId?: string
   ): Promise<ItemSalesReportResult> {
-    // Set time boundaries
+    // Set time boundaries (using UTC to match MongoDB timestamps)
     const startDate = new Date(from);
-    startDate.setHours(0, 0, 0, 0);
+    startDate.setUTCHours(0, 0, 0, 0);
 
     const endDate = new Date(to);
-    endDate.setHours(23, 59, 59, 999);
+    endDate.setUTCHours(23, 59, 59, 999);
 
     // Build match criteria
     const matchCriteria: Record<string, unknown> = {

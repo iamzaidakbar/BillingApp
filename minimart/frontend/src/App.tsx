@@ -4,7 +4,7 @@ import DashboardPage from './pages/DashboardPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ItemsPage from './pages/ItemsPage';
 import POSPage from './pos/POSPage';
-import ReportsPage from './pages/ReportsPage';
+import ReportsPage from './reports/ReportsPage';
 
 function App() {
   return (
