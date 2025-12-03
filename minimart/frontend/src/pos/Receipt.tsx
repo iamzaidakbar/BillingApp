@@ -1,4 +1,4 @@
-import { Printer, X, CheckCircle } from 'lucide-react';
+import { Printer, X, CheckCircle, Banknote, CreditCard, Smartphone, DollarSign } from 'lucide-react';
 import { SaleResponse } from '../types/pos';
 
 interface ReceiptProps {
@@ -6,6 +6,13 @@ interface ReceiptProps {
   onClose: () => void;
   onNewSale: () => void;
 }
+
+const paymentIcons: Record<string, React.ElementType> = {
+  CASH: Banknote,
+  CARD: CreditCard,
+  UPI: Smartphone,
+  OTHER: DollarSign,
+};
 
 export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
   const formatPrice = (price: number): string => {
@@ -36,6 +43,9 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
   const handlePrint = () => {
     window.print();
   };
+
+  const hasMultiplePayments = sale.payments && sale.payments.length > 1;
+  const changeAmount = sale.change && sale.change > 0 ? sale.change : 0;
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -139,11 +149,40 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
               </div>
             </div>
 
-            {/* Payment Method */}
-            <div className="mt-4 pt-4 border-t border-dashed border-slate-300 text-center">
-              <p className="text-xs text-slate-600">
-                Paid by: <span className="font-semibold">{sale.paymentMethod}</span>
-              </p>
+            {/* Payment Breakdown */}
+            <div className="mt-4 pt-4 border-t border-dashed border-slate-300">
+              <p className="text-xs font-semibold text-slate-700 mb-2">Payment Details</p>
+              {hasMultiplePayments ? (
+                <div className="space-y-1">
+                  {sale.payments?.map((payment, index) => {
+                    const PayIcon = paymentIcons[payment.method] || DollarSign;
+                    return (
+                      <div key={index} className="flex justify-between text-xs">
+                        <span className="text-slate-600 flex items-center gap-1">
+                          <PayIcon className="w-3 h-3" />
+                          {payment.method}
+                          {payment.reference && (
+                            <span className="text-slate-400">({payment.reference})</span>
+                          )}
+                        </span>
+                        <span>{formatPrice(payment.amount)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-600">Paid by:</span>
+                  <span className="font-semibold">{sale.paymentMethod}</span>
+                </div>
+              )}
+              
+              {changeAmount > 0 && (
+                <div className="flex justify-between text-xs mt-2 pt-2 border-t border-slate-200">
+                  <span className="text-emerald-600 font-semibold">Change:</span>
+                  <span className="text-emerald-600 font-bold">{formatPrice(changeAmount)}</span>
+                </div>
+              )}
             </div>
 
             {/* Footer */}
@@ -178,4 +217,3 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
 }
 
 export default Receipt;
-

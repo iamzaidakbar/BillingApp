@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, ShoppingCart } from 'lucide-react';
 import POSCategories from './POSCategories';
 import POSItemGrid from './POSItemGrid';
-import POSBasket from './POSBasket';
+import CartModal from './CartModal';
 import PaymentModal from './PaymentModal';
 import Receipt from './Receipt';
 import usePOS from '../hooks/usePOS';
 import useCategories from '../hooks/useCategories';
 import useItems from '../hooks/useItems';
 import { Item } from '../types';
+import { Payment } from '../types/pos';
 
 export function POSPage() {
   const {
@@ -16,6 +17,10 @@ export function POSPage() {
     completedSale,
     loading: posLoading,
     error: posError,
+    itemCount,
+    isCartOpen,
+    openCart,
+    closeCart,
     addItem,
     removeItem,
     incrementQty,
@@ -75,12 +80,13 @@ export function POSPage() {
 
   const handleCheckout = () => {
     if (basket.items.length > 0) {
+      closeCart();
       setIsPaymentModalOpen(true);
     }
   };
 
-  const handlePaymentConfirm = async (paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER', customerName?: string) => {
-    const result = await processSale(paymentMethod, customerName);
+  const handlePaymentConfirm = async (payments: Payment[], customerName?: string) => {
+    const result = await processSale(payments, customerName);
     if (result) {
       setIsPaymentModalOpen(false);
     }
@@ -101,7 +107,7 @@ export function POSPage() {
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex bg-slate-950">
+    <div className="h-[calc(100vh-4rem)] flex bg-slate-950 relative">
       {/* Categories Sidebar - hover to expand */}
       <POSCategories
         categories={categories}
@@ -112,16 +118,16 @@ export function POSPage() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header with Search */}
-        <div className="h-14 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 flex items-center gap-3 px-3 flex-shrink-0">
+        <div className="h-16 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 flex items-center gap-3 px-4 flex-shrink-0">
           {/* Search Bar */}
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="flex-1 relative max-w-xl">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search items..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700/50 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
+              placeholder="Search items by name or SKU..."
+              className="w-full pl-12 pr-4 py-3 bg-slate-800/80 border border-slate-700/50 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
             />
           </div>
 
@@ -129,16 +135,30 @@ export function POSPage() {
           <button
             onClick={handleRefresh}
             disabled={itemsLoading}
-            className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-all disabled:opacity-50 border border-slate-700/50"
+            className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-all disabled:opacity-50 border border-slate-700/50"
             title="Refresh items"
           >
-            <RefreshCw className={`w-4 h-4 ${itemsLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${itemsLoading ? 'animate-spin' : ''}`} />
+          </button>
+
+          {/* Cart Button */}
+          <button
+            onClick={openCart}
+            className="relative p-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 transition-all border border-emerald-500/30"
+            title="View cart"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {itemCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">
+                {itemCount > 99 ? '99+' : itemCount}
+              </span>
+            )}
           </button>
         </div>
 
         {/* Error Message */}
         {posError && (
-          <div className="mx-3 mt-3 bg-red-500/10 border border-red-500/30 rounded-lg p-3 flex-shrink-0">
+          <div className="mx-4 mt-4 bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex-shrink-0">
             <p className="text-red-400 text-sm">{posError}</p>
           </div>
         )}
@@ -152,8 +172,10 @@ export function POSPage() {
         />
       </div>
 
-      {/* Basket - hover to expand */}
-      <POSBasket
+      {/* Cart Sliding Modal */}
+      <CartModal
+        isOpen={isCartOpen}
+        onClose={closeCart}
         basket={basket}
         onIncrement={incrementQty}
         onDecrement={decrementQty}

@@ -21,9 +21,17 @@ export interface SaleItem {
   qty: number;
 }
 
+// Payment for split payment support
+export interface Payment {
+  method: 'CASH' | 'CARD' | 'UPI' | 'OTHER';
+  amount: number;
+  reference?: string;
+}
+
 export interface CreateSalePayload {
   items: SaleItem[];
   paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER';
+  payments?: Payment[];
   discount?: number;
   customerName?: string;
 }
@@ -43,11 +51,12 @@ export interface SaleResponse {
   discount: number;
   total: number;
   paymentMethod: string;
+  payments?: Payment[];
   customerName?: string;
   createdAt: string;
+  change?: number;
 }
 
 export interface POSItem extends Item {
   categoryName?: string;
 }
-

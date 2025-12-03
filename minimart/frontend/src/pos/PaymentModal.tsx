@@ -1,17 +1,24 @@
-import { useState } from 'react';
-import { X, CreditCard, Banknote, Smartphone, DollarSign, User } from 'lucide-react';
-import { Basket } from '../types/pos';
+import { useState, useMemo } from 'react';
+import { X, CreditCard, Banknote, Smartphone, DollarSign, User, Plus, Trash2, AlertCircle } from 'lucide-react';
+import { Basket, Payment } from '../types/pos';
 
 type PaymentMethod = 'CASH' | 'CARD' | 'UPI' | 'OTHER';
 
+interface PaymentRow {
+  id: string;
+  method: PaymentMethod;
+  amount: string;
+  reference: string;
+}
+
 interface PaymentModalProps {
   basket: Basket;
-  onConfirm: (paymentMethod: PaymentMethod, customerName?: string) => void;
+  onConfirm: (payments: Payment[], customerName?: string) => void;
   onCancel: () => void;
   isLoading?: boolean;
 }
 
-const paymentMethods: { id: PaymentMethod; label: string; icon: React.ElementType }[] = [
+const paymentMethodOptions: { id: PaymentMethod; label: string; icon: React.ElementType }[] = [
   { id: 'CASH', label: 'Cash', icon: Banknote },
   { id: 'CARD', label: 'Card', icon: CreditCard },
   { id: 'UPI', label: 'UPI', icon: Smartphone },
@@ -19,8 +26,9 @@ const paymentMethods: { id: PaymentMethod; label: string; icon: React.ElementTyp
 ];
 
 export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: PaymentModalProps) {
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CASH');
-  const [amountReceived, setAmountReceived] = useState<string>('');
+  const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
+    { id: '1', method: 'CASH', amount: basket.total.toFixed(2), reference: '' },
+  ]);
   const [customerName, setCustomerName] = useState<string>('');
 
   const formatPrice = (price: number): string => {
@@ -31,18 +39,48 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
     }).format(price);
   };
 
-  const receivedAmount = parseFloat(amountReceived) || 0;
-  const change = receivedAmount > basket.total ? receivedAmount - basket.total : 0;
+  const { totalPaid, remainingDue, change, isValid } = useMemo(() => {
+    const totalPaid = paymentRows.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
+    const remainingDue = Math.max(0, basket.total - totalPaid);
+    const change = Math.max(0, totalPaid - basket.total);
+    const isValid = totalPaid >= basket.total;
+    return { totalPaid, remainingDue, change, isValid };
+  }, [paymentRows, basket.total]);
+
+  const addPaymentRow = () => {
+    const newId = (Math.max(...paymentRows.map(r => parseInt(r.id))) + 1).toString();
+    setPaymentRows([
+      ...paymentRows,
+      { id: newId, method: 'CASH', amount: remainingDue.toFixed(2), reference: '' },
+    ]);
+  };
+
+  const removePaymentRow = (id: string) => {
+    if (paymentRows.length > 1) {
+      setPaymentRows(paymentRows.filter((row) => row.id !== id));
+    }
+  };
+
+  const updatePaymentRow = (id: string, updates: Partial<PaymentRow>) => {
+    setPaymentRows(paymentRows.map((row) => (row.id === id ? { ...row, ...updates } : row)));
+  };
 
   const handleConfirm = () => {
-    onConfirm(selectedMethod, customerName.trim() || undefined);
+    const payments: Payment[] = paymentRows
+      .filter((row) => parseFloat(row.amount) > 0)
+      .map((row) => ({
+        method: row.method,
+        amount: parseFloat(row.amount),
+        reference: row.reference.trim() || undefined,
+      }));
+    
+    onConfirm(payments, customerName.trim() || undefined);
   };
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-900 rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700">
+      <div className="bg-slate-900 rounded-2xl w-full max-w-lg border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between p-5 border-b border-slate-700 flex-shrink-0">
           <h3 className="text-xl font-semibold text-white">Complete Payment</h3>
           <button
             onClick={onCancel}
@@ -53,20 +91,17 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Total Amount */}
-          <div className="text-center py-4 bg-slate-800 rounded-xl">
-            <p className="text-sm text-slate-400 mb-1">Total Amount</p>
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          <div className="text-center py-4 bg-gradient-to-br from-slate-800 to-slate-800/50 rounded-xl border border-slate-700">
+            <p className="text-sm text-slate-400 mb-1">Total Amount Due</p>
             <p className="text-4xl font-bold text-emerald-400">
               {formatPrice(basket.total)}
             </p>
           </div>
 
-          {/* Customer Name Input */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
-              Customer Name (optional)
+              Customer Name <span className="text-slate-500">(optional)</span>
             </label>
             <div className="relative">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
@@ -75,79 +110,117 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Enter customer name"
-                className="w-full pl-12 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                className="w-full pl-12 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
               />
             </div>
           </div>
 
-          {/* Payment Method Selection */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-3">
-              Payment Method
+              Payment Methods
             </label>
-            <div className="grid grid-cols-2 gap-3">
-              {paymentMethods.map((method) => (
-                <button
-                  key={method.id}
-                  onClick={() => setSelectedMethod(method.id)}
-                  className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all ${
-                    selectedMethod === method.id
-                      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600'
-                  }`}
+            <div className="space-y-3">
+              {paymentRows.map((row, index) => (
+                <div
+                  key={row.id}
+                  className="bg-slate-800/70 rounded-xl p-4 border border-slate-700/50"
                 >
-                  <method.icon className="w-5 h-5" />
-                  <span className="font-medium">{method.label}</span>
-                </button>
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-xs font-medium text-slate-500 uppercase">
+                      Payment {index + 1}
+                    </span>
+                    {paymentRows.length > 1 && (
+                      <button
+                        onClick={() => removePaymentRow(row.id)}
+                        className="ml-auto p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 mb-3">
+                    {paymentMethodOptions.map((method) => (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => updatePaymentRow(row.id, { method: method.id })}
+                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border transition-all ${
+                          row.method === method.id
+                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                            : 'border-slate-600 bg-slate-700/50 text-slate-400 hover:border-slate-500'
+                        }`}
+                      >
+                        <method.icon className="w-4 h-4" />
+                        <span className="text-[10px] font-medium">{method.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <input
+                        type="number"
+                        value={row.amount}
+                        onChange={(e) => updatePaymentRow(row.id, { amount: e.target.value })}
+                        placeholder="Amount"
+                        min="0"
+                        step="0.01"
+                        className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-lg font-semibold"
+                      />
+                    </div>
+                    {(row.method === 'CARD' || row.method === 'UPI') && (
+                      <div className="flex-1">
+                        <input
+                          type="text"
+                          value={row.reference}
+                          onChange={(e) => updatePaymentRow(row.id, { reference: e.target.value })}
+                          placeholder="Ref/Transaction ID"
+                          className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={addPaymentRow}
+              className="w-full mt-3 py-2.5 border-2 border-dashed border-slate-600 rounded-xl text-slate-400 hover:border-emerald-500/50 hover:text-emerald-400 transition-all flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Add Split Payment
+            </button>
           </div>
 
-          {/* Cash Amount Received (only for CASH) */}
-          {selectedMethod === 'CASH' && (
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Amount Received (optional)
-              </label>
-              <input
-                type="number"
-                value={amountReceived}
-                onChange={(e) => setAmountReceived(e.target.value)}
-                placeholder="Enter amount received"
-                min="0"
-                step="0.01"
-                className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-              />
-              {change > 0 && (
-                <div className="mt-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
-                  <p className="text-sm text-slate-300">Change to return:</p>
-                  <p className="text-2xl font-bold text-emerald-400">
-                    {formatPrice(change)}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Order Summary */}
           <div className="bg-slate-800/50 rounded-xl p-4 space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Items</span>
-              <span className="text-white">{basket.items.length}</span>
+              <span className="text-slate-400">Total Paid</span>
+              <span className={totalPaid >= basket.total ? 'text-emerald-400' : 'text-white'}>
+                {formatPrice(totalPaid)}
+              </span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Subtotal</span>
-              <span className="text-white">{formatPrice(basket.subtotal)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Tax</span>
-              <span className="text-white">{formatPrice(basket.taxTotal)}</span>
-            </div>
+            {remainingDue > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-amber-400 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  Remaining Due
+                </span>
+                <span className="text-amber-400 font-semibold">{formatPrice(remainingDue)}</span>
+              </div>
+            )}
+            {change > 0 && (
+              <div className="flex justify-between text-sm pt-2 border-t border-slate-700">
+                <span className="text-emerald-400">Change to Return</span>
+                <span className="text-emerald-400 font-bold text-lg">{formatPrice(change)}</span>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="p-6 border-t border-slate-700 flex gap-3">
+        <div className="p-5 border-t border-slate-700 flex gap-3 flex-shrink-0">
           <button
             onClick={onCancel}
             disabled={isLoading}
@@ -157,8 +230,12 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
           </button>
           <button
             onClick={handleConfirm}
-            disabled={isLoading}
-            className="flex-1 px-4 py-4 bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+            disabled={isLoading || !isValid}
+            className={`flex-1 px-4 py-4 font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 ${
+              isValid
+                ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                : 'bg-slate-700 text-slate-500 cursor-not-allowed'
+            }`}
           >
             {isLoading ? (
               <>

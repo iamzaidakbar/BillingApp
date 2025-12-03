@@ -1,4 +1,4 @@
-import { Package, Plus } from 'lucide-react';
+import { Package, Plus, ImageIcon } from 'lucide-react';
 import { Item, Category } from '../types';
 
 interface POSItemGridProps {
@@ -49,8 +49,8 @@ export function POSItemGrid({ items, categories, onAddItem, isLoading }: POSItem
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-3">
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-3">
+    <div className="flex-1 overflow-y-auto p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {items.map((item) => {
           const isDisabled = !item.isActive || item.stockLevel <= 0;
           
@@ -60,61 +60,60 @@ export function POSItemGrid({ items, categories, onAddItem, isLoading }: POSItem
               onClick={() => onAddItem(item)}
               disabled={isDisabled}
               className={`
-                group relative bg-slate-800/90 rounded-xl p-3 text-left 
-                transition-all duration-200 flex flex-col min-h-[140px]
+                group relative bg-slate-800 p-4 rounded-xl shadow 
+                transition-all duration-200 flex flex-col min-h-[160px]
                 border border-slate-700/50
                 ${isDisabled
                   ? 'opacity-50 cursor-not-allowed'
-                  : 'cursor-pointer hover:bg-slate-700/90 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5 active:scale-[0.98]'
+                  : 'cursor-pointer hover:scale-[0.98] hover:bg-slate-700/90 hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/10'
                 }
               `}
             >
-              {/* Add indicator */}
-              {!isDisabled && (
-                <div className="absolute top-2 right-2 w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 group-hover:bg-emerald-500">
-                  <Plus className="w-4 h-4 text-emerald-400 group-hover:text-white transition-colors" />
-                </div>
-              )}
-
-              {/* Item icon */}
-              <div className="w-10 h-10 rounded-lg bg-slate-700/80 flex items-center justify-center mb-2 flex-shrink-0">
-                <Package className="w-5 h-5 text-emerald-400" />
+              {/* Thumbnail / Image placeholder */}
+              <div className="w-full h-16 rounded-lg bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center mb-3 overflow-hidden relative">
+                <ImageIcon className="w-6 h-6 text-slate-600" />
+                {/* Add button overlay on hover */}
+                {!isDisabled && (
+                  <div className="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/90 flex items-center justify-center transition-all duration-200">
+                    <Plus className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                  </div>
+                )}
               </div>
 
-              {/* Item name - 2 lines max */}
-              <h4 className="font-medium text-white text-sm leading-tight line-clamp-2 mb-1 flex-grow">
+              {/* Item name */}
+              <h4 className="font-semibold text-white text-sm leading-tight line-clamp-2 mb-1 flex-grow text-left">
                 {item.name}
               </h4>
 
               {/* Category */}
-              <p className="text-[11px] text-slate-500 mb-2 truncate">
+              <p className="text-[11px] text-slate-500 mb-2 truncate text-left">
                 {getCategoryName(item.categoryId)}
               </p>
 
-              {/* Bottom row: Price and Stock */}
+              {/* Bottom row: Price and Tax/Stock */}
               <div className="flex items-center justify-between gap-2 mt-auto">
-                <span className="text-base font-bold text-emerald-400">
-                  {formatPrice(item.unitPrice)}
-                </span>
+                <div className="text-left">
+                  <span className="text-lg font-bold text-emerald-400 block">
+                    {formatPrice(item.unitPrice)}
+                  </span>
+                  {item.taxRate > 0 && (
+                    <span className="text-[10px] text-slate-500">
+                      +{item.taxRate}% tax
+                    </span>
+                  )}
+                </div>
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                  className={`text-[10px] px-2 py-1 rounded-md font-medium ${
                     item.stockLevel <= 0
                       ? 'bg-red-500/20 text-red-400'
-                      : item.stockLevel <= 10
+                      : item.stockLevel <= 5
                         ? 'bg-amber-500/20 text-amber-400'
                         : 'bg-slate-700/80 text-slate-400'
                   }`}
                 >
-                  {item.stockLevel <= 0 ? 'Out' : item.stockLevel}
+                  {item.stockLevel <= 0 ? 'Out of stock' : `${item.stockLevel} left`}
                 </span>
               </div>
-
-              {/* Tax indicator */}
-              {item.taxRate > 0 && (
-                <span className="absolute top-3 right-3 text-[9px] text-slate-600">
-                  {/* +{item.taxRate}% */}
-                </span>
-              )}
             </button>
           );
         })}

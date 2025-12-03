@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import api from '../lib/api';
-import { BasketItem, Basket, CreateSalePayload, SaleResponse } from '../types/pos';
+import { BasketItem, Basket, CreateSalePayload, SaleResponse, Payment } from '../types/pos';
 import { Item } from '../types';
 
 const emptyBasket: Basket = {
@@ -15,6 +15,12 @@ export function usePOS() {
   const [completedSale, setCompletedSale] = useState<SaleResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Cart modal controls
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const toggleCart = useCallback(() => setIsCartOpen((prev) => !prev), []);
 
   // Calculate totals from items
   const calculateTotals = useCallback((items: BasketItem[]): Basket => {
@@ -124,9 +130,9 @@ export function usePOS() {
     setError(null);
   }, []);
 
-  // Process sale
+  // Process sale with split payment support
   const processSale = useCallback(async (
-    paymentMethod: CreateSalePayload['paymentMethod'],
+    payments: Payment[],
     customerName?: string
   ) => {
     if (basket.items.length === 0) {
@@ -138,12 +144,16 @@ export function usePOS() {
     setError(null);
 
     try {
+      // Determine primary payment method (highest amount)
+      const primaryPayment = payments.reduce((a, b) => a.amount > b.amount ? a : b);
+      
       const payload: CreateSalePayload = {
         items: basket.items.map((item) => ({
           itemId: item.itemId,
           qty: item.qty,
         })),
-        paymentMethod,
+        paymentMethod: primaryPayment.method,
+        payments: payments.length > 1 ? payments : undefined,
         customerName: customerName?.trim() || undefined,
       };
 
@@ -153,9 +163,16 @@ export function usePOS() {
       );
 
       if (response.data.success && response.data.sale) {
-        setCompletedSale(response.data.sale);
+        // Add payments info to the response for receipt display
+        const saleWithPayments: SaleResponse = {
+          ...response.data.sale,
+          payments: payments,
+          change: payments.reduce((sum, p) => sum + p.amount, 0) - basket.total,
+        };
+        setCompletedSale(saleWithPayments);
         setBasket(emptyBasket);
-        return response.data.sale;
+        setIsCartOpen(false);
+        return saleWithPayments;
       }
 
       throw new Error('Failed to process sale');
@@ -166,7 +183,7 @@ export function usePOS() {
     } finally {
       setLoading(false);
     }
-  }, [basket.items]);
+  }, [basket.items, basket.total]);
 
   // Clear completed sale
   const clearCompletedSale = useCallback(() => {
@@ -184,6 +201,10 @@ export function usePOS() {
     loading,
     error,
     itemCount,
+    isCartOpen,
+    openCart,
+    closeCart,
+    toggleCart,
     addItem,
     removeItem,
     incrementQty,
@@ -195,4 +216,3 @@ export function usePOS() {
 }
 
 export default usePOS;
-
