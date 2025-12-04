@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { X, CreditCard, Banknote, Smartphone, DollarSign, User, Plus, Trash2, AlertCircle } from 'lucide-react';
 import { Basket, Payment } from '../types/pos';
+import showToast from '../lib/toast';
 
 type PaymentMethod = 'CASH' | 'CARD' | 'UPI' | 'OTHER';
 
@@ -39,12 +40,16 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
     }).format(price);
   };
 
-  const { totalPaid, remainingDue, change, isValid } = useMemo(() => {
+  const { totalPaid, remainingDue, change, isValid, hasZeroPayment } = useMemo(() => {
     const totalPaid = paymentRows.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
     const remainingDue = Math.max(0, basket.total - totalPaid);
     const change = Math.max(0, totalPaid - basket.total);
-    const isValid = totalPaid >= basket.total;
-    return { totalPaid, remainingDue, change, isValid };
+    const hasZeroPayment = paymentRows.some(row => {
+      const amount = parseFloat(row.amount);
+      return isNaN(amount) || amount <= 0;
+    });
+    const isValid = totalPaid >= basket.total && !hasZeroPayment;
+    return { totalPaid, remainingDue, change, isValid, hasZeroPayment };
   }, [paymentRows, basket.total]);
 
   const addPaymentRow = () => {
@@ -65,7 +70,34 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
     setPaymentRows(paymentRows.map((row) => (row.id === id ? { ...row, ...updates } : row)));
   };
 
+  const validatePayments = (): boolean => {
+    // Check for empty basket (shouldn't happen but safety check)
+    if (basket.items.length === 0) {
+      showToast.error('Cart is empty');
+      return false;
+    }
+
+    // Check for zero or invalid payments
+    for (let i = 0; i < paymentRows.length; i++) {
+      const amount = parseFloat(paymentRows[i].amount);
+      if (isNaN(amount) || amount <= 0) {
+        showToast.error(`Payment ${i + 1} amount must be greater than 0`);
+        return false;
+      }
+    }
+
+    // Check total payment
+    if (totalPaid < basket.total) {
+      showToast.error(`Payment is short by ${formatPrice(basket.total - totalPaid)}`);
+      return false;
+    }
+
+    return true;
+  };
+
   const handleConfirm = () => {
+    if (!validatePayments()) return;
+
     const payments: Payment[] = paymentRows
       .filter((row) => parseFloat(row.amount) > 0)
       .map((row) => ({
@@ -120,69 +152,81 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
               Payment Methods
             </label>
             <div className="space-y-3">
-              {paymentRows.map((row, index) => (
-                <div
-                  key={row.id}
-                  className="bg-slate-800/70 rounded-xl p-4 border border-slate-700/50"
-                >
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-xs font-medium text-slate-500 uppercase">
-                      Payment {index + 1}
-                    </span>
-                    {paymentRows.length > 1 && (
-                      <button
-                        onClick={() => removePaymentRow(row.id)}
-                        className="ml-auto p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+              {paymentRows.map((row, index) => {
+                const amount = parseFloat(row.amount);
+                const isInvalidAmount = isNaN(amount) || amount <= 0;
 
-                  <div className="grid grid-cols-4 gap-2 mb-3">
-                    {paymentMethodOptions.map((method) => (
-                      <button
-                        key={method.id}
-                        type="button"
-                        onClick={() => updatePaymentRow(row.id, { method: method.id })}
-                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border transition-all ${
-                          row.method === method.id
-                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-                            : 'border-slate-600 bg-slate-700/50 text-slate-400 hover:border-slate-500'
-                        }`}
-                      >
-                        <method.icon className="w-4 h-4" />
-                        <span className="text-[10px] font-medium">{method.label}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex gap-3">
-                    <div className="flex-1">
-                      <input
-                        type="number"
-                        value={row.amount}
-                        onChange={(e) => updatePaymentRow(row.id, { amount: e.target.value })}
-                        placeholder="Amount"
-                        min="0"
-                        step="0.01"
-                        className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-lg font-semibold"
-                      />
+                return (
+                  <div
+                    key={row.id}
+                    className={`bg-slate-800/70 rounded-xl p-4 border ${
+                      isInvalidAmount ? 'border-red-500/50' : 'border-slate-700/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="text-xs font-medium text-slate-500 uppercase">
+                        Payment {index + 1}
+                      </span>
+                      {paymentRows.length > 1 && (
+                        <button
+                          onClick={() => removePaymentRow(row.id)}
+                          className="ml-auto p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
-                    {(row.method === 'CARD' || row.method === 'UPI') && (
+
+                    <div className="grid grid-cols-4 gap-2 mb-3">
+                      {paymentMethodOptions.map((method) => (
+                        <button
+                          key={method.id}
+                          type="button"
+                          onClick={() => updatePaymentRow(row.id, { method: method.id })}
+                          className={`flex flex-col items-center gap-1 p-2 rounded-lg border transition-all ${
+                            row.method === method.id
+                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                              : 'border-slate-600 bg-slate-700/50 text-slate-400 hover:border-slate-500'
+                          }`}
+                        >
+                          <method.icon className="w-4 h-4" />
+                          <span className="text-[10px] font-medium">{method.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-3">
                       <div className="flex-1">
                         <input
-                          type="text"
-                          value={row.reference}
-                          onChange={(e) => updatePaymentRow(row.id, { reference: e.target.value })}
-                          placeholder="Ref/Transaction ID"
-                          className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm"
+                          type="number"
+                          value={row.amount}
+                          onChange={(e) => updatePaymentRow(row.id, { amount: e.target.value })}
+                          placeholder="Amount"
+                          min="0"
+                          step="0.01"
+                          className={`w-full px-4 py-2.5 bg-slate-700 border rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-lg font-semibold ${
+                            isInvalidAmount ? 'border-red-500' : 'border-slate-600'
+                          }`}
                         />
+                        {isInvalidAmount && (
+                          <p className="text-xs text-red-400 mt-1">Amount must be greater than 0</p>
+                        )}
                       </div>
-                    )}
+                      {(row.method === 'CARD' || row.method === 'UPI') && (
+                        <div className="flex-1">
+                          <input
+                            type="text"
+                            value={row.reference}
+                            onChange={(e) => updatePaymentRow(row.id, { reference: e.target.value })}
+                            placeholder="Ref/Transaction ID"
+                            className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <button
@@ -209,6 +253,14 @@ export function PaymentModal({ basket, onConfirm, onCancel, isLoading }: Payment
                   Remaining Due
                 </span>
                 <span className="text-amber-400 font-semibold">{formatPrice(remainingDue)}</span>
+              </div>
+            )}
+            {hasZeroPayment && (
+              <div className="flex justify-between text-sm">
+                <span className="text-red-400 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  Invalid payment amount
+                </span>
               </div>
             )}
             {change > 0 && (

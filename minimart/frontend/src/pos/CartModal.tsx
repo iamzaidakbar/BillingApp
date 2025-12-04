@@ -1,11 +1,13 @@
-import { ShoppingCart, Plus, Minus, X, Trash2, CreditCard } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, X, Trash2, CreditCard, AlertTriangle } from 'lucide-react';
 import { Basket } from '../types/pos';
+import { Item } from '../types';
 
 interface CartModalProps {
   isOpen: boolean;
   onClose: () => void;
   basket: Basket;
-  onIncrement: (itemId: string) => void;
+  items?: Item[]; // Available items for stock checking
+  onIncrement: (itemId: string, stockLevel?: number) => boolean;
   onDecrement: (itemId: string) => void;
   onRemove: (itemId: string) => void;
   onClear: () => void;
@@ -16,6 +18,7 @@ export function CartModal({
   isOpen,
   onClose,
   basket,
+  items = [],
   onIncrement,
   onDecrement,
   onRemove,
@@ -31,6 +34,12 @@ export function CartModal({
   };
 
   const itemCount = basket.items.reduce((sum, item) => sum + item.qty, 0);
+
+  // Get current stock level for an item
+  const getStockLevel = (itemId: string): number => {
+    const item = items.find(i => i._id === itemId);
+    return item?.stockLevel ?? 999; // Default to high value if not found
+  };
 
   return (
     <>
@@ -88,54 +97,80 @@ export function CartModal({
             </div>
           ) : (
             <div className="space-y-3">
-              {basket.items.map((item) => (
-                <div
-                  key={item.itemId}
-                  className="bg-slate-800/70 rounded-xl p-4 border border-slate-700/50"
-                >
-                  {/* Item header */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1 min-w-0 pr-2">
-                      <h4 className="font-medium text-white text-sm leading-tight line-clamp-2">
-                        {item.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {formatPrice(item.unitPrice)} each
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => onRemove(item.itemId)}
-                      className="p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
+              {basket.items.map((item) => {
+                const stockLevel = item.stockLevel || getStockLevel(item.itemId);
+                const isAtMaxStock = item.qty >= stockLevel;
+                const isLowStock = stockLevel <= 5;
 
-                  {/* Quantity controls and total */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                return (
+                  <div
+                    key={item.itemId}
+                    className="bg-slate-800/70 rounded-xl p-4 border border-slate-700/50"
+                  >
+                    {/* Item header */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1 min-w-0 pr-2">
+                        <h4 className="font-medium text-white text-sm leading-tight line-clamp-2">
+                          {item.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {formatPrice(item.unitPrice)} each
+                        </p>
+                        {/* Stock indicator */}
+                        {isLowStock && (
+                          <p className="text-xs text-amber-400 mt-1 flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            Only {stockLevel} left in stock
+                          </p>
+                        )}
+                      </div>
                       <button
-                        onClick={() => onDecrement(item.itemId)}
-                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-slate-300 transition-colors"
+                        onClick={() => onRemove(item.itemId)}
+                        className="p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all"
                       >
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <span className="w-10 text-center font-bold text-white">
-                        {item.qty}
-                      </span>
-                      <button
-                        onClick={() => onIncrement(item.itemId)}
-                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-slate-300 transition-colors"
-                      >
-                        <Plus className="w-4 h-4" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
-                    <span className="text-lg font-bold text-emerald-400">
-                      {formatPrice(item.lineTotal)}
-                    </span>
+
+                    {/* Quantity controls and total */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => onDecrement(item.itemId)}
+                          className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-slate-300 transition-colors"
+                        >
+                          <Minus className="w-4 h-4" />
+                        </button>
+                        <span className="w-10 text-center font-bold text-white">
+                          {item.qty}
+                        </span>
+                        <button
+                          onClick={() => onIncrement(item.itemId, stockLevel)}
+                          disabled={isAtMaxStock}
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                            isAtMaxStock
+                              ? 'bg-slate-700/50 text-slate-600 cursor-not-allowed'
+                              : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
+                          }`}
+                          title={isAtMaxStock ? 'Maximum stock reached' : 'Increase quantity'}
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <span className="text-lg font-bold text-emerald-400">
+                        {formatPrice(item.lineTotal)}
+                      </span>
+                    </div>
+
+                    {/* Max stock warning */}
+                    {isAtMaxStock && (
+                      <p className="text-xs text-amber-400 mt-2 text-center">
+                        Maximum available quantity in cart
+                      </p>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -175,4 +210,3 @@ export function CartModal({
 }
 
 export default CartModal;
-

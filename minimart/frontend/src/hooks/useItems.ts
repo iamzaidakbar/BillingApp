@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import api, { cachedGet, clearCache } from '../lib/api';
+import showToast from '../lib/toast';
 import { Item, CreateItemDTO, UpdateItemDTO, ApiResponse } from '../types';
 
 // Cache TTL for items list (30 seconds)
@@ -44,6 +45,7 @@ export function useItems() {
       }
       const message = err instanceof Error ? err.message : 'Failed to fetch items';
       setError(message);
+      showToast.error('Failed to load items');
       return [];
     } finally {
       setLoading(false);
@@ -60,6 +62,7 @@ export function useItems() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch item';
       setError(message);
+      showToast.error('Failed to load item details');
       return null;
     } finally {
       setLoading(false);
@@ -67,19 +70,57 @@ export function useItems() {
   }, []);
 
   const createItem = useCallback(async (data: CreateItemDTO) => {
+    // Validation
+    if (!data.name || data.name.trim() === '') {
+      showToast.error('Item name is required');
+      throw new Error('Item name is required');
+    }
+
+    if (!data.categoryId) {
+      showToast.error('Category is required');
+      throw new Error('Category is required');
+    }
+
+    if (data.unitPrice === undefined || data.unitPrice < 0) {
+      showToast.error('Price must be 0 or greater');
+      throw new Error('Invalid price');
+    }
+
+    if (data.taxRate !== undefined && (data.taxRate < 0 || data.taxRate > 100)) {
+      showToast.error('Tax rate must be between 0 and 100');
+      throw new Error('Invalid tax rate');
+    }
+
+    if (data.stockLevel !== undefined && data.stockLevel < 0) {
+      showToast.error('Stock level cannot be negative');
+      throw new Error('Invalid stock level');
+    }
+
     setLoading(true);
     setError(null);
     try {
-      const response = await api.post<ApiResponse<Item>>('/items', data);
+      const response = await api.post<ApiResponse<Item>>('/items', {
+        ...data,
+        name: data.name.trim(),
+        sku: data.sku?.trim(),
+      });
       if (response.data.data) {
         setItems((prev) => [...prev, response.data.data!]);
-        // Clear items cache to force refresh
         clearCache('/items');
+        showToast.success(`Item "${response.data.data.name}" created`);
       }
       return response.data.data;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create item';
+    } catch (err: unknown) {
+      let message = 'Failed to create item';
+      if (err instanceof Error) message = err.message;
+      if (typeof err === 'object' && err !== null && 'response' in err) {
+        const axiosError = err as { response?: { data?: { message?: string } } };
+        if (axiosError.response?.data?.message) {
+          message = axiosError.response.data.message;
+        }
+      }
       setError(message);
+      showToast.error(message);
       throw err;
     } finally {
       setLoading(false);
@@ -87,21 +128,54 @@ export function useItems() {
   }, []);
 
   const updateItem = useCallback(async (id: string, data: UpdateItemDTO) => {
+    // Validation
+    if (data.name !== undefined && data.name.trim() === '') {
+      showToast.error('Item name cannot be empty');
+      throw new Error('Item name cannot be empty');
+    }
+
+    if (data.unitPrice !== undefined && data.unitPrice < 0) {
+      showToast.error('Price must be 0 or greater');
+      throw new Error('Invalid price');
+    }
+
+    if (data.taxRate !== undefined && (data.taxRate < 0 || data.taxRate > 100)) {
+      showToast.error('Tax rate must be between 0 and 100');
+      throw new Error('Invalid tax rate');
+    }
+
+    if (data.stockLevel !== undefined && data.stockLevel < 0) {
+      showToast.error('Stock level cannot be negative');
+      throw new Error('Invalid stock level');
+    }
+
     setLoading(true);
     setError(null);
     try {
-      const response = await api.put<ApiResponse<Item>>(`/items/${id}`, data);
+      const response = await api.put<ApiResponse<Item>>(`/items/${id}`, {
+        ...data,
+        name: data.name?.trim(),
+        sku: data.sku?.trim(),
+      });
       if (response.data.data) {
         setItems((prev) =>
           prev.map((item) => (item._id === id ? response.data.data! : item))
         );
-        // Clear items cache to force refresh
         clearCache('/items');
+        showToast.success(`Item "${response.data.data.name}" updated`);
       }
       return response.data.data;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update item';
+    } catch (err: unknown) {
+      let message = 'Failed to update item';
+      if (err instanceof Error) message = err.message;
+      if (typeof err === 'object' && err !== null && 'response' in err) {
+        const axiosError = err as { response?: { data?: { message?: string } } };
+        if (axiosError.response?.data?.message) {
+          message = axiosError.response.data.message;
+        }
+      }
       setError(message);
+      showToast.error(message);
       throw err;
     } finally {
       setLoading(false);
@@ -109,6 +183,8 @@ export function useItems() {
   }, []);
 
   const deleteItem = useCallback(async (id: string) => {
+    const item = items.find(i => i._id === id);
+    
     setLoading(true);
     setError(null);
     try {
@@ -117,18 +193,26 @@ export function useItems() {
         setItems((prev) =>
           prev.map((item) => (item._id === id ? { ...item, isActive: false } : item))
         );
-        // Clear items cache to force refresh
         clearCache('/items');
+        showToast.success(`Item "${item?.name || 'Unknown'}" deleted`);
       }
       return response.data.data;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete item';
+    } catch (err: unknown) {
+      let message = 'Failed to delete item';
+      if (err instanceof Error) message = err.message;
+      if (typeof err === 'object' && err !== null && 'response' in err) {
+        const axiosError = err as { response?: { data?: { message?: string } } };
+        if (axiosError.response?.data?.message) {
+          message = axiosError.response.data.message;
+        }
+      }
       setError(message);
+      showToast.error(message);
       throw err;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [items]);
 
   return {
     items,

@@ -9,11 +9,12 @@ interface POSItemGridProps {
   categories: Category[];
   onAddItem: (item: Item) => void;
   isLoading?: boolean;
+  getItemQtyInCart?: (itemId: string) => number;
 }
 
 // Constants for grid layout
 const ITEM_HEIGHT = 200; // Card height + gap
-const ITEM_MIN_WIDTH = 180;
+const ITEM_MIN_WIDTH = 220;
 const GAP = 16;
 
 // Item data passed to each cell
@@ -22,6 +23,7 @@ interface ItemData {
   columnCount: number;
   onAddItem: (item: Item) => void;
   getCategoryName: (categoryId: Category | string) => string;
+  getItemQtyInCart: (itemId: string) => number;
 }
 
 // Memoized cell renderer
@@ -31,7 +33,7 @@ const Cell = memo(function Cell({
   style,
   data,
 }: GridChildComponentProps<ItemData>) {
-  const { items, columnCount, onAddItem, getCategoryName } = data;
+  const { items, columnCount, onAddItem, getCategoryName, getItemQtyInCart } = data;
   const itemIndex = rowIndex * columnCount + columnIndex;
   
   if (itemIndex >= items.length) {
@@ -54,12 +56,19 @@ const Cell = memo(function Cell({
         item={item}
         categoryName={getCategoryName(item.categoryId)}
         onAddItem={onAddItem}
+        qtyInCart={getItemQtyInCart(item._id)}
       />
     </div>
   );
 });
 
-export function POSItemGrid({ items, categories, onAddItem, isLoading }: POSItemGridProps) {
+export function POSItemGrid({ 
+  items, 
+  categories, 
+  onAddItem, 
+  isLoading,
+  getItemQtyInCart = () => 0,
+}: POSItemGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
@@ -120,7 +129,8 @@ export function POSItemGrid({ items, categories, onAddItem, isLoading }: POSItem
     columnCount,
     onAddItem,
     getCategoryName,
-  }), [items, columnCount, onAddItem, getCategoryName]);
+    getItemQtyInCart,
+  }), [items, columnCount, onAddItem, getCategoryName, getItemQtyInCart]);
 
   // Determine what to render inside the container
   const renderContent = () => {

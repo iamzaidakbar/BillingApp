@@ -9,6 +9,7 @@ import Receipt from './Receipt';
 import usePOS from '../hooks/usePOS';
 import useCategories from '../hooks/useCategories';
 import useItems from '../hooks/useItems';
+import showToast from '../lib/toast';
 import { Item } from '../types';
 import { Payment } from '../types/pos';
 
@@ -32,6 +33,7 @@ export function POSPage() {
     clearBasket,
     processSale,
     clearCompletedSale,
+    getItemQtyInCart,
   } = usePOS();
 
   const { categories, fetchCategories } = useCategories();
@@ -114,24 +116,28 @@ export function POSPage() {
     setSelectedCategory(categoryId);
   }, []);
 
-  // Stable callback for adding items
+  // Stable callback for adding items with stock validation
   const handleAddItem = useCallback((item: Item) => {
     addItem(item);
   }, [addItem]);
 
   const handleCheckout = useCallback(() => {
-    if (basket.items.length > 0) {
-      closeCart();
-      setIsPaymentModalOpen(true);
+    if (basket.items.length === 0) {
+      showToast.warning('Cart is empty');
+      return;
     }
+    closeCart();
+    setIsPaymentModalOpen(true);
   }, [basket.items.length, closeCart]);
 
   const handlePaymentConfirm = useCallback(async (payments: Payment[], customerName?: string) => {
     const result = await processSale(payments, customerName);
     if (result) {
       setIsPaymentModalOpen(false);
+      // Refresh items to get updated stock levels
+      fetchItems();
     }
-  }, [processSale]);
+  }, [processSale, fetchItems]);
 
   const handlePaymentCancel = useCallback(() => {
     setIsPaymentModalOpen(false);
@@ -150,6 +156,11 @@ export function POSPage() {
   const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
   }, []);
+
+  // Wrapper for increment to work with CartModal
+  const handleIncrement = useCallback((itemId: string, stockLevel?: number): boolean => {
+    return incrementQty(itemId, stockLevel);
+  }, [incrementQty]);
 
   return (
     <div className="h-[calc(100vh-4rem)] flex bg-slate-950 relative">
@@ -214,6 +225,7 @@ export function POSPage() {
           categories={categories}
           onAddItem={handleAddItem}
           isLoading={itemsLoading}
+          getItemQtyInCart={getItemQtyInCart}
         />
       </div>
 
@@ -222,7 +234,8 @@ export function POSPage() {
         isOpen={isCartOpen}
         onClose={closeCart}
         basket={basket}
-        onIncrement={incrementQty}
+        items={items}
+        onIncrement={handleIncrement}
         onDecrement={decrementQty}
         onRemove={removeItem}
         onClear={clearBasket}

@@ -7,6 +7,7 @@ export interface BasketItem {
   taxRate: number;
   qty: number;
   lineTotal: number;
+  stockLevel: number; // Track available stock for validation
 }
 
 export interface Basket {
@@ -59,4 +60,12 @@ export interface SaleResponse {
 
 export interface POSItem extends Item {
   categoryName?: string;
+}
+
+// Stock validation result
+export interface StockValidation {
+  isValid: boolean;
+  itemName?: string;
+  available?: number;
+  requested?: number;
 }

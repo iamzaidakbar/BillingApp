@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
+import { Toaster } from 'react-hot-toast';
 import AdminLayout from './pages/AdminLayout';
 
 // Lazy load page components for code splitting
@@ -24,86 +25,110 @@ function PageLoader() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Redirect root to admin dashboard */}
-        <Route path="/" element={<Navigate to="/admin" replace />} />
+    <>
+      {/* Global Toast Provider */}
+      <Toaster
+        position="top-right"
+        gutter={12}
+        containerStyle={{
+          top: 20,
+          right: 20,
+        }}
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#1e293b',
+            color: '#e2e8f0',
+            border: '1px solid #475569',
+            borderRadius: '12px',
+            padding: '12px 16px',
+            fontSize: '14px',
+            maxWidth: '400px',
+          },
+        }}
+      />
 
-        {/* Admin Routes */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route
-            index
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <DashboardPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="categories"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <CategoriesPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="items"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <ItemsPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="pos"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <POSPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="bills"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <BillsPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="reports"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <ReportsPage />
-              </Suspense>
-            }
-          />
-        </Route>
+      <BrowserRouter>
+        <Routes>
+          {/* Redirect root to admin dashboard */}
+          <Route path="/" element={<Navigate to="/admin" replace />} />
 
-        {/* Standalone POS Route (full screen) */}
-        <Route path="/pos" element={<Navigate to="/admin/pos" replace />} />
+          {/* Admin Routes */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route
+              index
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <DashboardPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="categories"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CategoriesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="items"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ItemsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="pos"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <POSPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="bills"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <BillsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="reports"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ReportsPage />
+                </Suspense>
+              }
+            />
+          </Route>
 
-        {/* 404 Fallback */}
-        <Route
-          path="*"
-          element={
-            <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-              <div className="text-center">
-                <h1 className="text-6xl font-bold text-white mb-4">404</h1>
-                <p className="text-slate-400 mb-6">Page not found</p>
-                <a
-                  href="/admin"
-                  className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors"
-                >
-                  Go to Dashboard
-                </a>
+          {/* Standalone POS Route (full screen) */}
+          <Route path="/pos" element={<Navigate to="/admin/pos" replace />} />
+
+          {/* 404 Fallback */}
+          <Route
+            path="*"
+            element={
+              <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+                <div className="text-center">
+                  <h1 className="text-6xl font-bold text-white mb-4">404</h1>
+                  <p className="text-slate-400 mb-6">Page not found</p>
+                  <a
+                    href="/admin"
+                    className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors"
+                  >
+                    Go to Dashboard
+                  </a>
+                </div>
               </div>
-            </div>
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </>
   );
 }
 
