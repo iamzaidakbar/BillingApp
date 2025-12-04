@@ -20,16 +20,31 @@ const navItems = [
 ];
 
 export function Sidebar() {
-  const { isCollapsed, setHovered } = useSidebar();
+  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleMobile } = useSidebar();
 
   return (
-    <aside
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className={`fixed left-0 top-0 h-full bg-slate-900 border-r border-slate-700/50 flex flex-col z-40 transition-all duration-300 ease-in-out ${
-        isCollapsed ? 'w-[70px]' : 'w-60'
-      }`}
-    >
+    <>
+      {/* Mobile Overlay */}
+      {isMobile && isMobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          onClick={toggleMobile}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className={`
+          fixed left-0 top-0 h-full bg-slate-900 border-r border-slate-700/50 flex flex-col z-50
+          transition-all duration-300 ease-in-out
+          ${isMobile 
+            ? `w-60 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`
+            : `${isCollapsed ? 'w-[70px]' : 'w-60'}`
+          }
+        `}
+      >
       {/* Logo */}
       <div className="h-16 flex items-center border-b border-slate-700/50">
         <div
@@ -95,6 +110,7 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }
 

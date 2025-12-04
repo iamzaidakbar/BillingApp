@@ -51,23 +51,23 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
   const activeCategories = categories.filter((cat) => cat.isActive);
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4">
       <div className="bg-slate-900 rounded-2xl w-full max-w-lg border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700 sticky top-0 bg-slate-900 z-10">
-          <h3 className="text-xl font-semibold text-white">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-700 sticky top-0 bg-slate-900 z-10">
+          <h3 className="text-lg sm:text-xl font-semibold text-white">
             {item ? 'Edit Item' : 'Add Item'}
           </h3>
           <button
             onClick={onCancel}
-            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-4 sm:space-y-5">
           {/* Name Field */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -77,7 +77,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
               {...register('name')}
               type="text"
               placeholder="e.g., Coca Cola 500ml"
-              className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                 errors.name ? 'border-red-500' : 'border-slate-700'
               }`}
             />
@@ -93,7 +93,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
             </label>
             <select
               {...register('categoryId')}
-              className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                 errors.categoryId ? 'border-red-500' : 'border-slate-700'
               }`}
             >
@@ -110,7 +110,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
           </div>
 
           {/* Price and Tax Row */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {/* Unit Price Field */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -122,7 +122,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
                 step="0.01"
                 min="0"
                 placeholder="0.00"
-                className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+                className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                   errors.unitPrice ? 'border-red-500' : 'border-slate-700'
                 }`}
               />
@@ -143,7 +143,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
                 min="0"
                 max="100"
                 placeholder="0"
-                className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+                className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                   errors.taxRate ? 'border-red-500' : 'border-slate-700'
                 }`}
               />
@@ -154,7 +154,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
           </div>
 
           {/* SKU and Stock Row */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {/* SKU Field */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -164,7 +164,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
                 {...register('sku')}
                 type="text"
                 placeholder="e.g., BEV001"
-                className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+                className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                   errors.sku ? 'border-red-500' : 'border-slate-700'
                 }`}
               />
@@ -183,7 +183,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
                 type="number"
                 min="0"
                 placeholder="0"
-                className={`w-full px-4 py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
+                className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-sm sm:text-base ${
                   errors.stockLevel ? 'border-red-500' : 'border-slate-700'
                 }`}
               />
@@ -209,18 +209,18 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4">
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-colors"
+              className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-colors min-h-[44px]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-colors"
+              className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-500/50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-colors min-h-[44px]"
             >
               {isLoading ? 'Saving...' : item ? 'Update' : 'Create'}
             </button>

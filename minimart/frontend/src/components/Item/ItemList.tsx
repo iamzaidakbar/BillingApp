@@ -48,16 +48,16 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
   return (
     <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="border-b border-slate-800">
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Item</th>
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Category</th>
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Price</th>
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Tax</th>
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Stock</th>
-              <th className="text-left px-6 py-4 text-sm font-medium text-slate-400">Status</th>
-              <th className="text-right px-6 py-4 text-sm font-medium text-slate-400">Actions</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Item</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden sm:table-cell">Category</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Price</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden md:table-cell">Tax</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Stock</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden sm:table-cell">Status</th>
+              <th className="text-right px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -66,33 +66,37 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
                 key={item._id}
                 className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
               >
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center">
-                      <Package className="w-5 h-5 text-emerald-400" />
+                <td className="px-3 sm:px-6 py-3 sm:py-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
+                      <Package className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
                     </div>
-                    <div>
-                      <p className="font-medium text-white">{item.name}</p>
+                    <div className="min-w-0">
+                      <p className="font-medium text-white text-sm sm:text-base truncate">{item.name}</p>
                       {item.sku && (
                         <p className="text-xs text-slate-500">SKU: {item.sku}</p>
                       )}
+                      {/* Show category on mobile */}
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] sm:hidden font-medium bg-slate-800 text-slate-300 mt-1">
+                        {getCategoryName(item.categoryId)}
+                      </span>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-3 sm:px-6 py-3 sm:py-4 hidden sm:table-cell">
                   <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">
                     {getCategoryName(item.categoryId)}
                   </span>
                 </td>
-                <td className="px-6 py-4">
-                  <span className="font-medium text-white">{formatPrice(item.unitPrice)}</span>
+                <td className="px-3 sm:px-6 py-3 sm:py-4">
+                  <span className="font-medium text-white text-sm sm:text-base">{formatPrice(item.unitPrice)}</span>
                 </td>
-                <td className="px-6 py-4">
-                  <span className="text-slate-300">{item.taxRate}%</span>
+                <td className="px-3 sm:px-6 py-3 sm:py-4 hidden md:table-cell">
+                  <span className="text-slate-300 text-sm">{item.taxRate}%</span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-3 sm:px-6 py-3 sm:py-4">
                   <span
-                    className={`font-medium ${
+                    className={`font-medium text-sm sm:text-base ${
                       item.stockLevel <= 10
                         ? 'text-red-400'
                         : item.stockLevel <= 25
@@ -103,7 +107,7 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
                     {item.stockLevel}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-3 sm:px-6 py-3 sm:py-4 hidden sm:table-cell">
                   {item.isActive ? (
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                       Active
@@ -114,11 +118,11 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
                     </span>
                   )}
                 </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center justify-end gap-2">
+                <td className="px-3 sm:px-6 py-3 sm:py-4">
+                  <div className="flex items-center justify-end gap-1 sm:gap-2">
                     <button
                       onClick={() => onEdit(item)}
-                      className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors"
+                      className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
                       title="Edit"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -126,7 +130,7 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
                     <button
                       onClick={() => onDelete(item)}
                       disabled={!item.isActive}
-                      className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
                       title="Delete"
                     >
                       <Trash2 className="w-4 h-4" />

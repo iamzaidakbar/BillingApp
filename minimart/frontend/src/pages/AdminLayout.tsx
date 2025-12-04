@@ -22,10 +22,10 @@ function AdminLayoutContent() {
       {/* Sidebar */}
       <Sidebar />
 
-      {/* Main Content - Fixed margin since sidebar expands as overlay */}
-      <div className="ml-[70px] min-h-screen transition-all duration-300 ease-in-out">
+      {/* Main Content - Responsive margin */}
+      <div className="md:ml-[70px] min-h-screen transition-all duration-300 ease-in-out">
         <Navbar title={title} />
-        <main className={isPOS ? 'p-0' : 'p-4 lg:p-6'}>
+        <main className={isPOS ? 'p-0' : 'p-3 sm:p-4 lg:p-6'}>
           <Outlet />
         </main>
       </div>

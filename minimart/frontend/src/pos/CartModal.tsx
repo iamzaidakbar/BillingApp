@@ -51,14 +51,14 @@ export function CartModal({
         onClick={onClose}
       />
 
-      {/* Sliding Panel */}
+      {/* Sliding Panel - full width on mobile */}
       <div
-        className={`fixed top-0 right-0 h-full w-[380px] md:w-[420px] bg-slate-900 border-l border-slate-800 z-50 flex flex-col transition-transform duration-300 ease-out ${
+        className={`fixed top-0 right-0 h-full w-full sm:w-[380px] md:w-[420px] bg-slate-900 border-l border-slate-800 z-50 flex flex-col transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Header */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800 flex-shrink-0">
+        <div className="h-16 px-3 sm:px-5 flex items-center justify-between border-b border-slate-800 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center border border-emerald-500/25">
               <ShoppingCart className="w-5 h-5 text-emerald-400" />
@@ -132,22 +132,22 @@ export function CartModal({
                       </button>
                     </div>
 
-                    {/* Quantity controls and total */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    {/* Quantity controls and total - stack on mobile */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0">
+                      <div className="flex items-center gap-2 justify-center sm:justify-start">
                         <button
                           onClick={() => onDecrement(item.itemId)}
-                          className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-slate-300 transition-colors"
+                          className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-slate-300 transition-colors min-h-[44px] sm:min-h-0"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
-                        <span className="w-10 text-center font-bold text-white">
+                        <span className="w-12 sm:w-10 text-center font-bold text-white text-base sm:text-sm">
                           {item.qty}
                         </span>
                         <button
                           onClick={() => onIncrement(item.itemId, stockLevel)}
                           disabled={isAtMaxStock}
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                          className={`w-10 h-10 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors min-h-[44px] sm:min-h-0 ${
                             isAtMaxStock
                               ? 'bg-slate-700/50 text-slate-600 cursor-not-allowed'
                               : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
@@ -157,7 +157,7 @@ export function CartModal({
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
-                      <span className="text-lg font-bold text-emerald-400">
+                      <span className="text-lg sm:text-lg font-bold text-emerald-400 text-center sm:text-right">
                         {formatPrice(item.lineTotal)}
                       </span>
                     </div>
@@ -177,7 +177,7 @@ export function CartModal({
 
         {/* Totals & Checkout */}
         {basket.items.length > 0 && (
-          <div className="border-t border-slate-800 p-5 bg-slate-900/80 backdrop-blur-sm flex-shrink-0">
+          <div className="border-t border-slate-800 p-4 sm:p-5 bg-slate-900/80 backdrop-blur-sm flex-shrink-0">
             {/* Summary */}
             <div className="space-y-2 mb-4">
               <div className="flex justify-between text-sm">
@@ -197,7 +197,7 @@ export function CartModal({
             {/* Checkout button */}
             <button
               onClick={onCheckout}
-              className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/25"
+              className="w-full py-3.5 sm:py-4 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/25 min-h-[44px] text-sm sm:text-base"
             >
               <CreditCard className="w-5 h-5" />
               Proceed to Payment

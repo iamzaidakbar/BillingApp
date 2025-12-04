@@ -14,8 +14,9 @@ interface POSItemGridProps {
 
 // Constants for grid layout
 const ITEM_HEIGHT = 200; // Card height + gap
-const ITEM_MIN_WIDTH = 220;
-const GAP = 16;
+const ITEM_MIN_WIDTH_MOBILE = 140; // Smaller for mobile
+const ITEM_MIN_WIDTH = 220; // Desktop
+const GAP = 12; // Reduced gap for mobile
 
 // Item data passed to each cell
 interface ItemData {
@@ -98,16 +99,32 @@ export function POSItemGrid({
     };
   }, []);
 
-  // Calculate responsive columns
+  // Calculate responsive columns based on screen width
   const columnCount = useMemo(() => {
     if (dimensions.width === 0) return 1;
-    const availableWidth = dimensions.width - GAP;
-    return Math.max(1, Math.floor(availableWidth / (ITEM_MIN_WIDTH + GAP)));
+    const availableWidth = dimensions.width - GAP * 2;
+    
+    // Mobile-first responsive breakpoints
+    if (dimensions.width < 400) {
+      // 2 columns on very small screens
+      return 2;
+    } else if (dimensions.width < 768) {
+      // 3 columns on small tablets
+      return 3;
+    } else if (dimensions.width < 1024) {
+      // 4 columns on tablets
+      return 4;
+    } else {
+      // 5+ columns on desktop (dynamic based on width)
+      const minWidth = ITEM_MIN_WIDTH + GAP;
+      return Math.max(5, Math.floor(availableWidth / minWidth));
+    }
   }, [dimensions.width]);
 
   const columnWidth = useMemo(() => {
     if (dimensions.width === 0) return ITEM_MIN_WIDTH;
-    return (dimensions.width - GAP) / columnCount;
+    const availableWidth = dimensions.width - GAP * 2;
+    return availableWidth / columnCount;
   }, [dimensions.width, columnCount]);
 
   const rowCount = useMemo(() => {

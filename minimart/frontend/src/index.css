@@ -98,6 +98,16 @@ input[type="checkbox"] {
   -webkit-line-clamp: 2;
 }
 
+/* Hide scrollbar while maintaining scroll functionality */
+.no-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
 /* Print styles for receipt */
 @media print {
   /* Hide everything except the receipt */

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Search, RefreshCw, ShoppingCart } from 'lucide-react';
 import debounce from 'lodash.debounce';
 import POSCategories from './POSCategories';
+import POSCategoriesMobile from './POSCategoriesMobile';
 import POSItemGrid from './POSItemGrid';
 import CartModal from './CartModal';
 import PaymentModal from './PaymentModal';
@@ -164,58 +165,70 @@ export function POSPage() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex bg-slate-950 relative">
-      {/* Categories Sidebar - hover to expand */}
-      <POSCategories
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={handleCategorySelect}
-      />
+      {/* Categories Sidebar - hidden on mobile, visible on desktop */}
+      <div className="hidden md:block">
+        <POSCategories
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={handleCategorySelect}
+        />
+      </div>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Header with Search */}
-        <div className="h-16 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 flex items-center gap-3 px-4 flex-shrink-0">
-          {/* Search Bar */}
-          <div className="flex-1 relative max-w-xl">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+        {/* Mobile Categories - horizontal scrollable */}
+        <POSCategoriesMobile
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={handleCategorySelect}
+        />
+
+        {/* Header with Search - responsive stacking */}
+        <div className="h-auto min-h-[64px] bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-0 flex-shrink-0">
+          {/* Search Bar - full width on mobile */}
+          <div className="flex-1 relative w-full sm:max-w-xl">
+            <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={handleSearchChange}
-              placeholder="Search items by name or SKU..."
-              className="w-full pl-12 pr-4 py-3 bg-slate-800/80 border border-slate-700/50 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
+              placeholder="Search items..."
+              className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 bg-slate-800/80 border border-slate-700/50 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all min-h-[44px]"
             />
           </div>
 
-          {/* Refresh Button */}
-          <button
-            onClick={handleRefresh}
-            disabled={itemsLoading}
-            className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-all disabled:opacity-50 border border-slate-700/50"
-            title="Refresh items"
-          >
-            <RefreshCw className={`w-5 h-5 ${itemsLoading ? 'animate-spin' : ''}`} />
-          </button>
+          {/* Action Buttons - flex row on mobile */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Refresh Button */}
+            <button
+              onClick={handleRefresh}
+              disabled={itemsLoading}
+              className="p-2.5 sm:p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-all disabled:opacity-50 border border-slate-700/50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              title="Refresh items"
+            >
+              <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${itemsLoading ? 'animate-spin' : ''}`} />
+            </button>
 
-          {/* Cart Button */}
-          <button
-            onClick={openCart}
-            className="relative p-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 transition-all border border-emerald-500/30"
-            title="View cart"
-          >
-            <ShoppingCart className="w-5 h-5" />
-            {itemCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">
-                {itemCount > 99 ? '99+' : itemCount}
-              </span>
-            )}
-          </button>
+            {/* Cart Button */}
+            <button
+              onClick={openCart}
+              className="relative p-2.5 sm:p-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 transition-all border border-emerald-500/30 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              title="View cart"
+            >
+              <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
+              {itemCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">
+                  {itemCount > 99 ? '99+' : itemCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Error Message */}
         {posError && (
-          <div className="mx-4 mt-4 bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex-shrink-0">
-            <p className="text-red-400 text-sm">{posError}</p>
+          <div className="mx-3 sm:mx-4 mt-3 sm:mt-4 bg-red-500/10 border border-red-500/30 rounded-xl p-3 sm:p-4 flex-shrink-0">
+            <p className="text-red-400 text-xs sm:text-sm">{posError}</p>
           </div>
         )}
 

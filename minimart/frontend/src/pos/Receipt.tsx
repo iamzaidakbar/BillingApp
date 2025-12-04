@@ -73,8 +73,8 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className="bg-slate-900 rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4">
+        <div className="bg-slate-900 rounded-2xl w-full max-w-[350px] sm:max-w-md border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col mx-auto">
           {/* Header (hidden in print) */}
           <div className="flex items-center justify-between p-6 border-b border-slate-700 print:hidden">
             <div className="flex items-center gap-3">
@@ -95,10 +95,10 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
           </div>
 
           {/* Receipt Content */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
             <div
               id="receipt"
-              className="bg-white text-slate-900 rounded-xl p-6 font-mono text-sm print:bg-white print:rounded-none print:shadow-none print:p-0 print:m-0"
+              className="bg-white text-slate-900 rounded-xl p-4 sm:p-6 font-mono text-xs sm:text-sm print:bg-white print:rounded-none print:shadow-none print:p-0 print:m-0"
             >
               {/* Store Header */}
               <div className="text-center border-b border-dashed border-slate-300 pb-4 mb-4">
@@ -142,7 +142,7 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
                   <tbody>
                     {sale.items.map((item, index) => (
                       <tr key={index} className="border-b border-slate-100">
-                        <td className="py-2 pr-2 max-w-[120px] truncate">{item.name}</td>
+                        <td className="py-2 pr-2 max-w-[120px] break-words">{item.name}</td>
                         <td className="py-2 text-center">{item.qty}</td>
                         <td className="py-2 text-right">{formatPrice(item.unitPrice)}</td>
                         <td className="py-2 text-right font-medium">{formatPrice(item.lineTotal)}</td>
@@ -221,44 +221,44 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
           </div>
 
           {/* Actions (hidden in print) */}
-          <div className="p-4 border-t border-slate-700 flex flex-col gap-3 print:hidden">
-            <div className="flex gap-3">
+          <div className="p-3 sm:p-4 border-t border-slate-700 flex flex-col gap-2 sm:gap-3 print:hidden">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
               <button
                 onClick={handlePrint}
-                className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-colors flex items-center justify-center gap-2 min-h-[44px] text-sm sm:text-base"
               >
-                <Printer className="w-5 h-5" />
+                <Printer className="w-4 h-4 sm:w-5 sm:h-5" />
                 Print Receipt
               </button>
               <button
                 onClick={handleDownloadPDF}
                 disabled={downloadingPDF}
-                className="flex-1 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] text-sm sm:text-base"
               >
                 {downloadingPDF ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     Generating...
                   </>
                 ) : (
                   <>
-                    <FileText className="w-5 h-5" />
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
                     Download PDF
                   </>
                 )}
               </button>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
               <button
                 onClick={handleWhatsApp}
-                className="flex-1 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 min-h-[44px] text-sm sm:text-base"
               >
-                <MessageCircle className="w-5 h-5" />
-                 WhatsApp
+                <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+                WhatsApp
               </button>
               <button
                 onClick={onNewSale}
-                className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors"
+                className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
               >
                 New Sale
               </button>

@@ -1,9 +1,12 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 
 interface SidebarContextType {
   isCollapsed: boolean;
   isHovered: boolean;
+  isMobileOpen: boolean;
+  isMobile: boolean;
   setHovered: (hovered: boolean) => void;
+  toggleMobile: () => void;
   toggleSidebar: () => void;
   collapseSidebar: () => void;
   expandSidebar: () => void;
@@ -15,29 +18,64 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   // Default to collapsed
   const [isCollapsed] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile screen size
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+      if (window.innerWidth >= 768) {
+        setIsMobileOpen(false); // Close mobile menu on desktop
+      }
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const setHovered = useCallback((hovered: boolean) => {
-    setIsHovered(hovered);
+    if (!isMobile) {
+      setIsHovered(hovered);
+    }
+  }, [isMobile]);
+
+  const toggleMobile = useCallback(() => {
+    setIsMobileOpen((prev) => !prev);
   }, []);
 
   const toggleSidebar = useCallback(() => {
-    // No-op - sidebar is controlled by hover now
-  }, []);
+    if (isMobile) {
+      toggleMobile();
+    }
+  }, [isMobile, toggleMobile]);
 
   const collapseSidebar = useCallback(() => {
-    setIsHovered(false);
-  }, []);
+    if (isMobile) {
+      setIsMobileOpen(false);
+    } else {
+      setIsHovered(false);
+    }
+  }, [isMobile]);
 
   const expandSidebar = useCallback(() => {
-    setIsHovered(true);
-  }, []);
+    if (isMobile) {
+      setIsMobileOpen(true);
+    } else {
+      setIsHovered(true);
+    }
+  }, [isMobile]);
 
   return (
     <SidebarContext.Provider
       value={{ 
-        isCollapsed: isCollapsed && !isHovered, 
+        isCollapsed: isCollapsed && !isHovered && !isMobileOpen, 
         isHovered,
+        isMobileOpen,
+        isMobile,
         setHovered,
+        toggleMobile,
         toggleSidebar, 
         collapseSidebar, 
         expandSidebar 
