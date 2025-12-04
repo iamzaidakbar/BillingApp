@@ -1,44 +1,62 @@
 import crypto from 'crypto';
 import Sale from '../models/Sale';
 import Item from '../models/Item';
+import itemService from './item.service';
 import { ISaleDocument, CreateSaleDTO, ISaleItem, IPayment, CreateSaleResponse } from '../types/sale.types';
 import { IItemDocument } from '../types/item.types';
+import { invalidateReportsCache } from '../middleware/cache';
 
 const VALID_PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'] as const;
 
 export const saleService = {
   /**
    * Create a new sale with split payment support
+   * Optimized for performance:
+   * - Single query to fetch all items
+   * - Bulk stock update
+   * - Minimal field selection
    */
   async create(data: CreateSaleDTO): Promise<CreateSaleResponse> {
-    // Fetch all items from DB
+    const startTime = Date.now();
+
+    // Fetch all items from DB in a single query with minimal fields
     const itemIds = data.items.map((item) => item.itemId);
-    const dbItems = await Item.find({ _id: { $in: itemIds }, isActive: true });
+    const dbItems = await itemService.getForSale(itemIds);
+
+    const fetchTime = Date.now() - startTime;
+    if (fetchTime > 100) {
+      console.log(`[PERF] Sale item fetch: ${fetchTime}ms for ${itemIds.length} items`);
+    }
 
     // Create a map for quick lookup
-    const itemMap = new Map<string, IItemDocument>();
+    const itemMap = new Map<string, typeof dbItems[0]>();
     dbItems.forEach((item) => {
       itemMap.set(item._id.toString(), item);
     });
 
-    // Validate all items exist
+    // Validate all items exist and are active
     for (const saleItem of data.items) {
-      if (!itemMap.has(saleItem.itemId)) {
+      const dbItem = itemMap.get(saleItem.itemId);
+      if (!dbItem) {
         throw new Error(`Item with ID ${saleItem.itemId} not found or inactive`);
       }
     }
 
-    // Validate stock levels
+    // Validate stock levels (all at once before processing)
+    const stockErrors: string[] = [];
     for (const saleItem of data.items) {
       const dbItem = itemMap.get(saleItem.itemId)!;
       if (dbItem.stockLevel < saleItem.qty) {
-        throw new Error(
+        stockErrors.push(
           `Insufficient stock for "${dbItem.name}". Available: ${dbItem.stockLevel}, Requested: ${saleItem.qty}`
         );
       }
     }
+    if (stockErrors.length > 0) {
+      throw new Error(stockErrors.join('; '));
+    }
 
-    // Calculate sale items with line totals
+    // Calculate sale items with line totals (single pass)
     const saleItems: ISaleItem[] = [];
     let subtotal = 0;
     let taxTotal = 0;
@@ -136,11 +154,19 @@ export const saleService = {
     // Save the sale
     const savedSale = await sale.save();
 
-    // Deduct stock levels
-    for (const saleItem of data.items) {
-      await Item.findByIdAndUpdate(saleItem.itemId, {
-        $inc: { stockLevel: -saleItem.qty },
-      });
+    // Deduct stock levels using bulk operation
+    const stockUpdates = data.items.map(saleItem => ({
+      id: saleItem.itemId,
+      quantity: -saleItem.qty,
+    }));
+    await itemService.bulkUpdateStock(stockUpdates);
+
+    // Invalidate report cache since we have new sale data
+    invalidateReportsCache();
+
+    const totalTime = Date.now() - startTime;
+    if (totalTime > 200) {
+      console.log(`[PERF] Sale creation total: ${totalTime}ms`);
     }
 
     return {
@@ -151,6 +177,7 @@ export const saleService = {
 
   /**
    * Get all sales with optional pagination
+   * Uses lean queries for better performance
    */
   async getAll(options: {
     page?: number;
@@ -160,6 +187,9 @@ export const saleService = {
   } = {}): Promise<{ sales: ISaleDocument[]; total: number }> {
     const { page = 1, limit = 50, startDate, endDate } = options;
     const skip = (page - 1) * limit;
+
+    // Cap limit to prevent excessive queries
+    const cappedLimit = Math.min(limit, 100);
 
     const query: Record<string, unknown> = {};
 
@@ -173,8 +203,13 @@ export const saleService = {
       }
     }
 
+    // Use Promise.all for concurrent queries
     const [sales, total] = await Promise.all([
-      Sale.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Sale.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(cappedLimit)
+        .lean() as unknown as Promise<ISaleDocument[]>,
       Sale.countDocuments(query),
     ]);
 
@@ -185,14 +220,14 @@ export const saleService = {
    * Get a single sale by ID
    */
   async getById(id: string): Promise<ISaleDocument | null> {
-    return Sale.findById(id);
+    return Sale.findById(id).lean() as unknown as Promise<ISaleDocument | null>;
   },
 
   /**
    * Get sale by invoice number
    */
   async getByInvoiceNumber(invoiceNumber: string): Promise<ISaleDocument | null> {
-    return Sale.findOne({ invoiceNumber });
+    return Sale.findOne({ invoiceNumber }).lean() as unknown as Promise<ISaleDocument | null>;
   },
 };
 

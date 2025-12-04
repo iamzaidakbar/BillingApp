@@ -1,29 +1,53 @@
-import { useState, useCallback } from 'react';
-import api from '../lib/api';
+import { useState, useCallback, useRef } from 'react';
+import api, { cachedGet, clearCache } from '../lib/api';
 import { Item, CreateItemDTO, UpdateItemDTO, ApiResponse } from '../types';
+
+// Cache TTL for items list (30 seconds)
+const ITEMS_CACHE_TTL = 30 * 1000;
 
 export function useItems() {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // Track inflight requests to prevent duplicate fetches
+  const inflightRef = useRef<AbortController | null>(null);
 
   const fetchItems = useCallback(async (categoryId?: string, activeOnly = false) => {
+    // Cancel any inflight request
+    if (inflightRef.current) {
+      inflightRef.current.abort();
+    }
+    inflightRef.current = new AbortController();
+
     setLoading(true);
     setError(null);
+    
     try {
       const params: Record<string, string> = {};
       if (categoryId) params.categoryId = categoryId;
       if (activeOnly) params.activeOnly = 'true';
 
-      const response = await api.get<ApiResponse<Item[]>>('/items', { params });
-      setItems(response.data.data || []);
-      return response.data.data || [];
+      // Use cached GET for items list
+      const response = await cachedGet<ApiResponse<Item[]>>('/items', {
+        params,
+        signal: inflightRef.current.signal,
+        cacheConfig: { ttl: ITEMS_CACHE_TTL },
+      });
+      
+      setItems(response.data || []);
+      return response.data || [];
     } catch (err) {
+      // Don't set error if request was aborted
+      if (err instanceof Error && err.name === 'CanceledError') {
+        return [];
+      }
       const message = err instanceof Error ? err.message : 'Failed to fetch items';
       setError(message);
       return [];
     } finally {
       setLoading(false);
+      inflightRef.current = null;
     }
   }, []);
 
@@ -49,6 +73,8 @@ export function useItems() {
       const response = await api.post<ApiResponse<Item>>('/items', data);
       if (response.data.data) {
         setItems((prev) => [...prev, response.data.data!]);
+        // Clear items cache to force refresh
+        clearCache('/items');
       }
       return response.data.data;
     } catch (err) {
@@ -69,6 +95,8 @@ export function useItems() {
         setItems((prev) =>
           prev.map((item) => (item._id === id ? response.data.data! : item))
         );
+        // Clear items cache to force refresh
+        clearCache('/items');
       }
       return response.data.data;
     } catch (err) {
@@ -89,6 +117,8 @@ export function useItems() {
         setItems((prev) =>
           prev.map((item) => (item._id === id ? { ...item, isActive: false } : item))
         );
+        // Clear items cache to force refresh
+        clearCache('/items');
       }
       return response.data.data;
     } catch (err) {
@@ -113,4 +143,3 @@ export function useItems() {
 }
 
 export default useItems;
-

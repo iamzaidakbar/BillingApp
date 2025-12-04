@@ -1,11 +1,26 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
 import AdminLayout from './pages/AdminLayout';
-import DashboardPage from './pages/DashboardPage';
-import CategoriesPage from './pages/CategoriesPage';
-import ItemsPage from './pages/ItemsPage';
-import POSPage from './pos/POSPage';
-import ReportsPage from './reports/ReportsPage';
-import BillsPage from './pages/BillsPage';
+
+// Lazy load page components for code splitting
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
+const ItemsPage = lazy(() => import('./pages/ItemsPage'));
+const POSPage = lazy(() => import('./pos/POSPage'));
+const ReportsPage = lazy(() => import('./reports/ReportsPage'));
+const BillsPage = lazy(() => import('./pages/BillsPage'));
+
+// Loading fallback component
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="flex flex-col items-center text-slate-400">
+        <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-sm">Loading...</p>
+      </div>
+    </div>
+  );
+}
 
 function App() {
   return (
@@ -16,12 +31,54 @@ function App() {
 
         {/* Admin Routes */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="categories" element={<CategoriesPage />} />
-          <Route path="items" element={<ItemsPage />} />
-          <Route path="pos" element={<POSPage />} />
-          <Route path="bills" element={<BillsPage />} />
-          <Route path="reports" element={<ReportsPage />} />
+          <Route
+            index
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <DashboardPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="categories"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <CategoriesPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="items"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <ItemsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="pos"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <POSPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="bills"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <BillsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <ReportsPage />
+              </Suspense>
+            }
+          />
         </Route>
 
         {/* Standalone POS Route (full screen) */}

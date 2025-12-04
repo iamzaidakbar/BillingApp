@@ -1,10 +1,15 @@
 import Item from '../models/Item';
 import { IItemDocument, CreateItemDTO, UpdateItemDTO } from '../types/item.types';
 import { Types } from 'mongoose';
+import { invalidateItemsCache } from '../middleware/cache';
+
+// Fields to select for list queries (exclude heavy fields if any)
+const LIST_SELECT_FIELDS = '_id name categoryId unitPrice taxRate sku isActive stockLevel createdAt updatedAt';
 
 export const itemService = {
   /**
    * Get all items with optional filters
+   * Uses lean() for better performance on read-only queries
    */
   async getAll(filters: {
     categoryId?: string;
@@ -21,13 +26,16 @@ export const itemService = {
       query.isActive = true;
     }
 
-    let itemsQuery = Item.find(query).sort({ name: 1 });
+    let itemsQuery = Item.find(query)
+      .select(LIST_SELECT_FIELDS)
+      .sort({ name: 1 })
+      .lean(); // Use lean for faster queries
 
     if (filters.populate) {
       itemsQuery = itemsQuery.populate('categoryId', 'name');
     }
 
-    return itemsQuery;
+    return itemsQuery as unknown as Promise<IItemDocument[]>;
   },
 
   /**
@@ -44,10 +52,22 @@ export const itemService = {
   },
 
   /**
-   * Get multiple items by IDs
+   * Get multiple items by IDs (optimized for sale creation)
+   * Uses lean() and only selects required fields
    */
   async getByIds(ids: string[]): Promise<IItemDocument[]> {
-    return Item.find({ _id: { $in: ids } });
+    return Item.find({ _id: { $in: ids } })
+      .select('_id name unitPrice taxRate stockLevel isActive')
+      .lean() as unknown as Promise<IItemDocument[]>;
+  },
+
+  /**
+   * Get items for sale validation (minimal fields, lean query)
+   */
+  async getForSale(ids: string[]): Promise<Pick<IItemDocument, '_id' | 'name' | 'unitPrice' | 'taxRate' | 'stockLevel' | 'isActive'>[]> {
+    return Item.find({ _id: { $in: ids }, isActive: true })
+      .select('_id name unitPrice taxRate stockLevel isActive')
+      .lean() as unknown as Promise<Pick<IItemDocument, '_id' | 'name' | 'unitPrice' | 'taxRate' | 'stockLevel' | 'isActive'>[]>;
   },
 
   /**
@@ -58,7 +78,10 @@ export const itemService = {
       ...data,
       categoryId: new Types.ObjectId(data.categoryId),
     });
-    return item.save();
+    const saved = await item.save();
+    // Invalidate cache
+    invalidateItemsCache();
+    return saved;
   },
 
   /**
@@ -71,22 +94,36 @@ export const itemService = {
       updateData.categoryId = new Types.ObjectId(data.categoryId);
     }
 
-    return Item.findByIdAndUpdate(
+    const result = await Item.findByIdAndUpdate(
       id,
       { $set: updateData },
       { new: true, runValidators: true }
     );
+
+    if (result) {
+      // Invalidate cache
+      invalidateItemsCache();
+    }
+
+    return result;
   },
 
   /**
    * Soft delete an item (set isActive = false)
    */
   async softDelete(id: string): Promise<IItemDocument | null> {
-    return Item.findByIdAndUpdate(
+    const result = await Item.findByIdAndUpdate(
       id,
       { $set: { isActive: false } },
       { new: true }
     );
+
+    if (result) {
+      // Invalidate cache
+      invalidateItemsCache();
+    }
+
+    return result;
   },
 
   /**
@@ -99,7 +136,24 @@ export const itemService = {
       { new: true }
     );
   },
+
+  /**
+   * Bulk update stock levels (optimized for sale creation)
+   */
+  async bulkUpdateStock(updates: Array<{ id: string; quantity: number }>): Promise<void> {
+    const bulkOps = updates.map(({ id, quantity }) => ({
+      updateOne: {
+        filter: { _id: new Types.ObjectId(id) },
+        update: { $inc: { stockLevel: quantity } },
+      },
+    }));
+
+    if (bulkOps.length > 0) {
+      await Item.bulkWrite(bulkOps);
+      // Invalidate cache after bulk update
+      invalidateItemsCache();
+    }
+  },
 };
 
 export default itemService;
-

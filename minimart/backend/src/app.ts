@@ -1,7 +1,10 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import compression from 'compression';
 import routes from './routes';
+import responseTime from './middleware/responseTime';
+import { generalRateLimiter } from './middleware/rateLimit';
 
 const app: Application = express();
 
@@ -13,14 +16,82 @@ const corsOptions = {
   credentials: true,
 };
 
-// Middleware
+// ============================================
+// Performance Middleware
+// ============================================
+
+// Enable gzip compression for all responses
+app.use(compression({
+  // Only compress responses > 1KB
+  threshold: 1024,
+  // Compression level (1-9, higher = more compression but slower)
+  level: 6,
+  // Filter: compress text-based content
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+}));
+
+// Response time logging (before other middleware)
+app.use(responseTime);
+
+// Rate limiting
+app.use(generalRateLimiter);
+
+// ============================================
+// Standard Middleware
+// ============================================
+
 app.use(cors(corsOptions));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '10kb' })); // Limit body size for security
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
+// ============================================
+// Cache Control Headers
+// ============================================
+
+// Add cache headers for GET requests to static-like endpoints
+app.use('/api/items', (req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'GET') {
+    // Cache for 30 seconds, allow stale for 60 seconds while revalidating
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+  }
+  next();
+});
+
+app.use('/api/categories', (req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'GET') {
+    // Cache for 60 seconds
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+  }
+  next();
+});
+
+// ============================================
 // Routes
+// ============================================
+
 app.use('/api', routes);
+
+// ============================================
+// Health Check
+// ============================================
+
+app.get('/health', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// ============================================
+// Error Handlers
+// ============================================
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

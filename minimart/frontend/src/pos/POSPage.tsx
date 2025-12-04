@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Search, RefreshCw, ShoppingCart } from 'lucide-react';
+import debounce from 'lodash.debounce';
 import POSCategories from './POSCategories';
 import POSItemGrid from './POSItemGrid';
 import CartModal from './CartModal';
@@ -10,6 +11,9 @@ import useCategories from '../hooks/useCategories';
 import useItems from '../hooks/useItems';
 import { Item } from '../types';
 import { Payment } from '../types/pos';
+
+// Search debounce delay in milliseconds
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function POSPage() {
   const {
@@ -35,7 +39,42 @@ export function POSPage() {
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+
+  // AbortController for cancelling inflight searches
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Debounced search handler
+  const debouncedSetQuery = useMemo(
+    () =>
+      debounce((query: string) => {
+        // Cancel any previous pending request
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+        setDebouncedQuery(query);
+      }, SEARCH_DEBOUNCE_MS),
+    []
+  );
+
+  // Update debounced query when search changes
+  useEffect(() => {
+    debouncedSetQuery(searchQuery);
+    return () => {
+      debouncedSetQuery.cancel();
+    };
+  }, [searchQuery, debouncedSetQuery]);
+
+  // Cleanup abort controller on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   // Fetch data on mount
   useEffect(() => {
@@ -43,7 +82,7 @@ export function POSPage() {
     fetchItems();
   }, [fetchCategories, fetchItems]);
 
-  // Filter items based on category and search
+  // Filter items based on category and search (using debounced query)
   const filteredItems = useMemo(() => {
     let filtered = items.filter((item) => item.isActive);
 
@@ -57,9 +96,9 @@ export function POSPage() {
       });
     }
 
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+    // Filter by debounced search query
+    if (debouncedQuery.trim()) {
+      const query = debouncedQuery.toLowerCase();
       filtered = filtered.filter(
         (item) =>
           item.name.toLowerCase().includes(query) ||
@@ -68,43 +107,49 @@ export function POSPage() {
     }
 
     return filtered;
-  }, [items, selectedCategory, searchQuery]);
+  }, [items, selectedCategory, debouncedQuery]);
 
-  const handleCategorySelect = (categoryId: string | null) => {
+  // Stable callback for category selection
+  const handleCategorySelect = useCallback((categoryId: string | null) => {
     setSelectedCategory(categoryId);
-  };
+  }, []);
 
-  const handleAddItem = (item: Item) => {
+  // Stable callback for adding items
+  const handleAddItem = useCallback((item: Item) => {
     addItem(item);
-  };
+  }, [addItem]);
 
-  const handleCheckout = () => {
+  const handleCheckout = useCallback(() => {
     if (basket.items.length > 0) {
       closeCart();
       setIsPaymentModalOpen(true);
     }
-  };
+  }, [basket.items.length, closeCart]);
 
-  const handlePaymentConfirm = async (payments: Payment[], customerName?: string) => {
+  const handlePaymentConfirm = useCallback(async (payments: Payment[], customerName?: string) => {
     const result = await processSale(payments, customerName);
     if (result) {
       setIsPaymentModalOpen(false);
     }
-  };
+  }, [processSale]);
 
-  const handlePaymentCancel = () => {
+  const handlePaymentCancel = useCallback(() => {
     setIsPaymentModalOpen(false);
-  };
+  }, []);
 
-  const handleNewSale = () => {
+  const handleNewSale = useCallback(() => {
     clearCompletedSale();
     clearBasket();
-  };
+  }, [clearCompletedSale, clearBasket]);
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     fetchCategories();
     fetchItems();
-  };
+  }, [fetchCategories, fetchItems]);
+
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  }, []);
 
   return (
     <div className="h-[calc(100vh-4rem)] flex bg-slate-950 relative">
@@ -125,7 +170,7 @@ export function POSPage() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={handleSearchChange}
               placeholder="Search items by name or SKU..."
               className="w-full pl-12 pr-4 py-3 bg-slate-800/80 border border-slate-700/50 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
             />
@@ -163,7 +208,7 @@ export function POSPage() {
           </div>
         )}
 
-        {/* Items Grid */}
+        {/* Items Grid - Virtualized */}
         <POSItemGrid
           items={filteredItems}
           categories={categories}
