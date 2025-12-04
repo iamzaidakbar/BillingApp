@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, Lock, User } from 'lucide-react';
 import api from '../lib/api';
 import showToast from '../lib/toast';
@@ -143,13 +143,16 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Info Note */}
-          <div className="mt-6 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-            <p className="text-xs text-slate-400 text-center">
-              Default credentials: <span className="font-mono text-slate-300">admin</span> / <span className="font-mono text-slate-300">admin123</span>
-            </p>
-            <p className="text-xs text-amber-400 text-center mt-1">
-              ⚠️ Change default password after first login
+          {/* Link to Signup */}
+          <div className="mt-6 text-center">
+            <p className="text-sm text-slate-400">
+              Don't have an account?{' '}
+              <Link
+                to="/signup"
+                className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
+              >
+                Create Admin Account
+              </Link>
             </p>
           </div>
         </div>
@@ -159,4 +162,3 @@ export function LoginPage() {
 }
 
 export default LoginPage;
-

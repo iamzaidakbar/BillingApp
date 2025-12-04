@@ -5,6 +5,13 @@ import { authMiddleware } from '../middleware/auth';
 const router = Router();
 
 /**
+ * @route   POST /api/auth/signup
+ * @desc    Admin signup (only if no admin exists OR SIGNUP_SECRET provided)
+ * @access  Public
+ */
+router.post('/signup', authController.signup);
+
+/**
  * @route   POST /api/auth/login
  * @desc    Admin login
  * @access  Public
@@ -26,4 +33,3 @@ router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.me);
 
 export default router;
-

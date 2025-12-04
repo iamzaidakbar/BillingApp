@@ -3,7 +3,22 @@ export interface LoginDTO {
   password: string;
 }
 
+export interface SignupDTO {
+  username: string;
+  password: string;
+  signupSecret?: string;
+}
+
 export interface LoginResponse {
+  success: boolean;
+  token: string;
+  admin: {
+    username: string;
+  };
+  message?: string;
+}
+
+export interface SignupResponse {
   success: boolean;
   token: string;
   admin: {
@@ -18,4 +33,3 @@ export interface AuthRequest extends Express.Request {
     username: string;
   };
 }
-

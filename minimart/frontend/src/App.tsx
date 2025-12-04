@@ -3,6 +3,7 @@ import { Suspense, lazy } from 'react';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
 import AdminLayout from './pages/AdminLayout';
 
 // Lazy load page components for code splitting
@@ -52,8 +53,9 @@ function App() {
 
       <BrowserRouter>
         <Routes>
-          {/* Login Route - Public */}
+          {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
 
           {/* Redirect root to login or admin based on auth */}
           <Route
