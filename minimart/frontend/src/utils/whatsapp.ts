@@ -1,4 +1,5 @@
 import { SaleResponse } from '../types/pos';
+import { getPDFAsDataURL } from './pdfReceipt';
 
 /**
  * Format price in Indian Rupee format
@@ -29,8 +30,12 @@ function formatDateTime(dateString: string): string {
 
 /**
  * Build WhatsApp invoice message from sale data
+ * Includes PDF receipt link
  */
-export function buildWhatsAppInvoiceMessage(sale: SaleResponse, customerName?: string): string {
+export async function buildWhatsAppInvoiceMessage(
+  sale: SaleResponse,
+  customerName?: string
+): Promise<string> {
   const lines: string[] = [];
 
   // Header
@@ -105,6 +110,8 @@ export function buildWhatsAppInvoiceMessage(sale: SaleResponse, customerName?: s
   lines.push('');
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━');
   lines.push('');
+  lines.push('📄 *PDF Receipt attached*');
+  lines.push('');
   lines.push('Thank you for shopping! 🙏');
   lines.push('Visit again soon!');
   
@@ -148,3 +155,73 @@ export function generateWhatsAppUrl(phone: string, message: string, countryCode:
   return `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
 }
 
+/**
+ * Upload PDF to a temporary file hosting service and get shareable link
+ * Using file.io API (free, no signup required)
+ */
+async function uploadPDFToFileHosting(pdfDataUrl: string): Promise<string> {
+  try {
+    // Convert data URL to blob
+    const response = await fetch(pdfDataUrl);
+    const blob = await response.blob();
+    
+    // Create form data
+    const formData = new FormData();
+    formData.append('file', blob, `receipt-${Date.now()}.pdf`);
+    
+    // Upload to file.io (free temporary file hosting)
+    const uploadResponse = await fetch('https://file.io', {
+      method: 'POST',
+      body: formData,
+    });
+    
+    if (!uploadResponse.ok) {
+      throw new Error('Failed to upload PDF');
+    }
+    
+    const result = await uploadResponse.json();
+    
+    if (result.success && result.link) {
+      return result.link;
+    }
+    
+    throw new Error('No link received from file hosting service');
+  } catch (error) {
+    console.error('Error uploading PDF:', error);
+    throw error;
+  }
+}
+
+/**
+ * Generate WhatsApp message with PDF receipt
+ * Returns the message text and PDF data URL
+ */
+export async function generateWhatsAppMessageWithPDF(
+  sale: SaleResponse,
+  customerName?: string
+): Promise<{ message: string; pdfDataUrl: string; pdfLink?: string }> {
+  // Generate PDF
+  const pdfDataUrl = await getPDFAsDataURL(sale);
+  
+  // Try to upload PDF and get shareable link
+  let pdfLink: string | undefined;
+  try {
+    pdfLink = await uploadPDFToFileHosting(pdfDataUrl);
+  } catch (error) {
+    console.warn('Could not upload PDF to hosting service, will use data URL fallback');
+  }
+  
+  // Build message
+  let message = await buildWhatsAppInvoiceMessage(sale, customerName);
+  
+  // Add PDF link if available
+  if (pdfLink) {
+    message += `\n\n📎 Download PDF Receipt:\n${pdfLink}`;
+  }
+  
+  return {
+    message,
+    pdfDataUrl,
+    pdfLink,
+  };
+}

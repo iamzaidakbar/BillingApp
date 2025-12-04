@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Printer, X, CheckCircle, Banknote, CreditCard, Smartphone, DollarSign, MessageCircle } from 'lucide-react';
+import { Printer, X, CheckCircle, Banknote, CreditCard, Smartphone, DollarSign, MessageCircle, FileText } from 'lucide-react';
 import { SaleResponse } from '../types/pos';
 import SendWhatsAppModal from '../components/SendWhatsAppModal';
+import { downloadPDFReceipt } from '../utils/pdfReceipt';
+import showToast from '../lib/toast';
 
 interface ReceiptProps {
   sale: SaleResponse;
@@ -18,6 +20,7 @@ const paymentIcons: Record<string, React.ElementType> = {
 
 export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [downloadingPDF, setDownloadingPDF] = useState(false);
 
   const formatPrice = (price: number): string => {
     return new Intl.NumberFormat('en-IN', {
@@ -50,6 +53,19 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
 
   const handleWhatsApp = () => {
     setShowWhatsAppModal(true);
+  };
+
+  const handleDownloadPDF = async () => {
+    setDownloadingPDF(true);
+    try {
+      await downloadPDFReceipt(sale, `receipt-${sale.invoiceNumber}.pdf`);
+      showToast.success('PDF receipt downloaded!');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      showToast.error('Failed to download PDF. Please try again.');
+    } finally {
+      setDownloadingPDF(false);
+    }
   };
 
   const hasMultiplePayments = sale.payments && sale.payments.length > 1;
@@ -215,19 +231,38 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
                 Print Receipt
               </button>
               <button
+                onClick={handleDownloadPDF}
+                disabled={downloadingPDF}
+                className="flex-1 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {downloadingPDF ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-5 h-5" />
+                    Download PDF
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="flex gap-3">
+              <button
                 onClick={handleWhatsApp}
                 className="flex-1 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-5 h-5" />
-                Send via WhatsApp
+                 WhatsApp
+              </button>
+              <button
+                onClick={onNewSale}
+                className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors"
+              >
+                New Sale
               </button>
             </div>
-            <button
-              onClick={onNewSale}
-              className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors"
-            >
-              New Sale
-            </button>
           </div>
         </div>
       </div>

@@ -1,7 +1,8 @@
 import { useState, FormEvent } from 'react';
-import { X, Send, Phone, User } from 'lucide-react';
+import { X, Send, Phone, User, FileText, Loader } from 'lucide-react';
 import { SaleResponse } from '../types/pos';
-import { buildWhatsAppInvoiceMessage, validatePhoneNumber, generateWhatsAppUrl } from '../utils/whatsapp';
+import { validatePhoneNumber, generateWhatsAppUrl, generateWhatsAppMessageWithPDF } from '../utils/whatsapp';
+import { downloadPDFReceipt } from '../utils/pdfReceipt';
 import showToast from '../lib/toast';
 
 interface SendWhatsAppModalProps {
@@ -13,6 +14,7 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
   const [customerName, setCustomerName] = useState(sale.customerName || '');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
+  const [generatingPDF, setGeneratingPDF] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,13 +32,16 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
     }
 
     setLoading(true);
+    setGeneratingPDF(true);
 
     try {
-      // Build invoice message
-      const message = buildWhatsAppInvoiceMessage(
+      // Generate PDF and WhatsApp message
+      const { message, pdfLink } = await generateWhatsAppMessageWithPDF(
         sale,
         customerName.trim() || undefined
       );
+
+      setGeneratingPDF(false);
 
       // Generate WhatsApp URL
       const whatsappUrl = generateWhatsAppUrl(phoneNumber, message);
@@ -44,17 +49,35 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
       // Open WhatsApp
       window.open(whatsappUrl, '_blank');
 
-      showToast.success('Opening WhatsApp...');
+      if (pdfLink) {
+        showToast.success('PDF receipt generated! Opening WhatsApp...');
+      } else {
+        showToast.success('Opening WhatsApp... (PDF will be available for download)');
+      }
       
       // Close modal after a short delay
       setTimeout(() => {
         onClose();
-      }, 500);
+      }, 1000);
     } catch (error) {
       console.error('Error sending WhatsApp:', error);
-      showToast.error('Failed to open WhatsApp. Please try again.');
+      setGeneratingPDF(false);
+      showToast.error('Failed to generate PDF receipt. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    setGeneratingPDF(true);
+    try {
+      await downloadPDFReceipt(sale, `receipt-${sale.invoiceNumber}.pdf`);
+      showToast.success('PDF receipt downloaded!');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      showToast.error('Failed to download PDF. Please try again.');
+    } finally {
+      setGeneratingPDF(false);
     }
   };
 
@@ -69,7 +92,7 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
             </div>
             <div>
               <h3 className="text-lg font-semibold text-white">Send via WhatsApp</h3>
-              <p className="text-xs text-slate-400">Share invoice with customer</p>
+              <p className="text-xs text-slate-400">Share invoice with PDF receipt</p>
             </div>
           </div>
           <button
@@ -135,6 +158,35 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
             </div>
           </div>
 
+          {/* PDF Download Option */}
+          <div className="bg-emerald-500/10 rounded-xl p-4 border border-emerald-500/20">
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-emerald-400" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-emerald-400">PDF Receipt</p>
+                <p className="text-xs text-slate-400">A professional PDF receipt will be included</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadPDF}
+                disabled={generatingPDF}
+                className="px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {generatingPDF ? (
+                  <>
+                    <Loader className="w-3 h-3 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-3 h-3" />
+                    Download PDF
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
           {/* Actions */}
           <div className="flex gap-3 pt-2">
             <button
@@ -147,18 +199,27 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
             </button>
             <button
               type="submit"
-              disabled={loading || !phoneNumber.trim()}
+              disabled={loading || !phoneNumber.trim() || generatingPDF}
               className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Opening...
+                  {generatingPDF ? (
+                    <>
+                      <Loader className="w-5 h-5 animate-spin" />
+                      Generating PDF...
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Opening...
+                    </>
+                  )}
                 </>
               ) : (
                 <>
                   <Send className="w-5 h-5" />
-                  Send via WhatsApp
+                  WhatsApp
                 </>
               )}
             </button>
@@ -170,4 +231,3 @@ export function SendWhatsAppModal({ sale, onClose }: SendWhatsAppModalProps) {
 }
 
 export default SendWhatsAppModal;
-
