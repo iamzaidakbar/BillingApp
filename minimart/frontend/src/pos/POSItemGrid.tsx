@@ -14,7 +14,6 @@ interface POSItemGridProps {
 
 // Constants for grid layout
 const ITEM_HEIGHT = 200; // Card height + gap
-const ITEM_MIN_WIDTH_MOBILE = 140; // Smaller for mobile
 const ITEM_MIN_WIDTH = 220; // Desktop
 const GAP = 12; // Reduced gap for mobile
 
