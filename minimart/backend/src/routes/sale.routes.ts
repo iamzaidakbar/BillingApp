@@ -7,7 +7,7 @@ const router = Router();
 /**
  * @route   GET /api/sales
  * @desc    Get all sales with pagination
- * @access  Protected (x-admin-secret)
+ * @access  Protected (JWT)
  * @query   page - Page number (default: 1)
  * @query   limit - Items per page (default: 50)
  * @query   startDate - Filter by start date
@@ -18,14 +18,14 @@ router.get('/', saleController.getAll);
 /**
  * @route   GET /api/sales/:id
  * @desc    Get a single sale by ID
- * @access  Protected (x-admin-secret)
+ * @access  Protected (JWT)
  */
 router.get('/:id', validateObjectId('id'), saleController.getById);
 
 /**
  * @route   POST /api/sales
  * @desc    Create a new sale
- * @access  Protected (x-admin-secret)
+ * @access  Protected (JWT)
  * @body    { items: [{ itemId: string, qty: number }], paymentMethod: string, discount?: number }
  */
 router.post('/', saleController.create);

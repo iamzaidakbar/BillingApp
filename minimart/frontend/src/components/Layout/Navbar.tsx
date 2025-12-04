@@ -1,10 +1,25 @@
-import { User, Bell } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User, Bell, LogOut } from 'lucide-react';
+import showToast from '../../lib/toast';
 
 interface NavbarProps {
   title?: string;
 }
 
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Remove token
+    localStorage.removeItem('token');
+    
+    // Show success message
+    showToast.success('Logged out successfully');
+    
+    // Redirect to login
+    navigate('/login', { replace: true });
+  };
+
   return (
     <header className="h-16 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
       {/* Left side - Title */}
@@ -18,6 +33,15 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
         <button className="relative p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
           <Bell className="w-5 h-5" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" />
+        </button>
+
+        {/* Logout Button */}
+        <button
+          onClick={handleLogout}
+          className="p-2 rounded-lg text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors"
+          title="Logout"
+        >
+          <LogOut className="w-5 h-5" />
         </button>
 
         {/* Admin Badge */}

@@ -27,5 +27,4 @@ afterAll(async () => {
 
 // Set test environment variables
 process.env.NODE_ENV = 'test';
-process.env.ADMIN_SECRET = 'test-secret';
-
+process.env.JWT_SECRET = 'test-secret';

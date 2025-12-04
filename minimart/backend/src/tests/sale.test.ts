@@ -3,13 +3,17 @@ import app from '../app';
 import Category from '../models/Category';
 import Item from '../models/Item';
 import Sale from '../models/Sale';
-
-const ADMIN_SECRET = 'test-secret';
+import { getAuthHeader } from './authHelper';
 
 describe('Sale API', () => {
   let categoryId: string;
   let item1Id: string;
   let item2Id: string;
+  let authHeader: string;
+
+  beforeAll(async () => {
+    authHeader = await getAuthHeader();
+  });
 
   beforeEach(async () => {
     const category = await Category.create({
@@ -41,7 +45,7 @@ describe('Sale API', () => {
     it('should create a sale with correct calculations', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [
             { itemId: item1Id, qty: 2 },
@@ -68,7 +72,7 @@ describe('Sale API', () => {
     it('should fetch real item data from DB', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
           paymentMethod: 'CASH',
@@ -83,7 +87,7 @@ describe('Sale API', () => {
     it('should apply discount correctly', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 4 }],
           paymentMethod: 'CARD',
@@ -101,7 +105,7 @@ describe('Sale API', () => {
     it('should return 400 if items array is empty', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [],
           paymentMethod: 'CASH',
@@ -115,7 +119,7 @@ describe('Sale API', () => {
     it('should return 400 if items is missing', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           paymentMethod: 'CASH',
         });
@@ -127,7 +131,7 @@ describe('Sale API', () => {
     it('should return 400 for invalid item qty', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 0 }],
           paymentMethod: 'CASH',
@@ -141,7 +145,7 @@ describe('Sale API', () => {
     it('should return 400 for missing paymentMethod when no payments array', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
         });
@@ -154,7 +158,7 @@ describe('Sale API', () => {
     it('should return 400 for invalid paymentMethod', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
           paymentMethod: 'BITCOIN',
@@ -169,7 +173,7 @@ describe('Sale API', () => {
       const fakeId = '507f1f77bcf86cd799439011';
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: fakeId, qty: 1 }],
           paymentMethod: 'CASH',
@@ -187,7 +191,7 @@ describe('Sale API', () => {
       // item1: 25 * 2 = 50 + tax 5 = 55
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 2 }],
           payments: [
@@ -212,7 +216,7 @@ describe('Sale API', () => {
       // item1: 25 * 2 = 50 + tax 5 = 55
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 2 }],
           payments: [
@@ -231,7 +235,7 @@ describe('Sale API', () => {
       // item1: 25 * 2 = 50 + tax 5 = 55
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 2 }],
           payments: [
@@ -249,7 +253,7 @@ describe('Sale API', () => {
     it('should return 400 for invalid payment method in payments array', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
           payments: [
@@ -265,7 +269,7 @@ describe('Sale API', () => {
     it('should return 400 for payment with zero amount', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
           payments: [
@@ -281,7 +285,7 @@ describe('Sale API', () => {
     it('should return 400 for payment with negative amount', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 1 }],
           payments: [
@@ -297,7 +301,7 @@ describe('Sale API', () => {
     it('should set primary payment method to highest amount payment', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 2 }],
           payments: [
@@ -313,7 +317,7 @@ describe('Sale API', () => {
     it('should support WALLET payment method', async () => {
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 2 }],
           payments: [
@@ -330,7 +334,7 @@ describe('Sale API', () => {
       // item1: 25 * 4 = 100 + tax 10 = 110
       const res = await request(app)
         .post('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           items: [{ itemId: item1Id, qty: 4 }],
           payments: [
@@ -379,7 +383,7 @@ describe('Sale API', () => {
     it('should list all sales', async () => {
       const res = await request(app)
         .get('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -391,7 +395,7 @@ describe('Sale API', () => {
     it('should return paginated results', async () => {
       const res = await request(app)
         .get('/api/sales?page=1&limit=1')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -403,7 +407,7 @@ describe('Sale API', () => {
     it('should return sales with payments array', async () => {
       const res = await request(app)
         .get('/api/sales')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.data[0].payments).toBeDefined();
@@ -427,7 +431,7 @@ describe('Sale API', () => {
 
       const res = await request(app)
         .get(`/api/sales/${sale._id}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -440,7 +444,7 @@ describe('Sale API', () => {
       const fakeId = '507f1f77bcf86cd799439011';
       const res = await request(app)
         .get(`/api/sales/${fakeId}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);

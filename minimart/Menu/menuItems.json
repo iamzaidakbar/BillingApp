@@ -1,0 +1,142 @@
+[
+    {
+      "_id": { "$oid": "675000100000000000000001" },
+      "name": "Muradabadi Biryani (Half)",
+      "categoryId": { "$oid": "675000000000000000000001" },
+      "unitPrice": 100,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000100000000000000002" },
+      "name": "Muradabadi Biryani (Full)",
+      "categoryId": { "$oid": "675000000000000000000001" },
+      "unitPrice": 160,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000100000000000000003" },
+      "name": "Chicken Korma Rice Plate",
+      "categoryId": { "$oid": "675000000000000000000001" },
+      "unitPrice": 120,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000100000000000000004" },
+      "name": "Chicken Korma Only",
+      "categoryId": { "$oid": "675000000000000000000001" },
+      "unitPrice": 90,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+  
+  
+    {
+      "_id": { "$oid": "675000200000000000000001" },
+      "name": "Dal Rice Plate",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 80,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000200000000000000002" },
+      "name": "Dal Only",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 50,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000200000000000000003" },
+      "name": "Mattar Paneer Rice Plate",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 100,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000200000000000000004" },
+      "name": "Mattar Paneer Only",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 70,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000200000000000000005" },
+      "name": "Mix Veg Rice Plate",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 80,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000200000000000000006" },
+      "name": "Mix Veg Only",
+      "categoryId": { "$oid": "675000000000000000000002" },
+      "unitPrice": 50,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+  
+  
+    {
+      "_id": { "$oid": "675000300000000000000001" },
+      "name": "Nameek Tea",
+      "categoryId": { "$oid": "675000000000000000000003" },
+      "unitPrice": 15,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000300000000000000002" },
+      "name": "Normal Tea",
+      "categoryId": { "$oid": "675000000000000000000003" },
+      "unitPrice": 15,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000300000000000000003" },
+      "name": "Kehwa",
+      "categoryId": { "$oid": "675000000000000000000003" },
+      "unitPrice": 50,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000300000000000000004" },
+      "name": "Tava Roti",
+      "categoryId": { "$oid": "675000000000000000000003" },
+      "unitPrice": 10,
+      "taxRate": 0,
+      "stockLevel": 100,
+      "isActive": true
+    },
+    {
+      "_id": { "$oid": "675000300000000000000005" },
+      "name": "Bread Omelet",
+      "categoryId": { "$oid": "675000000000000000000003" },
+      "unitPrice": 50,
+      "taxRate": 0,
+      "stockLevel": 50,
+      "isActive": true
+    }
+  ]
+  

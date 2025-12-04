@@ -7,19 +7,29 @@ const api = axios.create({
   },
 });
 
-// Add admin secret to all requests
+// Add JWT token to all requests
 api.interceptors.request.use((config) => {
-  const adminSecret = import.meta.env.VITE_ADMIN_SECRET;
-  if (adminSecret) {
-    config.headers['x-admin-secret'] = adminSecret;
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;
 });
 
-// Response interceptor for error handling
+// Response interceptor for error handling and token expiration
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Handle 401 Unauthorized (token expired or invalid)
+    if (error.response?.status === 401) {
+      // Clear token and redirect to login
+      localStorage.removeItem('token');
+      // Only redirect if not already on login page
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+
     const message = error.response?.data?.message || error.message || 'An error occurred';
     console.error('API Error:', message);
     return Promise.reject(error);

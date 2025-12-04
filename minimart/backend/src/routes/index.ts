@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
-import adminSecret from '../middleware/adminSecret';
+import { authMiddleware } from '../middleware/auth';
 import { salesRateLimiter, reportRateLimiter } from '../middleware/rateLimit';
 import { staticDataCacheMiddleware, reportCacheMiddleware } from '../middleware/cache';
+import authRoutes from './auth.routes';
 import categoryRoutes from './category.routes';
 import itemRoutes from './item.routes';
 import saleRoutes from './sale.routes';
@@ -19,19 +20,24 @@ router.get('/health', (_req: Request, res: Response) => {
 });
 
 /**
- * Protected routes - require x-admin-secret header
+ * Auth routes - public
+ */
+router.use('/auth', authRoutes);
+
+/**
+ * Protected routes - require JWT authentication
  */
 
 // Categories - with caching for GET requests
-router.use('/categories', adminSecret, categoryRoutes);
+router.use('/categories', authMiddleware, categoryRoutes);
 
 // Items - with caching for GET requests
-router.use('/items', adminSecret, itemRoutes);
+router.use('/items', authMiddleware, itemRoutes);
 
 // Sales - with specific rate limiting
-router.use('/sales', adminSecret, salesRateLimiter, saleRoutes);
+router.use('/sales', authMiddleware, salesRateLimiter, saleRoutes);
 
 // Reports - with caching and rate limiting
-router.use('/reports', adminSecret, reportRateLimiter, reportRoutes);
+router.use('/reports', authMiddleware, reportRateLimiter, reportRoutes);
 
 export default router;

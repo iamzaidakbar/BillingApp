@@ -2,11 +2,15 @@ import request from 'supertest';
 import app from '../app';
 import Category from '../models/Category';
 import Item from '../models/Item';
-
-const ADMIN_SECRET = 'test-secret';
+import { getAuthHeader } from './authHelper';
 
 describe('Item API', () => {
   let categoryId: string;
+  let authHeader: string;
+
+  beforeAll(async () => {
+    authHeader = await getAuthHeader();
+  });
 
   beforeEach(async () => {
     const category = await Category.create({
@@ -20,7 +24,7 @@ describe('Item API', () => {
     it('should create a new item', async () => {
       const res = await request(app)
         .post('/api/items')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Coca Cola',
           categoryId,
@@ -40,7 +44,7 @@ describe('Item API', () => {
     it('should return 400 if name is missing', async () => {
       const res = await request(app)
         .post('/api/items')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           categoryId,
           unitPrice: 25,
@@ -54,7 +58,7 @@ describe('Item API', () => {
     it('should return 400 if categoryId is missing', async () => {
       const res = await request(app)
         .post('/api/items')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Coca Cola',
           unitPrice: 25,
@@ -68,7 +72,7 @@ describe('Item API', () => {
     it('should return 400 if unitPrice is missing', async () => {
       const res = await request(app)
         .post('/api/items')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Coca Cola',
           categoryId,
@@ -101,7 +105,7 @@ describe('Item API', () => {
     it('should list all items', async () => {
       const res = await request(app)
         .get('/api/items')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -111,7 +115,7 @@ describe('Item API', () => {
     it('should filter items by categoryId', async () => {
       const res = await request(app)
         .get(`/api/items?categoryId=${categoryId}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -123,7 +127,7 @@ describe('Item API', () => {
     it('should filter active items only', async () => {
       const res = await request(app)
         .get('/api/items?activeOnly=true')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -141,7 +145,7 @@ describe('Item API', () => {
 
       const res = await request(app)
         .get(`/api/items/${item._id}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -152,7 +156,7 @@ describe('Item API', () => {
       const fakeId = '507f1f77bcf86cd799439011';
       const res = await request(app)
         .get(`/api/items/${fakeId}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
@@ -169,7 +173,7 @@ describe('Item API', () => {
 
       const res = await request(app)
         .put(`/api/items/${item._id}`)
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Coca Cola Zero',
           unitPrice: 30,
@@ -192,7 +196,7 @@ describe('Item API', () => {
 
       const res = await request(app)
         .delete(`/api/items/${item._id}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);

@@ -1,15 +1,20 @@
 import request from 'supertest';
 import app from '../app';
 import Category from '../models/Category';
-
-const ADMIN_SECRET = 'test-secret';
+import { getAuthHeader } from './authHelper';
 
 describe('Category API', () => {
+  let authHeader: string;
+
+  beforeAll(async () => {
+    authHeader = await getAuthHeader();
+  });
+
   describe('POST /api/categories', () => {
     it('should create a new category', async () => {
       const res = await request(app)
         .post('/api/categories')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Beverages',
           order: 1,
@@ -25,7 +30,7 @@ describe('Category API', () => {
     it('should return 400 if name is missing', async () => {
       const res = await request(app)
         .post('/api/categories')
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           order: 1,
         });
@@ -35,7 +40,7 @@ describe('Category API', () => {
       expect(res.body.message).toContain('Name is required');
     });
 
-    it('should return 401 without admin secret', async () => {
+    it('should return 401 without authorization token', async () => {
       const res = await request(app)
         .post('/api/categories')
         .send({
@@ -59,7 +64,7 @@ describe('Category API', () => {
     it('should list all categories', async () => {
       const res = await request(app)
         .get('/api/categories')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -70,7 +75,7 @@ describe('Category API', () => {
     it('should filter active categories only', async () => {
       const res = await request(app)
         .get('/api/categories?activeOnly=true')
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
@@ -87,7 +92,7 @@ describe('Category API', () => {
 
       const res = await request(app)
         .put(`/api/categories/${category._id}`)
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Drinks',
           order: 5,
@@ -103,7 +108,7 @@ describe('Category API', () => {
       const fakeId = '507f1f77bcf86cd799439011';
       const res = await request(app)
         .put(`/api/categories/${fakeId}`)
-        .set('x-admin-secret', ADMIN_SECRET)
+        .set('Authorization', authHeader)
         .send({
           name: 'Updated',
         });
@@ -122,7 +127,7 @@ describe('Category API', () => {
 
       const res = await request(app)
         .delete(`/api/categories/${category._id}`)
-        .set('x-admin-secret', ADMIN_SECRET);
+        .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -134,4 +139,3 @@ describe('Category API', () => {
     });
   });
 });
-

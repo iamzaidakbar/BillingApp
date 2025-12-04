@@ -7,7 +7,7 @@ const router = Router();
 /**
  * @route   GET /api/reports/daily
  * @desc    Get daily sales report
- * @access  Protected (x-admin-secret)
+ * @access  Protected (JWT)
  * @query   date - Report date in YYYY-MM-DD format (default: today)
  * @cache   5 minutes TTL
  */
@@ -16,7 +16,7 @@ router.get('/daily', reportCacheMiddleware, reportController.getDailyReport);
 /**
  * @route   GET /api/reports/item-sales
  * @desc    Get item-wise sales report
- * @access  Protected (x-admin-secret)
+ * @access  Protected (JWT)
  * @query   from - Start date in YYYY-MM-DD format (default: 7 days ago)
  * @query   to - End date in YYYY-MM-DD format (default: today)
  * @query   itemId - Filter by specific item ID (optional)

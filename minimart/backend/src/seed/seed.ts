@@ -98,9 +98,10 @@ async function seed(): Promise<void> {
       console.log(`   - ${cat.name} (order: ${cat.order})`);
     });
 
-    // Display ADMIN_SECRET reminder
-    console.log('\n🔐 Don\'t forget to set ADMIN_SECRET in your .env file!');
-    console.log('   Example: ADMIN_SECRET=your-secret-key-here\n');
+    // Display JWT_SECRET reminder
+    console.log('\n🔐 Don\'t forget to set JWT_SECRET in your .env file!');
+    console.log('   Example: JWT_SECRET=your-jwt-secret-here');
+    console.log('\n👤 Create admin user with: npm run seed:admin\n');
 
   } catch (error) {
     console.error('❌ Seed failed:', error);

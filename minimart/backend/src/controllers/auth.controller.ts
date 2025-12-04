@@ -1,0 +1,145 @@
+import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import Admin from '../models/Admin';
+import { LoginDTO } from '../types/auth.types';
+
+const JWT_SECRET: string = process.env.JWT_SECRET || 'fallback-secret-change-in-production';
+const JWT_EXPIRES_IN: string = process.env.JWT_EXPIRES_IN || '7d';
+
+export const authController = {
+  /**
+   * POST /api/auth/login
+   * Admin login endpoint
+   */
+  async login(req: Request, res: Response): Promise<void> {
+    try {
+      const { username, password } = req.body as LoginDTO;
+
+      // Validation
+      if (!username || typeof username !== 'string' || username.trim() === '') {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Username is required',
+        });
+        return;
+      }
+
+      if (!password || typeof password !== 'string' || password === '') {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Password is required',
+        });
+        return;
+      }
+
+      // Find admin by username (password is excluded by default, need to select it)
+      const admin = await Admin.findOne({ username: username.toLowerCase().trim() })
+        .select('+password');
+
+      if (!admin) {
+        res.status(401).json({
+          success: false,
+          error: 'Authentication Error',
+          message: 'Invalid username or password',
+        });
+        return;
+      }
+
+      // Compare password
+      const isPasswordValid = await admin.comparePassword(password);
+      if (!isPasswordValid) {
+        res.status(401).json({
+          success: false,
+          error: 'Authentication Error',
+          message: 'Invalid username or password',
+        });
+        return;
+      }
+
+      // Generate JWT token
+      const payload = {
+        adminId: admin._id.toString(),
+        username: admin.username,
+      };
+      const token = jwt.sign(
+        payload,
+        JWT_SECRET,
+        { expiresIn: JWT_EXPIRES_IN } as jwt.SignOptions
+      );
+
+      res.json({
+        success: true,
+        token,
+        admin: {
+          username: admin.username,
+        },
+        message: 'Login successful',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to login';
+      console.error('Login error:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
+   * POST /api/auth/logout
+   * Logout endpoint (client-side token removal, but kept for consistency)
+   */
+  async logout(_req: Request, res: Response): Promise<void> {
+    res.json({
+      success: true,
+      message: 'Logout successful',
+    });
+  },
+
+  /**
+   * GET /api/auth/me
+   * Get current authenticated admin info
+   */
+  async me(req: Request & { admin?: { adminId: string; username: string } }, res: Response): Promise<void> {
+    try {
+      if (!req.admin) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'Not authenticated',
+        });
+        return;
+      }
+
+      const admin = await Admin.findById(req.admin.adminId).select('-password');
+      if (!admin) {
+        res.status(404).json({
+          success: false,
+          error: 'Not Found',
+          message: 'Admin not found',
+        });
+        return;
+      }
+
+      res.json({
+        success: true,
+        admin: {
+          username: admin.username,
+        },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch admin info';
+      res.status(500).json({
+        success: false,
+        error: 'Server Error',
+        message,
+      });
+    }
+  },
+};
+
+export default authController;
+

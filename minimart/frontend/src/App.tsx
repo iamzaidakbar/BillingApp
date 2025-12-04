@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { Toaster } from 'react-hot-toast';
+import ProtectedRoute from './components/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
 import AdminLayout from './pages/AdminLayout';
 
 // Lazy load page components for code splitting
@@ -50,11 +52,30 @@ function App() {
 
       <BrowserRouter>
         <Routes>
-          {/* Redirect root to admin dashboard */}
-          <Route path="/" element={<Navigate to="/admin" replace />} />
+          {/* Login Route - Public */}
+          <Route path="/login" element={<LoginPage />} />
 
-          {/* Admin Routes */}
-          <Route path="/admin" element={<AdminLayout />}>
+          {/* Redirect root to login or admin based on auth */}
+          <Route
+            path="/"
+            element={
+              localStorage.getItem('token') ? (
+                <Navigate to="/admin" replace />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+
+          {/* Protected Admin Routes */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route
               index
               element={
@@ -105,8 +126,15 @@ function App() {
             />
           </Route>
 
-          {/* Standalone POS Route (full screen) */}
-          <Route path="/pos" element={<Navigate to="/admin/pos" replace />} />
+          {/* Standalone POS Route - Protected */}
+          <Route
+            path="/pos"
+            element={
+              <ProtectedRoute>
+                <Navigate to="/admin/pos" replace />
+              </ProtectedRoute>
+            }
+          />
 
           {/* 404 Fallback */}
           <Route
