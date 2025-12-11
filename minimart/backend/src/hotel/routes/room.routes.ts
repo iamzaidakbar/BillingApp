@@ -19,6 +19,13 @@ router.post('/create', roomController.create);
 router.get('/list', roomController.list);
 
 /**
+ * @route   GET /api/hotel/rooms/with-occupants
+ * @desc    Get all rooms with occupant information
+ * @access  Protected (JWT)
+ */
+router.get('/with-occupants', roomController.getWithOccupants);
+
+/**
  * @route   PATCH /api/hotel/rooms/:id/status
  * @desc    Update room status
  * @access  Protected (JWT)

@@ -51,6 +51,7 @@ interface DashboardStats {
   recentSales: SaleResponse[];
   topItems: TopItemData[];
   hotelStats: HotelStats;
+  occupiedRoomsWithGuests: Array<{ roomNumber: string; guestName: string }>;
 }
 
 export function DashboardPage() {
@@ -76,6 +77,7 @@ export function DashboardPage() {
       hotelRevenueToday: 0,
       activeBookingsCount: 0,
     },
+    occupiedRoomsWithGuests: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -212,6 +214,20 @@ export function DashboardPage() {
         console.error('Failed to fetch booking history:', err);
       }
 
+      // Fetch rooms with occupants for dashboard
+      let occupiedRoomsWithGuests: Array<{ roomNumber: string; guestName: string }> = [];
+      try {
+        const roomsWithOccupants = await hotel.rooms.listWithOccupants();
+        occupiedRoomsWithGuests = roomsWithOccupants
+          .filter((room) => room.status === 'occupied' && room.occupant)
+          .map((room) => ({
+            roomNumber: room.roomNumber,
+            guestName: room.occupant!.fullName,
+          }));
+      } catch (err) {
+        console.error('Failed to fetch rooms with occupants:', err);
+      }
+
       const hotelStats: HotelStats = {
         totalRooms,
         availableRooms,
@@ -236,6 +252,7 @@ export function DashboardPage() {
         recentSales: allSales.slice(0, 5),
         topItems,
         hotelStats,
+        occupiedRoomsWithGuests,
       });
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
@@ -412,6 +429,31 @@ export function DashboardPage() {
             <p className="text-sm text-slate-400">Active Bookings</p>
           </div>
         </div>
+
+        {/* Occupied Rooms List */}
+        {stats.occupiedRoomsWithGuests.length > 0 && (
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 mt-4">
+            <h3 className="text-lg font-semibold text-white mb-4">Currently Occupied Rooms</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {stats.occupiedRoomsWithGuests.map((room, index) => (
+                <div
+                  key={index}
+                  className="bg-slate-800/50 rounded-xl p-4 border border-slate-700/50"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                      <Bed className="w-5 h-5 text-red-400" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Room {room.roomNumber}</p>
+                      <p className="text-sm text-slate-400">Occupied by: {room.guestName}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* All-Time Summary (shown if today has no sales) */}

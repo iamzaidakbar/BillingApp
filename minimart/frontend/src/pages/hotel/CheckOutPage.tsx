@@ -195,6 +195,12 @@ export function CheckOutPage() {
                   <span className="text-slate-400">Room:</span>
                   <span className="text-white font-medium">{selectedRoom.roomNumber}</span>
                 </div>
+                {selectedBooking && typeof selectedBooking.customerId === 'object' && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Occupied by:</span>
+                    <span className="text-white font-medium">{selectedBooking.customerId.fullName}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-slate-400">Check-in:</span>
                   <span className="text-white">{new Date(selectedBooking.checkInDate).toLocaleString()}</span>

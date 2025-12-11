@@ -36,6 +36,10 @@ export interface Room {
   type: RoomType;
   pricePerNight: number;
   status: RoomStatus;
+  occupant?: {
+    fullName: string;
+    bookingId: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }

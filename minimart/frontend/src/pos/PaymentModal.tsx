@@ -459,7 +459,7 @@ export function PaymentModal({ basket, onConfirm, onChargeToRoom, onCancel, isLo
                           <div className="flex items-center justify-between">
                             <div>
                               <p className="font-medium text-white">Room {room?.roomNumber || 'N/A'}</p>
-                              <p className="text-sm text-slate-400">{customer?.fullName || 'Unknown'}</p>
+                              <p className="text-sm text-slate-400">Occupied by: {customer?.fullName || 'Unknown'}</p>
                               <p className="text-xs text-slate-500 mt-1">
                                 Check-in: {new Date(booking.checkInDate).toLocaleDateString()}
                               </p>

@@ -81,7 +81,12 @@ export function CheckInPage() {
       };
       await hotel.bookings.checkIn(checkInData);
       showToast.success('Check-in successful!');
-      navigate('/admin/hotel/bookings');
+      // Refresh rooms to show updated status
+      await fetchData();
+      // Small delay to show success message
+      setTimeout(() => {
+        navigate('/admin/hotel/bookings');
+      }, 500);
     } catch (error: any) {
       const message = error.response?.data?.message || error.message || 'Failed to check in';
       showToast.error(message);

@@ -19,7 +19,7 @@ export function RoomsPage() {
   const fetchRooms = async () => {
     try {
       setLoading(true);
-      const data = await hotel.rooms.list();
+      const data = await hotel.rooms.listWithOccupants();
       setRooms(data);
     } catch (error) {
       console.error('Failed to fetch rooms:', error);
@@ -203,6 +203,11 @@ export function RoomsPage() {
                     <option value="maintenance">Maintenance</option>
                   </select>
                 </div>
+                {room.status === 'occupied' && room.occupant && (
+                  <div className="mt-2 p-2 bg-red-500/10 border border-red-500/30 rounded-lg">
+                    <p className="text-xs text-red-400 font-medium">Occupied by: {room.occupant.fullName}</p>
+                  </div>
+                )}
               </div>
             </div>
           ))}

@@ -159,6 +159,29 @@ export const roomController = {
       });
     }
   },
+
+  /**
+   * GET /api/hotel/rooms/with-occupants
+   * Get all rooms with occupant information
+   */
+  async getWithOccupants(req: Request, res: Response): Promise<void> {
+    try {
+      const rooms = await roomService.getAllWithOccupants();
+
+      res.json({
+        success: true,
+        data: rooms,
+        count: rooms.length,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch rooms with occupants';
+      res.status(500).json({
+        success: false,
+        error: 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default roomController;

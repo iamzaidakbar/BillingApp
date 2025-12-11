@@ -1,4 +1,5 @@
 import Room from '../models/Room';
+import Booking from '../models/Booking';
 import { IRoomDocument, CreateRoomDTO, UpdateRoomDTO, RoomStatus } from '../../types/hotel.types';
 
 export const roomService = {
@@ -66,6 +67,43 @@ export const roomService = {
    */
   async updateStatus(id: string, status: RoomStatus): Promise<IRoomDocument | null> {
     return Room.findByIdAndUpdate(id, { $set: { status } }, { new: true, runValidators: true });
+  },
+
+  /**
+   * Get all rooms with occupant information
+   */
+  async getAllWithOccupants(): Promise<Array<IRoomDocument & { occupant: { fullName: string; bookingId: string } | null }>> {
+    const rooms = await Room.find().sort({ roomNumber: 1 }).lean() as unknown as IRoomDocument[];
+
+    // For each room, find active booking if occupied
+    const roomsWithOccupants = await Promise.all(
+      rooms.map(async (room) => {
+        let occupant: { fullName: string; bookingId: string } | null = null;
+
+        if (room.status === 'occupied') {
+          const activeBooking = await Booking.findOne({
+            roomId: room._id,
+            checkOutDate: null,
+          })
+            .populate('customerId', 'fullName')
+            .lean() as any;
+
+          if (activeBooking && activeBooking.customerId) {
+            occupant = {
+              fullName: activeBooking.customerId.fullName || 'Unknown',
+              bookingId: activeBooking._id.toString(),
+            };
+          }
+        }
+
+        return {
+          ...room,
+          occupant,
+        };
+      })
+    );
+
+    return roomsWithOccupants;
   },
 };
 

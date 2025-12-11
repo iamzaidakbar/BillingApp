@@ -192,6 +192,10 @@ const hotelApi = {
       const response = await api.get<ApiResponse<Room[]>>('/hotel/rooms/list');
       return response.data.data;
     },
+    listWithOccupants: async (): Promise<Room[]> => {
+      const response = await api.get<ApiResponse<Room[]>>('/hotel/rooms/with-occupants');
+      return response.data.data;
+    },
     create: async (data: CreateRoomDTO): Promise<Room> => {
       const response = await api.post<ApiResponse<Room>>('/hotel/rooms/create', data);
       return response.data.data;

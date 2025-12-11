@@ -188,8 +188,8 @@ export const bookingService = {
       throw new Error('Failed to update booking');
     }
 
-    // Update room status to cleaning (can be changed to 'available' if preferred)
-    await Room.findByIdAndUpdate(roomId, { status: 'cleaning' });
+    // Update room status to available after checkout
+    await Room.findByIdAndUpdate(roomId, { status: 'available' });
 
     return updatedBooking;
   },
