@@ -1,0 +1,43 @@
+import { Router } from 'express';
+import bookingController from '../controllers/booking.controller';
+import { validateObjectId } from '../../middleware/validateObjectId';
+
+const router = Router();
+
+/**
+ * @route   POST /api/hotel/bookings/checkin
+ * @desc    Check-in a customer
+ * @access  Protected (JWT)
+ */
+router.post('/checkin', bookingController.checkIn);
+
+/**
+ * @route   POST /api/hotel/bookings/checkout
+ * @desc    Check-out a customer
+ * @access  Protected (JWT)
+ */
+router.post('/checkout', bookingController.checkOut);
+
+/**
+ * @route   GET /api/hotel/bookings/active
+ * @desc    Get active bookings
+ * @access  Protected (JWT)
+ */
+router.get('/active', bookingController.getActive);
+
+/**
+ * @route   GET /api/hotel/bookings/history
+ * @desc    Get booking history
+ * @access  Protected (JWT)
+ */
+router.get('/history', bookingController.getHistory);
+
+/**
+ * @route   GET /api/hotel/bookings/:id
+ * @desc    Get booking by ID
+ * @access  Protected (JWT)
+ */
+router.get('/:id', validateObjectId('id'), bookingController.getById);
+
+export default router;
+

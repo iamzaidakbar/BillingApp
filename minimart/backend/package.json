@@ -16,6 +16,7 @@
     "test:coverage": "jest --runInBand --coverage",
     "seed": "ts-node src/seed/seed.ts",
     "seed:admin": "ts-node src/scripts/seedAdmin.ts",
+    "seed:hotel": "ts-node src/seed/runHotelSeed.ts",
     "migrate:indexes": "node migrations/create_indexes.js",
     "migrate:indexes:rollback": "node migrations/drop_indexes.js"
   },

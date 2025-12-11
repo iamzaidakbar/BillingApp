@@ -1,0 +1,321 @@
+import { useState, useEffect } from 'react';
+import { LogIn, RefreshCw, User, Bed } from 'lucide-react';
+import { hotel } from '../../lib/api';
+import { Customer, Room, CheckInDTO } from '../../types/hotel';
+import showToast from '../../lib/toast';
+import { useNavigate } from 'react-router-dom';
+
+export function CheckInPage() {
+  const navigate = useNavigate();
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState<CheckInDTO>({
+    customerId: undefined,
+    customerData: undefined,
+    roomId: '',
+    reasonForVisit: '',
+    numberOfGuests: 1,
+    idProofType: 'adhaar',
+    idProofNumber: '',
+  });
+  const [useExistingCustomer, setUseExistingCustomer] = useState(true);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [customersData, roomsData] = await Promise.all([
+        hotel.customers.list(),
+        hotel.rooms.list(),
+      ]);
+      setCustomers(customersData);
+      setRooms(roomsData.filter((r) => r.status === 'available'));
+    } catch (error) {
+      console.error('Failed to fetch data:', error);
+      showToast.error('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (useExistingCustomer && !formData.customerId) {
+      showToast.error('Please select a customer');
+      return;
+    }
+
+    if (!useExistingCustomer) {
+      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.adhaarNumber) {
+        showToast.error('Please fill all required customer fields');
+        return;
+      }
+    }
+
+    if (!formData.roomId) {
+      showToast.error('Please select a room');
+      return;
+    }
+
+    if (formData.numberOfGuests < 1) {
+      showToast.error('Number of guests must be at least 1');
+      return;
+    }
+
+    if (!formData.idProofNumber.trim()) {
+      showToast.error('ID proof number is required');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const checkInData: CheckInDTO = {
+        ...formData,
+        customerId: useExistingCustomer ? formData.customerId : undefined,
+        customerData: useExistingCustomer ? undefined : formData.customerData,
+      };
+      await hotel.bookings.checkIn(checkInData);
+      showToast.success('Check-in successful!');
+      navigate('/admin/hotel/bookings');
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to check in';
+      showToast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const availableRooms = rooms.filter((r) => r.status === 'available');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Check-In</h1>
+          <p className="text-sm text-slate-400 mt-1">Register a new guest</p>
+        </div>
+        <button
+          onClick={fetchData}
+          disabled={loading}
+          className="p-2 sm:p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+          title="Refresh"
+        >
+          <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6">
+        {/* Customer Selection */}
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-3">Customer</label>
+          <div className="flex items-center gap-4 mb-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={useExistingCustomer}
+                onChange={() => {
+                  setUseExistingCustomer(true);
+                  setFormData({ ...formData, customerId: undefined, customerData: undefined });
+                }}
+                className="w-4 h-4 text-emerald-500"
+              />
+              <span className="text-slate-300">Existing Customer</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={!useExistingCustomer}
+                onChange={() => {
+                  setUseExistingCustomer(false);
+                  setFormData({ ...formData, customerId: undefined, customerData: undefined });
+                }}
+                className="w-4 h-4 text-emerald-500"
+              />
+              <span className="text-slate-300">New Customer</span>
+            </label>
+          </div>
+
+          {useExistingCustomer ? (
+            <select
+              value={formData.customerId || ''}
+              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
+              className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+              required
+            >
+              <option value="">Select customer...</option>
+              {customers.map((customer) => (
+                <option key={customer._id} value={customer._id}>
+                  {customer.fullName} - {customer.phone}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="space-y-4">
+              <input
+                type="text"
+                placeholder="Full Name *"
+                value={formData.customerData?.fullName || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    customerData: { ...formData.customerData, fullName: e.target.value } as any,
+                  })
+                }
+                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Phone *"
+                value={formData.customerData?.phone || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    customerData: { ...formData.customerData, phone: e.target.value } as any,
+                  })
+                }
+                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Aadhaar Number (12 digits) *"
+                maxLength={12}
+                value={formData.customerData?.adhaarNumber || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    customerData: { ...formData.customerData, adhaarNumber: e.target.value } as any,
+                  })
+                }
+                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+                required
+              />
+              <input
+                type="email"
+                placeholder="Email (optional)"
+                value={formData.customerData?.email || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    customerData: { ...formData.customerData, email: e.target.value } as any,
+                  })
+                }
+                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Room Selection */}
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Room *</label>
+          <select
+            value={formData.roomId}
+            onChange={(e) => setFormData({ ...formData, roomId: e.target.value })}
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+            required
+          >
+            <option value="">Select room...</option>
+            {availableRooms.map((room) => (
+              <option key={room._id} value={room._id}>
+                {room.roomNumber} - {room.type} (₹{room.pricePerNight}/night)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Number of Guests */}
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Number of Guests *</label>
+          <input
+            type="number"
+            min="1"
+            value={formData.numberOfGuests}
+            onChange={(e) => setFormData({ ...formData, numberOfGuests: parseInt(e.target.value) || 1 })}
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+            required
+          />
+        </div>
+
+        {/* ID Proof */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Type *</label>
+            <select
+              value={formData.idProofType}
+              onChange={(e) => setFormData({ ...formData, idProofType: e.target.value as any })}
+              className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+              required
+            >
+              <option value="adhaar">Aadhaar</option>
+              <option value="voter">Voter ID</option>
+              <option value="license">License</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Number *</label>
+            <input
+              type="text"
+              value={formData.idProofNumber}
+              onChange={(e) => setFormData({ ...formData, idProofNumber: e.target.value })}
+              placeholder="Enter ID number"
+              className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+              required
+            />
+          </div>
+        </div>
+
+        {/* Reason for Visit */}
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Reason for Visit</label>
+          <textarea
+            value={formData.reasonForVisit}
+            onChange={(e) => setFormData({ ...formData, reasonForVisit: e.target.value })}
+            placeholder="Optional"
+            rows={3}
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all resize-none"
+          />
+        </div>
+
+        {/* Check-in Date (Read-only) */}
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Check-in Date & Time</label>
+          <input
+            type="text"
+            value={new Date().toLocaleString('en-IN')}
+            readOnly
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800/50 border border-slate-700 rounded-xl text-slate-400 cursor-not-allowed min-h-[44px]"
+          />
+        </div>
+
+        {/* Submit Button */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/hotel/bookings')}
+            className="flex-1 px-4 py-2.5 sm:py-3 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors min-h-[44px]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-4 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px] flex items-center justify-center gap-2"
+          >
+            <LogIn className="w-5 h-5" />
+            Confirm Check-In
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default CheckInPage;
+

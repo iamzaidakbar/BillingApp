@@ -1,0 +1,78 @@
+import mongoose, { Schema } from 'mongoose';
+import { IBookingDocument, PaymentStatus, IdProofType } from '../../types/hotel.types';
+
+const BookingSchema = new Schema<IBookingDocument>(
+  {
+    customerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Customer',
+      required: [true, 'Customer ID is required'],
+      index: true,
+    },
+    roomId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Room',
+      required: [true, 'Room ID is required'],
+      index: true,
+    },
+    checkInDate: {
+      type: Date,
+      required: [true, 'Check-in date is required'],
+      default: Date.now,
+    },
+    checkOutDate: {
+      type: Date,
+      default: null,
+    },
+    reasonForVisit: {
+      type: String,
+      trim: true,
+    },
+    numberOfGuests: {
+      type: Number,
+      required: [true, 'Number of guests is required'],
+      min: [1, 'Number of guests must be at least 1'],
+    },
+    idProofType: {
+      type: String,
+      required: [true, 'ID proof type is required'],
+      enum: {
+        values: ['adhaar', 'voter', 'license'],
+        message: 'ID proof type must be one of: adhaar, voter, license',
+      },
+    },
+    idProofNumber: {
+      type: String,
+      required: [true, 'ID proof number is required'],
+      trim: true,
+    },
+    paymentStatus: {
+      type: String,
+      required: true,
+      enum: {
+        values: ['unpaid', 'partial', 'paid'],
+        message: 'Payment status must be one of: unpaid, partial, paid',
+      },
+      default: 'unpaid',
+    },
+    totalAmount: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'Total amount cannot be negative'],
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Indexes (customerId and roomId already have index: true in schema definition above)
+BookingSchema.index({ checkInDate: 1 });
+BookingSchema.index({ paymentStatus: 1 });
+BookingSchema.index({ checkOutDate: 1 });
+
+const Booking = mongoose.model<IBookingDocument>('Booking', BookingSchema);
+
+export default Booking;
+

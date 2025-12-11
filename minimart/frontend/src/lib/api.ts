@@ -1,7 +1,16 @@
 import axios, { AxiosRequestConfig } from 'axios';
 
+// Auto-switch between LOCAL and PRODUCTION backend
+const BASE_URL =
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:4000/api' // Local backend
+    : import.meta.env.VITE_API_URL || 'http://localhost:4000/api'; // Production or fallback
+
+console.log('🌐 API Base URL:', BASE_URL);
+console.log('📍 Hostname:', window.location.hostname);
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api',
+  baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -125,5 +134,118 @@ export async function cachedGet<T>(
   setCache(cacheKey, response.data, etag);
   return response.data;
 }
+
+// ============================================
+// Hotel API Wrapper
+// ============================================
+
+import {
+  Customer,
+  CreateCustomerDTO,
+  UpdateCustomerDTO,
+  Room,
+  CreateRoomDTO,
+  UpdateRoomDTO,
+  Booking,
+  CheckInDTO,
+  CheckOutDTO,
+  HotelPayment,
+  CreateHotelPaymentDTO,
+  HotelStats,
+} from '../types/hotel';
+
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+  count?: number;
+}
+
+const hotelApi = {
+  // Customers
+  customers: {
+    list: async (): Promise<Customer[]> => {
+      const response = await api.get<ApiResponse<Customer[]>>('/hotel/customers/list');
+      return response.data.data;
+    },
+    getById: async (id: string): Promise<Customer> => {
+      const response = await api.get<ApiResponse<Customer>>(`/hotel/customers/${id}`);
+      return response.data.data;
+    },
+    create: async (data: CreateCustomerDTO): Promise<Customer> => {
+      const response = await api.post<ApiResponse<Customer>>('/hotel/customers/create', data);
+      return response.data.data;
+    },
+    update: async (id: string, data: UpdateCustomerDTO): Promise<Customer> => {
+      const response = await api.put<ApiResponse<Customer>>(`/hotel/customers/${id}`, data);
+      return response.data.data;
+    },
+    delete: async (id: string): Promise<Customer> => {
+      const response = await api.delete<ApiResponse<Customer>>(`/hotel/customers/${id}`);
+      return response.data.data;
+    },
+  },
+
+  // Rooms
+  rooms: {
+    list: async (): Promise<Room[]> => {
+      const response = await api.get<ApiResponse<Room[]>>('/hotel/rooms/list');
+      return response.data.data;
+    },
+    create: async (data: CreateRoomDTO): Promise<Room> => {
+      const response = await api.post<ApiResponse<Room>>('/hotel/rooms/create', data);
+      return response.data.data;
+    },
+    updateStatus: async (id: string, status: string): Promise<Room> => {
+      const response = await api.patch<ApiResponse<Room>>(`/hotel/rooms/${id}/status`, { status });
+      return response.data.data;
+    },
+    update: async (id: string, data: UpdateRoomDTO): Promise<Room> => {
+      const response = await api.put<ApiResponse<Room>>(`/hotel/rooms/${id}`, data);
+      return response.data.data;
+    },
+  },
+
+  // Bookings
+  bookings: {
+    checkIn: async (data: CheckInDTO): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/checkin', data);
+      return response.data.data;
+    },
+    checkOut: async (data: CheckOutDTO): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/checkout', data);
+      return response.data.data;
+    },
+    getActive: async (): Promise<Booking[]> => {
+      const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings/active');
+      return response.data.data;
+    },
+    getHistory: async (): Promise<Booking[]> => {
+      const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings/history');
+      return response.data.data;
+    },
+    getById: async (id: string): Promise<Booking> => {
+      const response = await api.get<ApiResponse<Booking>>(`/hotel/bookings/${id}`);
+      return response.data.data;
+    },
+  },
+
+  // Payments
+  payments: {
+    add: async (data: CreateHotelPaymentDTO): Promise<HotelPayment> => {
+      const response = await api.post<ApiResponse<HotelPayment>>('/hotel/payments/add', data);
+      return response.data.data;
+    },
+    getByBookingId: async (bookingId: string): Promise<{ payments: HotelPayment[]; totalPaid: number }> => {
+      const response = await api.get<ApiResponse<{ payments: HotelPayment[]; totalPaid: number }>>(
+        `/hotel/payments/for-booking/${bookingId}`
+      );
+      return response.data.data;
+    },
+  },
+};
+
+// Export hotel API
+export const hotel = hotelApi;
 
 export default api;

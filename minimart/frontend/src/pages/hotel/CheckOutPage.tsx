@@ -1,0 +1,281 @@
+import { useState, useEffect } from 'react';
+import { LogOut, Search, IndianRupee, Plus } from 'lucide-react';
+import { hotel } from '../../lib/api';
+import { Booking, CheckOutDTO, CreateHotelPaymentDTO, PaymentMethod } from '../../types/hotel';
+import showToast from '../../lib/toast';
+import { useNavigate } from 'react-router-dom';
+
+export function CheckOutPage() {
+  const navigate = useNavigate();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [payments, setPayments] = useState<CreateHotelPaymentDTO[]>([]);
+  const [totalPaid, setTotalPaid] = useState(0);
+
+  useEffect(() => {
+    fetchActiveBookings();
+  }, []);
+
+  useEffect(() => {
+    if (selectedBooking) {
+      fetchPayments();
+    }
+  }, [selectedBooking]);
+
+  const fetchActiveBookings = async () => {
+    try {
+      setLoading(true);
+      const data = await hotel.bookings.getActive();
+      setBookings(data);
+    } catch (error) {
+      console.error('Failed to fetch bookings:', error);
+      showToast.error('Failed to load bookings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchPayments = async () => {
+    if (!selectedBooking) return;
+    try {
+      const data = await hotel.payments.getByBookingId(selectedBooking._id);
+      setTotalPaid(data.totalPaid);
+      // Note: We'll track new payments in state, not from API
+    } catch (error) {
+      console.error('Failed to fetch payments:', error);
+    }
+  };
+
+  const handleAddPayment = () => {
+    setPayments([
+      ...payments,
+      {
+        bookingId: selectedBooking!._id,
+        method: 'cash',
+        amount: 0,
+      },
+    ]);
+  };
+
+  const handlePaymentChange = (index: number, field: keyof CreateHotelPaymentDTO, value: any) => {
+    const updated = [...payments];
+    updated[index] = { ...updated[index], [field]: value };
+    setPayments(updated);
+  };
+
+  const handleRemovePayment = (index: number) => {
+    setPayments(payments.filter((_, i) => i !== index));
+  };
+
+  const calculateNights = (checkIn: string, checkOut?: string): number => {
+    const checkInDate = new Date(checkIn);
+    const checkOutDate = checkOut ? new Date(checkOut) : new Date();
+    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(1, diffDays);
+  };
+
+  const handleCheckOut = async () => {
+    if (!selectedBooking) {
+      showToast.error('Please select a booking');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // First, add any new payments
+      for (const payment of payments) {
+        if (payment.amount > 0) {
+          await hotel.payments.add(payment);
+        }
+      }
+
+      // Then checkout
+      const checkoutData: CheckOutDTO = {
+        bookingId: selectedBooking._id,
+      };
+      await hotel.bookings.checkOut(checkoutData);
+      showToast.success('Check-out successful!');
+      navigate('/admin/hotel/bookings');
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to check out';
+      showToast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredBookings = bookings.filter((booking) => {
+    const query = searchQuery.toLowerCase();
+    const customerName = typeof booking.customerId === 'object' ? booking.customerId.fullName : '';
+    const roomNumber = typeof booking.roomId === 'object' ? booking.roomId.roomNumber : '';
+    return customerName.toLowerCase().includes(query) || roomNumber.toLowerCase().includes(query);
+  });
+
+  const selectedRoom = selectedBooking && typeof selectedBooking.roomId === 'object' ? selectedBooking.roomId : null;
+  const nights = selectedBooking ? calculateNights(selectedBooking.checkInDate) : 0;
+  const totalAmount = selectedRoom ? nights * selectedRoom.pricePerNight : 0;
+  const newPaymentsTotal = payments.reduce((sum, p) => sum + p.amount, 0);
+  const remainingBalance = totalAmount - totalPaid - newPaymentsTotal;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-white">Check-Out</h1>
+        <p className="text-sm text-slate-400 mt-1">Process guest check-out and payments</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Bookings List */}
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+          <div className="relative mb-4">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by customer or room..."
+              className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+            />
+          </div>
+          <div className="space-y-2 max-h-[500px] overflow-y-auto">
+            {filteredBookings.map((booking) => {
+              const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
+              const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+              return (
+                <button
+                  key={booking._id}
+                  onClick={() => setSelectedBooking(booking)}
+                  className={`w-full p-4 rounded-xl border transition-all text-left ${
+                    selectedBooking?._id === booking._id
+                      ? 'border-emerald-500 bg-emerald-500/10'
+                      : 'border-slate-800 hover:border-slate-700 bg-slate-800/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-white">{customer?.fullName || 'Unknown'}</p>
+                      <p className="text-sm text-slate-400">Room {room?.roomNumber || 'N/A'}</p>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {new Date(booking.checkInDate).toLocaleDateString()}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Booking Details & Payment */}
+        {selectedBooking && selectedRoom ? (
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold text-white mb-4">Booking Details</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Room:</span>
+                  <span className="text-white font-medium">{selectedRoom.roomNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Check-in:</span>
+                  <span className="text-white">{new Date(selectedBooking.checkInDate).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Nights:</span>
+                  <span className="text-white font-medium">{nights}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Price per night:</span>
+                  <span className="text-white">₹{selectedRoom.pricePerNight.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold pt-2 border-t border-slate-800">
+                  <span className="text-slate-300">Total Amount:</span>
+                  <span className="text-emerald-400">₹{totalAmount.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Payments */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-white">Payments</h3>
+                <button
+                  onClick={handleAddPayment}
+                  className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Payment
+                </button>
+              </div>
+              <div className="space-y-3">
+                {payments.map((payment, index) => (
+                  <div key={index} className="flex items-center gap-2 p-3 bg-slate-800 rounded-lg">
+                    <select
+                      value={payment.method}
+                      onChange={(e) => handlePaymentChange(index, 'method', e.target.value)}
+                      className="px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm min-h-[44px]"
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="upi">UPI</option>
+                      <option value="card">Card</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={payment.amount || ''}
+                      onChange={(e) => handlePaymentChange(index, 'amount', parseFloat(e.target.value) || 0)}
+                      placeholder="Amount"
+                      min="0"
+                      step="0.01"
+                      className="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-500 text-sm min-h-[44px]"
+                    />
+                    <button
+                      onClick={() => handleRemovePayment(index)}
+                      className="px-3 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors text-sm"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {totalPaid > 0 && (
+                <div className="mt-3 p-3 bg-slate-800 rounded-lg">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-400">Previously paid:</span>
+                    <span className="text-white">₹{totalPaid.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
+              <div className="mt-3 p-3 bg-slate-800 rounded-lg">
+                <div className="flex justify-between">
+                  <span className="text-slate-300 font-medium">Remaining Balance:</span>
+                  <span className={`text-lg font-bold ${remainingBalance > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                    ₹{Math.abs(remainingBalance).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={handleCheckOut}
+              disabled={loading || remainingBalance > 0}
+              className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-2"
+            >
+              <LogOut className="w-5 h-5" />
+              {loading ? 'Processing...' : 'Confirm Check-Out'}
+            </button>
+          </div>
+        ) : (
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12 flex items-center justify-center">
+            <p className="text-slate-400">Select a booking to view details</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default CheckOutPage;
+

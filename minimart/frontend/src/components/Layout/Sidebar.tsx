@@ -7,20 +7,33 @@ import {
   BarChart3,
   Store,
   Receipt,
+  Users,
+  Bed,
+  LogIn,
+  LogOut,
+  Calendar,
+  Building2,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 
-const navItems = [
-  { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
-  { to: '/admin/items', icon: Package, label: 'Items' },
+const minimartItems = [
   { to: '/admin/pos', icon: ShoppingCart, label: 'POS' },
-  { to: '/admin/bills', icon: Receipt, label: 'Bills' },
-  { to: '/admin/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/admin/items', icon: Package, label: 'Inventory' },
+  { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
+  { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
+];
+
+const hotelItems = [
+  { to: '/admin/hotel/customers', icon: Users, label: 'Customers' },
+  { to: '/admin/hotel/rooms', icon: Bed, label: 'Rooms' },
+  { to: '/admin/hotel/checkin', icon: LogIn, label: 'Check-In' },
+  { to: '/admin/hotel/checkout', icon: LogOut, label: 'Check-Out' },
+  { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings List' },
+  { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
 ];
 
 export function Sidebar() {
-  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleMobile } = useSidebar();
+  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleMobile, toggleSidebar } = useSidebar();
 
   return (
     <>
@@ -28,7 +41,7 @@ export function Sidebar() {
       {isMobile && isMobileOpen && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
-          onClick={toggleMobile}
+          onClick={toggleSidebar}
         />
       )}
 
@@ -69,19 +82,84 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto overflow-x-hidden">
-        {navItems.map((item) => (
+      <nav className="flex-1 py-4 px-2 space-y-2 overflow-y-auto overflow-x-hidden">
+        {/* Dashboard */}
+        <NavLink
+          to="/admin"
+          end
+          title={isCollapsed ? 'Dashboard' : undefined}
+          onClick={isMobile ? toggleSidebar : undefined}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+              isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3'
+            } ${
+              isActive
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
+            }`
+          }
+        >
+          <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
+          <span
+            className={`whitespace-nowrap transition-all duration-300 ${
+              isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
+            }`}
+          >
+            Dashboard
+          </span>
+        </NavLink>
+
+        {/* MiniMart Section */}
+        {!isCollapsed && (
+          <div className="px-4 py-2">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
+          </div>
+        )}
+        {minimartItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.end}
             title={isCollapsed ? item.label : undefined}
+            onClick={isMobile ? toggleSidebar : undefined}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3'
+              `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
               } ${
                 isActive
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
+              }`
+            }
+          >
+            <item.icon className="w-5 h-5 flex-shrink-0" />
+            <span
+              className={`whitespace-nowrap transition-all duration-300 ${
+                isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
+              }`}
+            >
+              {item.label}
+            </span>
+          </NavLink>
+        ))}
+
+        {/* Hotel Section */}
+        {!isCollapsed && (
+          <div className="px-4 py-2 mt-4">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
+          </div>
+        )}
+        {hotelItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            title={isCollapsed ? item.label : undefined}
+            onClick={isMobile ? toggleSidebar : undefined}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
+              } ${
+                isActive
+                  ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                   : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
               }`
             }

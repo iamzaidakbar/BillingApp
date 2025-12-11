@@ -1,0 +1,190 @@
+import Booking from '../models/Booking';
+import Room from '../models/Room';
+import Customer from '../models/Customer';
+import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.types';
+import { Types } from 'mongoose';
+import customerService from './customer.service';
+
+export const bookingService = {
+  /**
+   * Get all bookings
+   */
+  async getAll(): Promise<IBookingDocument[]> {
+    return Booking.find()
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .sort({ createdAt: -1 })
+      .lean() as unknown as Promise<IBookingDocument[]>;
+  },
+
+  /**
+   * Get booking by ID
+   */
+  async getById(id: string): Promise<IBookingDocument | null> {
+    return Booking.findById(id)
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as Promise<IBookingDocument | null>;
+  },
+
+  /**
+   * Get active bookings (no checkOutDate)
+   */
+  async getActive(): Promise<IBookingDocument[]> {
+    return Booking.find({ checkOutDate: null })
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .sort({ checkInDate: -1 })
+      .lean() as unknown as Promise<IBookingDocument[]>;
+  },
+
+  /**
+   * Get booking history (with checkOutDate)
+   */
+  async getHistory(): Promise<IBookingDocument[]> {
+    return Booking.find({ checkOutDate: { $ne: null } })
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .sort({ checkOutDate: -1 })
+      .lean() as unknown as Promise<IBookingDocument[]>;
+  },
+
+  /**
+   * Check-in workflow
+   */
+  async checkIn(data: CheckInDTO): Promise<IBookingDocument> {
+    let customerId: Types.ObjectId;
+
+    // Handle customer creation or lookup
+    if (data.customerId) {
+      // Use existing customer
+      const customer = await Customer.findById(data.customerId);
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+      customerId = customer._id;
+    } else if (data.customerData) {
+      // Create new customer or find existing by Aadhaar
+      const existing = await customerService.getByAadhaar(data.customerData.adhaarNumber);
+      if (existing) {
+        customerId = existing._id;
+      } else {
+        const newCustomer = await customerService.create(data.customerData);
+        customerId = newCustomer._id;
+      }
+    } else {
+      throw new Error('Either customerId or customerData must be provided');
+    }
+
+    // Validate room
+    const room = await Room.findById(data.roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    // Check if room is available
+    if (room.status !== 'available') {
+      throw new Error(`Room is ${room.status}. Cannot check in.`);
+    }
+
+    // Check if room already has an active booking
+    const activeBooking = await Booking.findOne({
+      roomId: data.roomId,
+      checkOutDate: null,
+    });
+
+    if (activeBooking) {
+      throw new Error('Room is already occupied');
+    }
+
+    // Create booking
+    const booking = new Booking({
+      customerId,
+      roomId: data.roomId,
+      checkInDate: new Date(),
+      reasonForVisit: data.reasonForVisit,
+      numberOfGuests: data.numberOfGuests,
+      idProofType: data.idProofType,
+      idProofNumber: data.idProofNumber,
+      paymentStatus: 'unpaid',
+      totalAmount: 0,
+    });
+
+    const savedBooking = await booking.save();
+
+    // Update room status to occupied
+    await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });
+
+    // Populate and return
+    return Booking.findById(savedBooking._id)
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as Promise<IBookingDocument>;
+  },
+
+  /**
+   * Check-out workflow
+   */
+  async checkOut(data: CheckOutDTO): Promise<IBookingDocument> {
+    const booking = await Booking.findById(data.bookingId)
+      .populate('roomId')
+      .lean() as unknown as IBookingDocument & { roomId: any };
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    if (booking.checkOutDate) {
+      throw new Error('Booking already checked out');
+    }
+
+    const checkOutDate = data.checkOutDate || new Date();
+    const checkInDate = new Date(booking.checkInDate);
+
+    // Validate check-out date
+    if (checkOutDate < checkInDate) {
+      throw new Error('Check-out date cannot be before check-in date');
+    }
+
+    // Calculate number of nights (rounded up)
+    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const nights = Math.max(1, diffDays); // At least 1 night
+
+    // Calculate total amount
+    const roomId = (booking.roomId as any)?._id || booking.roomId;
+    const room = await Room.findById(roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    const totalAmount = nights * room.pricePerNight;
+
+    // Update booking
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      data.bookingId,
+      {
+        $set: {
+          checkOutDate,
+          totalAmount,
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as Promise<IBookingDocument>;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    // Update room status to cleaning (can be changed to 'available' if preferred)
+    await Room.findByIdAndUpdate(roomId, { status: 'cleaning' });
+
+    return updatedBooking;
+  },
+};
+
+export default bookingService;
+

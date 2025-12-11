@@ -13,10 +13,12 @@ import {
   Calendar,
   IndianRupee,
   History,
+  Bed,
 } from 'lucide-react';
-import api from '../lib/api';
+import api, { hotel } from '../lib/api';
 import { Category, Item } from '../types';
 import { SaleResponse } from '../types/pos';
+import { Room, Booking, HotelStats } from '../types/hotel';
 
 interface SalesListResponse {
   success: boolean;
@@ -48,6 +50,7 @@ interface DashboardStats {
   lowStockItems: Item[];
   recentSales: SaleResponse[];
   topItems: TopItemData[];
+  hotelStats: HotelStats;
 }
 
 export function DashboardPage() {
@@ -63,6 +66,16 @@ export function DashboardPage() {
     lowStockItems: [],
     recentSales: [],
     topItems: [],
+    hotelStats: {
+      totalRooms: 0,
+      availableRooms: 0,
+      occupiedRooms: 0,
+      cleaningRooms: 0,
+      maintenanceRooms: 0,
+      guestsCheckedInToday: 0,
+      hotelRevenueToday: 0,
+      activeBookingsCount: 0,
+    },
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -104,15 +117,19 @@ export function DashboardPage() {
 
     try {
       // Fetch all data in parallel
-      const [categoriesRes, itemsRes, allSalesRes] = await Promise.all([
+      const [categoriesRes, itemsRes, allSalesRes, roomsRes, bookingsRes] = await Promise.all([
         api.get<{ success: boolean; data: Category[] }>('/categories'),
         api.get<{ success: boolean; data: Item[] }>('/items'),
         api.get<SalesListResponse>('/sales?limit=100'),
+        hotel.rooms.list().catch(() => [] as Room[]),
+        hotel.bookings.getActive().catch(() => [] as Booking[]),
       ]);
 
       const categories = categoriesRes.data.data || [];
       const items = itemsRes.data.data || [];
       const allSales = allSalesRes.data.data || [];
+      const rooms = roomsRes || [];
+      const activeBookings = bookingsRes || [];
 
       // Calculate today's sales using LOCAL date (fixes timezone issues)
       const todayStart = new Date();
@@ -163,6 +180,49 @@ export function DashboardPage() {
         .sort((a, b) => a.stockLevel - b.stockLevel)
         .slice(0, 5);
 
+      // Calculate hotel stats
+      const totalRooms = rooms.length;
+      const availableRooms = rooms.filter((r) => r.status === 'available').length;
+      const occupiedRooms = rooms.filter((r) => r.status === 'occupied').length;
+      const cleaningRooms = rooms.filter((r) => r.status === 'cleaning').length;
+      const maintenanceRooms = rooms.filter((r) => r.status === 'maintenance').length;
+
+      // Calculate guests checked in today
+      const hotelTodayStart = new Date();
+      hotelTodayStart.setHours(0, 0, 0, 0);
+      const hotelTodayEnd = new Date();
+      hotelTodayEnd.setHours(23, 59, 59, 999);
+
+      const guestsCheckedInToday = activeBookings.filter((booking) => {
+        const checkInDate = new Date(booking.checkInDate);
+        return checkInDate >= hotelTodayStart && checkInDate <= hotelTodayEnd;
+      }).length;
+
+      // Calculate hotel revenue today (from completed bookings checked out today)
+      let hotelRevenueToday = 0;
+      try {
+        const historyBookings = await hotel.bookings.getHistory();
+        const todayCheckouts = historyBookings.filter((booking) => {
+          if (!booking.checkOutDate) return false;
+          const checkoutDate = new Date(booking.checkOutDate);
+          return checkoutDate >= hotelTodayStart && checkoutDate <= hotelTodayEnd;
+        });
+        hotelRevenueToday = todayCheckouts.reduce((sum, booking) => sum + booking.totalAmount, 0);
+      } catch (err) {
+        console.error('Failed to fetch booking history:', err);
+      }
+
+      const hotelStats: HotelStats = {
+        totalRooms,
+        availableRooms,
+        occupiedRooms,
+        cleaningRooms,
+        maintenanceRooms,
+        guestsCheckedInToday,
+        hotelRevenueToday,
+        activeBookingsCount: activeBookings.length,
+      };
+
       setStats({
         totalCategories: categories.length,
         activeCategories,
@@ -175,6 +235,7 @@ export function DashboardPage() {
         lowStockItems,
         recentSales: allSales.slice(0, 5),
         topItems,
+        hotelStats,
       });
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
@@ -260,9 +321,11 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        {statCards.map((stat) => (
+      {/* Stats Grid - MiniMart */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-white">MiniMart</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          {statCards.map((stat) => (
           <Link
             key={stat.label}
             to={stat.link}
@@ -287,6 +350,68 @@ export function DashboardPage() {
             <p className="text-xs text-slate-500 mt-1">{stat.subtext}</p>
           </Link>
         ))}
+        </div>
+      </div>
+
+      {/* Stats Grid - Hotel */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-white">Hotel</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
+                <Bed className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stats.hotelStats.totalRooms}</p>
+            <p className="text-sm text-slate-400">Total Rooms</p>
+          </div>
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
+                <Bed className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stats.hotelStats.availableRooms}</p>
+            <p className="text-sm text-slate-400">Available Rooms</p>
+          </div>
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-red-500 to-rose-500 flex items-center justify-center">
+                <Bed className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stats.hotelStats.occupiedRooms}</p>
+            <p className="text-sm text-slate-400">Occupied Rooms</p>
+          </div>
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center">
+                <User className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stats.hotelStats.guestsCheckedInToday}</p>
+            <p className="text-sm text-slate-400">Guests Checked In Today</p>
+          </div>
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
+                <IndianRupee className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{formatPrice(stats.hotelStats.hotelRevenueToday)}</p>
+            <p className="text-sm text-slate-400">Hotel Revenue Today</p>
+          </div>
+          <div className="bg-slate-900 rounded-2xl p-5 lg:p-6 border border-slate-800 hover:border-slate-700 transition-all">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center">
+                <Calendar className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+              </div>
+            </div>
+            <p className="text-2xl lg:text-3xl font-bold text-white mb-1">{stats.hotelStats.activeBookingsCount}</p>
+            <p className="text-sm text-slate-400">Active Bookings</p>
+          </div>
+        </div>
       </div>
 
       {/* All-Time Summary (shown if today has no sales) */}

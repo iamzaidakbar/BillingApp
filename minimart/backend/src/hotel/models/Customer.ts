@@ -1,0 +1,73 @@
+import mongoose, { Schema } from 'mongoose';
+import { ICustomerDocument } from '../../types/hotel.types';
+import { validateAadhaar, validatePhone, normalizeAadhaar, normalizePhone } from '../utils/validators';
+
+const CustomerSchema = new Schema<ICustomerDocument>(
+  {
+    fullName: {
+      type: String,
+      required: [true, 'Full name is required'],
+      trim: true,
+    },
+    phone: {
+      type: String,
+      required: [true, 'Phone number is required'],
+      trim: true,
+      index: true,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true, // Allow multiple nulls
+    },
+    adhaarNumber: {
+      type: String,
+      required: [true, 'Aadhaar number is required'],
+      trim: true,
+      unique: true,
+      index: true,
+    },
+    address: {
+      type: String,
+      trim: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Pre-save validation hooks
+CustomerSchema.pre('save', function (next) {
+  // Normalize Aadhaar and phone
+  if (this.isModified('adhaarNumber')) {
+    this.adhaarNumber = normalizeAadhaar(this.adhaarNumber);
+    
+    // Validate Aadhaar format
+    const aadhaarValidation = validateAadhaar(this.adhaarNumber);
+    if (!aadhaarValidation.valid) {
+      return next(new Error(aadhaarValidation.message));
+    }
+  }
+
+  if (this.isModified('phone')) {
+    this.phone = normalizePhone(this.phone);
+    
+    // Validate phone format
+    const phoneValidation = validatePhone(this.phone);
+    if (!phoneValidation.valid) {
+      return next(new Error(phoneValidation.message));
+    }
+  }
+
+  next();
+});
+
+// Note: phone and adhaarNumber already have index: true in schema definition above
+// No need for duplicate index definitions
+
+const Customer = mongoose.model<ICustomerDocument>('Customer', CustomerSchema);
+
+export default Customer;
+

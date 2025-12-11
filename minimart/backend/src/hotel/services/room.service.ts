@@ -1,0 +1,73 @@
+import Room from '../models/Room';
+import { IRoomDocument, CreateRoomDTO, UpdateRoomDTO, RoomStatus } from '../../types/hotel.types';
+
+export const roomService = {
+  /**
+   * Get all rooms
+   */
+  async getAll(): Promise<IRoomDocument[]> {
+    return Room.find().sort({ roomNumber: 1 }).lean() as unknown as Promise<IRoomDocument[]>;
+  },
+
+  /**
+   * Get room by ID
+   */
+  async getById(id: string): Promise<IRoomDocument | null> {
+    return Room.findById(id).lean() as unknown as Promise<IRoomDocument | null>;
+  },
+
+  /**
+   * Get available rooms
+   */
+  async getAvailable(): Promise<IRoomDocument[]> {
+    return Room.find({ status: 'available' }).sort({ roomNumber: 1 }).lean() as unknown as Promise<IRoomDocument[]>;
+  },
+
+  /**
+   * Get rooms by status
+   */
+  async getByStatus(status: RoomStatus): Promise<IRoomDocument[]> {
+    return Room.find({ status }).sort({ roomNumber: 1 }).lean() as unknown as Promise<IRoomDocument[]>;
+  },
+
+  /**
+   * Create a new room
+   */
+  async create(data: CreateRoomDTO): Promise<IRoomDocument> {
+    // Check for duplicate room number
+    const existing = await Room.findOne({ roomNumber: data.roomNumber.toUpperCase() });
+    if (existing) {
+      throw new Error('Room with this number already exists');
+    }
+
+    const room = new Room({
+      ...data,
+      roomNumber: data.roomNumber.toUpperCase(),
+      status: data.status || 'available',
+    });
+    return room.save();
+  },
+
+  /**
+   * Update room by ID
+   */
+  async update(id: string, data: UpdateRoomDTO): Promise<IRoomDocument | null> {
+    const updateData: any = { ...data };
+    
+    if (data.roomNumber) {
+      updateData.roomNumber = data.roomNumber.toUpperCase();
+    }
+
+    return Room.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true });
+  },
+
+  /**
+   * Update room status
+   */
+  async updateStatus(id: string, status: RoomStatus): Promise<IRoomDocument | null> {
+    return Room.findByIdAndUpdate(id, { $set: { status } }, { new: true, runValidators: true });
+  },
+};
+
+export default roomService;
+

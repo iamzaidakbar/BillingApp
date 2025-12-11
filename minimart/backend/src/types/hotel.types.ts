@@ -1,0 +1,134 @@
+import { Document, Types } from 'mongoose';
+
+// ============================================
+// Customer Types
+// ============================================
+
+export interface ICustomer {
+  fullName: string;
+  phone: string;
+  email?: string;
+  adhaarNumber: string;
+  address?: string;
+}
+
+export interface ICustomerDocument extends ICustomer, Document {
+  _id: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateCustomerDTO {
+  fullName: string;
+  phone: string;
+  email?: string;
+  adhaarNumber: string;
+  address?: string;
+}
+
+export interface UpdateCustomerDTO {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  adhaarNumber?: string;
+  address?: string;
+}
+
+// ============================================
+// Room Types
+// ============================================
+
+export type RoomType = 'single' | 'double' | 'deluxe' | 'family';
+export type RoomStatus = 'available' | 'occupied' | 'cleaning' | 'maintenance';
+
+export interface IRoom {
+  roomNumber: string;
+  type: RoomType;
+  pricePerNight: number;
+  status: RoomStatus;
+}
+
+export interface IRoomDocument extends IRoom, Document {
+  _id: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateRoomDTO {
+  roomNumber: string;
+  type: RoomType;
+  pricePerNight: number;
+  status?: RoomStatus;
+}
+
+export interface UpdateRoomDTO {
+  roomNumber?: string;
+  type?: RoomType;
+  pricePerNight?: number;
+  status?: RoomStatus;
+}
+
+// ============================================
+// Booking Types
+// ============================================
+
+export type IdProofType = 'adhaar' | 'voter' | 'license';
+export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+
+export interface IBooking {
+  customerId: Types.ObjectId;
+  roomId: Types.ObjectId;
+  checkInDate: Date;
+  checkOutDate?: Date;
+  reasonForVisit?: string;
+  numberOfGuests: number;
+  idProofType: IdProofType;
+  idProofNumber: string;
+  paymentStatus: PaymentStatus;
+  totalAmount: number;
+}
+
+export interface IBookingDocument extends IBooking, Document {
+  _id: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CheckInDTO {
+  customerId?: string; // Optional if creating new customer
+  customerData?: CreateCustomerDTO; // Create customer if customerId not provided
+  roomId: string;
+  reasonForVisit?: string;
+  numberOfGuests: number;
+  idProofType: IdProofType;
+  idProofNumber: string;
+}
+
+export interface CheckOutDTO {
+  bookingId: string;
+  checkOutDate?: Date; // Defaults to now if not provided
+}
+
+// ============================================
+// Hotel Payment Types
+// ============================================
+
+export type PaymentMethod = 'cash' | 'upi' | 'card';
+
+export interface IHotelPayment {
+  bookingId: Types.ObjectId;
+  method: PaymentMethod;
+  amount: number;
+}
+
+export interface IHotelPaymentDocument extends IHotelPayment, Document {
+  _id: Types.ObjectId;
+  createdAt: Date;
+}
+
+export interface CreateHotelPaymentDTO {
+  bookingId: string;
+  method: PaymentMethod;
+  amount: number;
+}
+

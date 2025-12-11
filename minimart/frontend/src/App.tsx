@@ -14,6 +14,14 @@ const POSPage = lazy(() => import('./pos/POSPage'));
 const ReportsPage = lazy(() => import('./reports/ReportsPage'));
 const BillsPage = lazy(() => import('./pages/BillsPage'));
 
+// Hotel pages
+const CustomersPage = lazy(() => import('./pages/hotel/CustomersPage'));
+const RoomsPage = lazy(() => import('./pages/hotel/RoomsPage'));
+const CheckInPage = lazy(() => import('./pages/hotel/CheckInPage'));
+const CheckOutPage = lazy(() => import('./pages/hotel/CheckOutPage'));
+const BookingsPage = lazy(() => import('./pages/hotel/BookingsPage'));
+const HotelReportsPage = lazy(() => import('./pages/hotel/HotelReportsPage'));
+
 // Loading fallback component
 function PageLoader() {
   return (
@@ -123,6 +131,55 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ReportsPage />
+                </Suspense>
+              }
+            />
+            {/* Hotel Routes */}
+            <Route
+              path="hotel/customers"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CustomersPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/rooms"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <RoomsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/checkin"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CheckInPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/checkout"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CheckOutPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/bookings"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <BookingsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/reports"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <HotelReportsPage />
                 </Suspense>
               }
             />
