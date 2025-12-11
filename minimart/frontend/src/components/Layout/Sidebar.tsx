@@ -29,6 +29,8 @@ const hotelItems = [
   { to: '/admin/hotel/checkin', icon: LogIn, label: 'Check-In' },
   { to: '/admin/hotel/checkout', icon: LogOut, label: 'Check-Out' },
   { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings List' },
+  { to: '/admin/hotel/timeline', icon: Calendar, label: 'Timeline View' },
+  { to: '/admin/hotel/reports/stays', icon: Receipt, label: 'Stay Reports' },
   { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
 ];
 

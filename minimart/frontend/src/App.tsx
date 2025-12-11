@@ -21,6 +21,8 @@ const CheckInPage = lazy(() => import('./pages/hotel/CheckInPage'));
 const CheckOutPage = lazy(() => import('./pages/hotel/CheckOutPage'));
 const BookingsPage = lazy(() => import('./pages/hotel/BookingsPage'));
 const HotelReportsPage = lazy(() => import('./pages/hotel/HotelReportsPage'));
+const StayReportsPage = lazy(() => import('./pages/hotel/StayReportsPage'));
+const TimelineViewPage = lazy(() => import('./pages/hotel/TimelineViewPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -172,6 +174,22 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <BookingsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/timeline"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <TimelineViewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/reports/stays"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <StayReportsPage />
                 </Suspense>
               }
             />

@@ -1,6 +1,7 @@
 import Booking from '../models/Booking';
 import Room from '../models/Room';
 import Customer from '../models/Customer';
+import HotelStayReport from '../models/HotelStayReport';
 import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.types';
 import { Types } from 'mongoose';
 import customerService from './customer.service';
@@ -190,6 +191,27 @@ export const bookingService = {
 
     // Update room status to available after checkout
     await Room.findByIdAndUpdate(roomId, { status: 'available' });
+
+    // Create stay report
+    const customer = await Customer.findById(booking.customerId).lean();
+    if (customer) {
+      await HotelStayReport.create({
+        bookingId: booking._id,
+        roomNumber: room.roomNumber,
+        roomType: room.type,
+        customerName: customer.fullName,
+        customerPhone: customer.phone,
+        adhaarNumber: customer.adhaarNumber,
+        checkInDate: checkInDate,
+        checkOutDate: checkOutDate,
+        numberOfNights: nights,
+        reasonForVisit: booking.reasonForVisit,
+        numberOfGuests: booking.numberOfGuests,
+        roomTotal: roomStayTotal,
+        miniMartTotal: miniMartTotal,
+        grandTotal: totalAmount,
+      });
+    }
 
     return updatedBooking;
   },

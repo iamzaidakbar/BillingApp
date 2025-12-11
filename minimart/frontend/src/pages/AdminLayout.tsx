@@ -15,6 +15,8 @@ const pageTitles: Record<string, string> = {
   '/admin/hotel/checkin': 'Check-In',
   '/admin/hotel/checkout': 'Check-Out',
   '/admin/hotel/bookings': 'Bookings',
+  '/admin/hotel/timeline': 'Timeline View',
+  '/admin/hotel/reports/stays': 'Stay Reports',
   '/admin/hotel/reports': 'Hotel Reports',
 };
 

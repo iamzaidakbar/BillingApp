@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig } from 'axios';
+import { StayReport, TimelineRoom } from '../types/hotel';
 
 // Auto-switch between LOCAL and PRODUCTION backend
 const BASE_URL =
@@ -265,6 +266,32 @@ const hotelApi = {
   invoice: {
     get: async (bookingId: string): Promise<InvoiceData> => {
       const response = await api.get<ApiResponse<InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
+      return response.data.data;
+    },
+  },
+
+  // Stay Reports
+  stayReports: {
+    getAll: async (params?: {
+      page?: number;
+      limit?: number;
+      customerName?: string;
+      roomNumber?: string;
+      startDate?: string;
+      endDate?: string;
+    }): Promise<{ reports: StayReport[]; pagination: any }> => {
+      const response = await api.get<ApiResponse<StayReport[]>>('/hotel/reports/stays', { params });
+      return {
+        reports: response.data.data,
+        pagination: (response.data as any).pagination,
+      };
+    },
+  },
+
+  // Timeline
+  timeline: {
+    get: async (): Promise<TimelineRoom[]> => {
+      const response = await api.get<ApiResponse<TimelineRoom[]>>('/hotel/reports/timeline');
       return response.data.data;
     },
   },

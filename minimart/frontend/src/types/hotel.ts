@@ -124,6 +124,41 @@ export interface CreateHotelPaymentDTO {
   amount: number;
 }
 
+export interface StayReport {
+  _id: string;
+  bookingId: string;
+  roomNumber: string;
+  roomType: RoomType;
+  customerName: string;
+  customerPhone: string;
+  adhaarNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  numberOfNights: number;
+  reasonForVisit?: string;
+  numberOfGuests: number;
+  roomTotal: number;
+  miniMartTotal: number;
+  grandTotal: number;
+  createdAt: string;
+}
+
+export interface TimelineBooking {
+  customerName: string;
+  checkInDate: string;
+  checkOutDate: string | null;
+  status: 'active' | 'completed';
+  bookingId: string;
+}
+
+export interface TimelineRoom {
+  roomId: string;
+  roomNumber: string;
+  type: string;
+  status: string;
+  bookings: TimelineBooking[];
+}
+
 export interface InvoiceData {
   hotelInfo: {
     name: string;
