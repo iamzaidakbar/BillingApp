@@ -1,5 +1,6 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { StayReport, TimelineRoom } from '../types/hotel';
+import { Notification } from '../types/notification';
 
 // Auto-switch between LOCAL and PRODUCTION backend
 const BASE_URL =
@@ -294,6 +295,48 @@ const hotelApi = {
       const response = await api.get<ApiResponse<TimelineRoom[]>>('/hotel/reports/timeline');
       return response.data.data;
     },
+  },
+};
+
+// ============================================
+// Notifications API
+// ============================================
+
+export const notifications = {
+  getAll: async (limit?: number): Promise<{ notifications: Notification[]; unreadCount: number }> => {
+    const response = await api.get<ApiResponse<Notification[]> & { unreadCount: number }>('/notifications', {
+      params: { limit },
+    });
+    return {
+      notifications: response.data.data,
+      unreadCount: response.data.unreadCount || 0,
+    };
+  },
+  getFiltered: async (params?: {
+    page?: number;
+    limit?: number;
+    type?: string;
+    severity?: string;
+    isRead?: boolean;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{ notifications: Notification[]; pagination: any }> => {
+    const response = await api.get<ApiResponse<Notification[]>>('/notifications/filtered', { params });
+    return {
+      notifications: response.data.data,
+      pagination: (response.data as any).pagination,
+    };
+  },
+  markAsRead: async (id: string): Promise<Notification> => {
+    const response = await api.patch<ApiResponse<Notification>>(`/notifications/${id}/read`);
+    return response.data.data;
+  },
+  markAllAsRead: async (): Promise<{ modifiedCount: number }> => {
+    const response = await api.patch<ApiResponse<{ modifiedCount: number }>>('/notifications/read-all');
+    return response.data.data;
+  },
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/notifications/${id}`);
   },
 };
 

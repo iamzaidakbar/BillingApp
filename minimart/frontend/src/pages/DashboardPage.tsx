@@ -15,10 +15,11 @@ import {
   History,
   Bed,
 } from 'lucide-react';
-import api, { hotel } from '../lib/api';
+import api, { hotel, notifications } from '../lib/api';
 import { Category, Item } from '../types';
 import { SaleResponse } from '../types/pos';
 import { Room, Booking, HotelStats } from '../types/hotel';
+import { Notification } from '../types/notification';
 
 interface SalesListResponse {
   success: boolean;
@@ -81,6 +82,7 @@ export function DashboardPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeAlerts, setActiveAlerts] = useState<Notification[]>([]);
 
   const formatPrice = (price: number): string => {
     return new Intl.NumberFormat('en-IN', {
@@ -254,6 +256,14 @@ export function DashboardPage() {
         hotelStats,
         occupiedRoomsWithGuests,
       });
+
+      // Fetch top 3 unread notifications for alerts section
+      try {
+        const notificationsData = await notifications.getAll(3);
+        setActiveAlerts(notificationsData.notifications.filter((n) => !n.isRead).slice(0, 3));
+      } catch (err) {
+        console.error('Failed to fetch notifications:', err);
+      }
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
       setError('Failed to load dashboard data');
@@ -455,6 +465,40 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Active Alerts Section */}
+      {activeAlerts.length > 0 && (
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-5 lg:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-white">Active Alerts</h3>
+            <Link
+              to="/admin/notifications"
+              className="text-sm text-emerald-400 hover:text-emerald-300 font-medium"
+            >
+              View All
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {activeAlerts.map((alert) => (
+              <div
+                key={alert._id}
+                className={`p-4 rounded-xl border ${
+                  alert.severity === 'danger'
+                    ? 'border-red-500/30 bg-red-500/10'
+                    : alert.severity === 'warning'
+                    ? 'border-amber-500/30 bg-amber-500/10'
+                    : 'border-blue-500/30 bg-blue-500/10'
+                }`}
+              >
+                <p className="text-sm text-white">{alert.message}</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  {new Date(alert.createdAt).toLocaleString('en-IN')}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* All-Time Summary (shown if today has no sales) */}
       {stats.todaySalesCount === 0 && stats.allTimeSalesCount > 0 && (

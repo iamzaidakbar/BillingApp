@@ -8,6 +8,7 @@ import itemRoutes from './item.routes';
 import saleRoutes from './sale.routes';
 import reportRoutes from '../reports/report.routes';
 import hotelRoutes from '../hotel/routes';
+import notificationRoutes from './notification.routes';
 
 const router = Router();
 
@@ -43,5 +44,8 @@ router.use('/reports', authMiddleware, reportRateLimiter, reportRoutes);
 
 // Hotel module - protected with JWT
 router.use('/hotel', authMiddleware, hotelRoutes);
+
+// Notification routes - protected
+router.use('/notifications', authMiddleware, notificationRoutes);
 
 export default router;

@@ -208,6 +208,11 @@ export function RoomsPage() {
                     <p className="text-xs text-red-400 font-medium">Occupied by: {room.occupant.fullName}</p>
                   </div>
                 )}
+                {room.status === 'cleaning' && (
+                  <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+                    <p className="text-xs text-amber-400 font-medium">⚠️ Cleaning Required</p>
+                  </div>
+                )}
               </div>
             </div>
           ))}

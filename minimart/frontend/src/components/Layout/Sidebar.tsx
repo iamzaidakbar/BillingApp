@@ -13,6 +13,7 @@ import {
   LogOut,
   Calendar,
   Building2,
+  Bell,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 

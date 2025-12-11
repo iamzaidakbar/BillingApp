@@ -5,6 +5,9 @@ import itemService from './item.service';
 import { ISaleDocument, CreateSaleDTO, ISaleItem, IPayment, CreateSaleResponse } from '../types/sale.types';
 import { IItemDocument } from '../types/item.types';
 import { invalidateReportsCache } from '../middleware/cache';
+import createNotification from '../utils/createNotification';
+
+const HIGH_SALE_THRESHOLD = 2000;
 
 const VALID_PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'] as const;
 
@@ -163,6 +166,16 @@ export const saleService = {
 
     // Invalidate report cache since we have new sale data
     invalidateReportsCache();
+
+    // Check for high-value sale notification
+    if (total >= HIGH_SALE_THRESHOLD) {
+      await createNotification(
+        'high_sale',
+        `High-value sale: ₹${total.toLocaleString()} made by ${data.customerName || 'Customer'}.`,
+        'info',
+        { saleId: savedSale._id.toString() }
+      );
+    }
 
     const totalTime = Date.now() - startTime;
     if (totalTime > 200) {

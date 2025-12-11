@@ -18,6 +18,7 @@ const pageTitles: Record<string, string> = {
   '/admin/hotel/timeline': 'Timeline View',
   '/admin/hotel/reports/stays': 'Stay Reports',
   '/admin/hotel/reports': 'Hotel Reports',
+  '/admin/notifications': 'Notifications',
 };
 
 function AdminLayoutContent() {

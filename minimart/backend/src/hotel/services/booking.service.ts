@@ -5,6 +5,7 @@ import HotelStayReport from '../models/HotelStayReport';
 import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.types';
 import { Types } from 'mongoose';
 import customerService from './customer.service';
+import createNotification from '../../utils/createNotification';
 
 export const bookingService = {
   /**
@@ -189,8 +190,26 @@ export const bookingService = {
       throw new Error('Failed to update booking');
     }
 
-    // Update room status to available after checkout
-    await Room.findByIdAndUpdate(roomId, { status: 'available' });
+    // Update room status to cleaning_required (will be set to available after cleaning)
+    await Room.findByIdAndUpdate(roomId, { status: 'cleaning' });
+
+    // Create cleaning required notification
+    await createNotification(
+      'cleaning_required',
+      `Room ${room.roomNumber} requires cleaning after checkout.`,
+      'warning',
+      { roomId: roomId.toString(), bookingId: booking._id.toString() }
+    );
+
+    // Check for payment pending notification
+    if (updatedBooking.paymentStatus !== 'paid') {
+      await createNotification(
+        'payment_pending',
+        `Payment pending for booking of room ${room.roomNumber}. Total: ₹${totalAmount.toLocaleString()}.`,
+        'danger',
+        { bookingId: booking._id.toString(), roomId: roomId.toString() }
+      );
+    }
 
     // Create stay report
     const customer = await Customer.findById(booking.customerId).lean();

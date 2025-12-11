@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { User, Bell, LogOut, Menu, X } from 'lucide-react';
+import { User, LogOut, Menu, X } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import showToast from '../../lib/toast';
+import NotificationBell from '../NotificationBell';
 
 interface NavbarProps {
   title?: string;
@@ -42,10 +43,7 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
       {/* Right side */}
       <div className="flex items-center gap-2 lg:gap-4">
         {/* Notifications */}
-        <button className="relative p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" />
-        </button>
+        <NotificationBell />
 
         {/* Logout Button */}
         <button
