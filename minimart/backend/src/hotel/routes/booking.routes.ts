@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import bookingController from '../controllers/booking.controller';
+import roomChargeController from '../controllers/roomCharge.controller';
 import { validateObjectId } from '../../middleware/validateObjectId';
 
 const router = Router();
@@ -33,11 +34,25 @@ router.get('/active', bookingController.getActive);
 router.get('/history', bookingController.getHistory);
 
 /**
+ * @route   GET /api/hotel/bookings/:id/invoice
+ * @desc    Get invoice data for a booking
+ * @access  Protected (JWT)
+ */
+router.get('/:id/invoice', validateObjectId('id'), bookingController.getInvoice);
+
+/**
  * @route   GET /api/hotel/bookings/:id
  * @desc    Get booking by ID
  * @access  Protected (JWT)
  */
 router.get('/:id', validateObjectId('id'), bookingController.getById);
+
+/**
+ * @route   POST /api/hotel/bookings/add-room-charge
+ * @desc    Add a POS sale as a room charge to an active booking
+ * @access  Protected (JWT)
+ */
+router.post('/add-room-charge', roomChargeController.addRoomCharge);
 
 export default router;
 

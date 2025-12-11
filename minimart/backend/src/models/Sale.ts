@@ -107,8 +107,9 @@ const SaleSchema = new Schema<ISaleDocument>(
     },
     customerName: {
       type: String,
-      required: false,
+      required: [true, 'Customer name is required'],
       trim: true,
+      minlength: [2, 'Customer name must be at least 2 characters'],
     },
   },
   {

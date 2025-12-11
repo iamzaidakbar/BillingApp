@@ -11,6 +11,7 @@ import usePOS from '../hooks/usePOS';
 import useCategories from '../hooks/useCategories';
 import useItems from '../hooks/useItems';
 import showToast from '../lib/toast';
+import api from '../lib/api';
 import { Item } from '../types';
 import { Payment } from '../types/pos';
 
@@ -131,7 +132,7 @@ export function POSPage() {
     setIsPaymentModalOpen(true);
   }, [basket.items.length, closeCart]);
 
-  const handlePaymentConfirm = useCallback(async (payments: Payment[], customerName?: string) => {
+  const handlePaymentConfirm = useCallback(async (payments: Payment[], customerName: string) => {
     const result = await processSale(payments, customerName);
     if (result) {
       setIsPaymentModalOpen(false);
@@ -139,6 +140,35 @@ export function POSPage() {
       fetchItems();
     }
   }, [processSale, fetchItems]);
+
+  const handleChargeToRoom = useCallback(async (customerName: string, bookingId: string) => {
+    try {
+      // Convert basket items to room charge format
+      const items = basket.items.map((item) => ({
+        name: item.name,
+        qty: item.qty,
+        price: item.unitPrice,
+        total: item.lineTotal,
+      }));
+
+      // Call the add-room-charge endpoint
+      await api.post('/hotel/bookings/add-room-charge', {
+        bookingId,
+        customerName,
+        items,
+        total: basket.total,
+      });
+
+      showToast.success('Added to room bill');
+      setIsPaymentModalOpen(false);
+      clearBasket();
+      // Refresh items to get updated stock levels
+      fetchItems();
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to charge to room';
+      showToast.error(message);
+    }
+  }, [basket, clearBasket, fetchItems]);
 
   const handlePaymentCancel = useCallback(() => {
     setIsPaymentModalOpen(false);
@@ -255,15 +285,16 @@ export function POSPage() {
         onCheckout={handleCheckout}
       />
 
-      {/* Payment Modal */}
-      {isPaymentModalOpen && (
-        <PaymentModal
-          basket={basket}
-          onConfirm={handlePaymentConfirm}
-          onCancel={handlePaymentCancel}
-          isLoading={posLoading}
-        />
-      )}
+          {/* Payment Modal */}
+          {isPaymentModalOpen && (
+            <PaymentModal
+              basket={basket}
+              onConfirm={handlePaymentConfirm}
+              onChargeToRoom={handleChargeToRoom}
+              onCancel={handlePaymentCancel}
+              isLoading={posLoading}
+            />
+          )}
 
       {/* Receipt Modal */}
       {completedSale && (

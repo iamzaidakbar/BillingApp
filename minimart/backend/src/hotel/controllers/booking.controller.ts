@@ -200,6 +200,32 @@ export const bookingController = {
       });
     }
   },
+
+  /**
+   * GET /api/hotel/bookings/:id/invoice
+   * Get invoice data for a booking
+   */
+  async getInvoice(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const invoiceService = (await import('../services/invoice.service')).default;
+      const invoiceData = await invoiceService.getInvoiceData(id);
+
+      res.json({
+        success: true,
+        data: invoiceData,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch invoice';
+      const statusCode = message.includes('not found') ? 404 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 404 ? 'Not Found' : 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default bookingController;

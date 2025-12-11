@@ -61,6 +61,42 @@ const BookingSchema = new Schema<IBookingDocument>(
       default: 0,
       min: [0, 'Total amount cannot be negative'],
     },
+    roomCharges: {
+      type: [
+        {
+          customerName: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+          items: [
+            {
+              name: { type: String, required: true },
+              qty: { type: Number, required: true, min: 1 },
+              price: { type: Number, required: true, min: 0 },
+              total: { type: Number, required: true, min: 0 },
+            },
+          ],
+          total: {
+            type: Number,
+            required: true,
+            min: [0, 'Charge total cannot be negative'],
+          },
+          date: {
+            type: Date,
+            required: true,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
+    },
+    miniMartTotal: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'MiniMart total cannot be negative'],
+    },
   },
   {
     timestamps: true,

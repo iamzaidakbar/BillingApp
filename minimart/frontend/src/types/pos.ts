@@ -34,7 +34,7 @@ export interface CreateSalePayload {
   paymentMethod: 'CASH' | 'CARD' | 'UPI' | 'OTHER';
   payments?: Payment[];
   discount?: number;
-  customerName?: string;
+  customerName: string;
 }
 
 export interface SaleResponse {
@@ -53,7 +53,7 @@ export interface SaleResponse {
   total: number;
   paymentMethod: string;
   payments?: Payment[];
-  customerName?: string;
+  customerName: string;
   createdAt: string;
   change?: number;
 }

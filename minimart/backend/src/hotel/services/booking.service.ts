@@ -108,6 +108,8 @@ export const bookingService = {
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
       totalAmount: 0,
+      roomCharges: [],
+      miniMartTotal: 0,
     });
 
     const savedBooking = await booking.save();
@@ -158,15 +160,22 @@ export const bookingService = {
       throw new Error('Room not found');
     }
 
-    const totalAmount = nights * room.pricePerNight;
+    // Calculate room stay total
+    const roomStayTotal = nights * room.pricePerNight;
+    
+    // Get existing miniMartTotal from booking
+    const miniMartTotal = booking.miniMartTotal || 0;
+    
+    // Total amount = room stay + miniMart charges
+    const totalAmount = roomStayTotal + miniMartTotal;
 
-    // Update booking
+    // Update booking (preserve miniMartTotal, only update room stay portion)
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
         $set: {
           checkOutDate,
-          totalAmount,
+          totalAmount, // This now includes both room stay and miniMartTotal
         },
       },
       { new: true, runValidators: true }

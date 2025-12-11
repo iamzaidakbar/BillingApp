@@ -57,6 +57,20 @@ export interface UpdateRoomDTO {
 export type IdProofType = 'adhaar' | 'voter' | 'license';
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
 
+export interface RoomChargeItem {
+  name: string;
+  qty: number;
+  price: number;
+  total: number;
+}
+
+export interface RoomCharge {
+  customerName: string;
+  items: RoomChargeItem[];
+  total: number;
+  date: string;
+}
+
 export interface Booking {
   _id: string;
   customerId: Customer | string;
@@ -69,6 +83,8 @@ export interface Booking {
   idProofNumber: string;
   paymentStatus: PaymentStatus;
   totalAmount: number;
+  roomCharges?: RoomCharge[];
+  miniMartTotal?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -102,6 +118,60 @@ export interface CreateHotelPaymentDTO {
   bookingId: string;
   method: PaymentMethod;
   amount: number;
+}
+
+export interface InvoiceData {
+  hotelInfo: {
+    name: string;
+    address: string;
+    phone: string;
+  };
+  shopInfo: {
+    name: string;
+    address: string;
+    phone: string;
+  };
+  booking: {
+    bookingId: string;
+    checkInDate: string;
+    checkOutDate: string | null;
+    numberOfNights: number;
+    reasonForVisit?: string;
+    numberOfGuests: number;
+  };
+  room: {
+    roomNumber: string;
+    type: string;
+    pricePerNight: number;
+  };
+  customer: {
+    fullName: string;
+    phone: string;
+    adhaarNumber: string;
+    address?: string;
+  };
+  roomCharges: Array<{
+    date: string;
+    nights: number;
+    pricePerNight: number;
+    total: number;
+  }>;
+  miniMartCharges: Array<{
+    customerName: string;
+    date: string;
+    items: Array<{
+      name: string;
+      qty: number;
+      price: number;
+      total: number;
+    }>;
+    total: number;
+  }>;
+  totals: {
+    roomTotal: number;
+    miniMartTotal: number;
+    grandTotal: number;
+  };
 }
 
 export interface HotelStats {

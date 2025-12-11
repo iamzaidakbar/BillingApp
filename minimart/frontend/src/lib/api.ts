@@ -243,6 +243,27 @@ const hotelApi = {
       return response.data.data;
     },
   },
+
+  // Room Charges
+  roomCharges: {
+    add: async (data: {
+      bookingId: string;
+      customerName: string;
+      items: Array<{ name: string; qty: number; price: number; total: number }>;
+      total: number;
+    }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/add-room-charge', data);
+      return response.data.data;
+    },
+  },
+
+  // Invoice
+  invoice: {
+    get: async (bookingId: string): Promise<InvoiceData> => {
+      const response = await api.get<ApiResponse<InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
+      return response.data.data;
+    },
+  },
 };
 
 // Export hotel API

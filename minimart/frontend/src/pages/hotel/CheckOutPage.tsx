@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { LogOut, Search, IndianRupee, Plus } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { Booking, CheckOutDTO, CreateHotelPaymentDTO, PaymentMethod } from '../../types/hotel';
+import { Booking, CheckOutDTO, CreateHotelPaymentDTO, PaymentMethod, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
+import InvoiceModal from '../../components/hotel/InvoiceModal';
 
 export function CheckOutPage() {
   const navigate = useNavigate();
@@ -13,6 +14,8 @@ export function CheckOutPage() {
   const [loading, setLoading] = useState(false);
   const [payments, setPayments] = useState<CreateHotelPaymentDTO[]>([]);
   const [totalPaid, setTotalPaid] = useState(0);
+  const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
+  const [showInvoice, setShowInvoice] = useState(false);
 
   useEffect(() => {
     fetchActiveBookings();
@@ -96,9 +99,19 @@ export function CheckOutPage() {
       const checkoutData: CheckOutDTO = {
         bookingId: selectedBooking._id,
       };
-      await hotel.bookings.checkOut(checkoutData);
+      const checkedOutBooking = await hotel.bookings.checkOut(checkoutData);
       showToast.success('Check-out successful!');
-      navigate('/admin/hotel/bookings');
+      
+      // Fetch invoice data
+      try {
+        const invoice = await hotel.invoice.get(selectedBooking._id);
+        setInvoiceData(invoice);
+        setShowInvoice(true);
+      } catch (error) {
+        console.error('Failed to fetch invoice:', error);
+        // Still navigate even if invoice fetch fails
+        navigate('/admin/hotel/bookings');
+      }
     } catch (error: any) {
       const message = error.response?.data?.message || error.message || 'Failed to check out';
       showToast.error(message);
@@ -116,7 +129,10 @@ export function CheckOutPage() {
 
   const selectedRoom = selectedBooking && typeof selectedBooking.roomId === 'object' ? selectedBooking.roomId : null;
   const nights = selectedBooking ? calculateNights(selectedBooking.checkInDate) : 0;
-  const totalAmount = selectedRoom ? nights * selectedRoom.pricePerNight : 0;
+  const roomStayTotal = selectedRoom ? nights * selectedRoom.pricePerNight : 0;
+  const miniMartTotal = selectedBooking?.miniMartTotal || 0;
+  const roomCharges = selectedBooking?.roomCharges || [];
+  const totalAmount = roomStayTotal + miniMartTotal; // Combined total
   const newPaymentsTotal = payments.reduce((sum, p) => sum + p.amount, 0);
   const remainingBalance = totalAmount - totalPaid - newPaymentsTotal;
 
@@ -191,7 +207,63 @@ export function CheckOutPage() {
                   <span className="text-slate-400">Price per night:</span>
                   <span className="text-white">₹{selectedRoom.pricePerNight.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-lg font-bold pt-2 border-t border-slate-800">
+                <div className="flex justify-between pt-2 border-t border-slate-800">
+                  <span className="text-slate-300">Room Stay Total:</span>
+                  <span className="text-white font-medium">₹{roomStayTotal.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Room Charges (POS Sales) */}
+            {roomCharges.length > 0 && (
+              <div>
+                <h3 className="text-lg font-semibold text-white mb-4">Room Charges (MiniMart)</h3>
+                <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                  {roomCharges.map((charge, index) => (
+                    <div key={index} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <p className="font-medium text-white">{charge.customerName}</p>
+                          <p className="text-xs text-slate-400">
+                            {new Date(charge.date).toLocaleString()}
+                          </p>
+                        </div>
+                        <span className="text-emerald-400 font-semibold">₹{charge.total.toLocaleString()}</span>
+                      </div>
+                      <div className="mt-2 space-y-1">
+                        {charge.items.map((item, itemIndex) => (
+                          <div key={itemIndex} className="flex justify-between text-sm text-slate-300">
+                            <span>{item.name} x {item.qty}</span>
+                            <span>₹{item.total.toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 p-3 bg-slate-800 rounded-lg">
+                  <div className="flex justify-between">
+                    <span className="text-slate-300">MiniMart Total:</span>
+                    <span className="text-emerald-400 font-semibold">₹{miniMartTotal.toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Final Total */}
+            <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Room Stay:</span>
+                  <span className="text-white">₹{roomStayTotal.toLocaleString()}</span>
+                </div>
+                {miniMartTotal > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-400">MiniMart Charges:</span>
+                    <span className="text-white">₹{miniMartTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-lg font-bold pt-2 border-t border-slate-700">
                   <span className="text-slate-300">Total Amount:</span>
                   <span className="text-emerald-400">₹{totalAmount.toLocaleString()}</span>
                 </div>
@@ -273,6 +345,18 @@ export function CheckOutPage() {
           </div>
         )}
       </div>
+
+      {/* Invoice Modal */}
+      {showInvoice && invoiceData && (
+        <InvoiceModal
+          invoiceData={invoiceData}
+          customerPhone={typeof selectedBooking?.customerId === 'object' ? selectedBooking.customerId.phone : undefined}
+          onClose={() => {
+            setShowInvoice(false);
+            navigate('/admin/hotel/bookings');
+          }}
+        />
+      )}
     </div>
   );
 }

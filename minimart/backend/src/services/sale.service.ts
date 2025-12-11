@@ -148,7 +148,7 @@ export const saleService = {
       paymentMethod: primaryPaymentMethod,
       payments,
       changeGiven,
-      customerName: data.customerName?.trim() || undefined,
+      customerName: data.customerName.trim(),
     });
 
     // Save the sale

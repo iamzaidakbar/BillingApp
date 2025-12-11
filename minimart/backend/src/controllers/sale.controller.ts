@@ -13,6 +13,16 @@ export const saleController = {
     try {
       const { items, paymentMethod, payments, discount, customerName } = req.body as CreateSaleDTO;
 
+      // Validate customerName (required)
+      if (!customerName || typeof customerName !== 'string' || customerName.trim().length < 2) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Customer name is required and must be at least 2 characters',
+        });
+        return;
+      }
+
       // Validate items
       if (!items || !Array.isArray(items) || items.length === 0) {
         res.status(400).json({

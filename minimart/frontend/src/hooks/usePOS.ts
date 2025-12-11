@@ -237,8 +237,14 @@ export function usePOS() {
   // Process sale with split payment support
   const processSale = useCallback(async (
     payments: Payment[],
-    customerName?: string
+    customerName: string
   ) => {
+    // Validate customerName
+    if (!customerName || customerName.trim().length < 2) {
+      showToast.error('Customer name is required (minimum 2 characters)');
+      setError('Customer name is required');
+      return null;
+    }
     // Validate basket is not empty
     if (basket.items.length === 0) {
       showToast.error('Cart is empty');
@@ -275,7 +281,7 @@ export function usePOS() {
         })),
         paymentMethod: primaryPayment.method,
         payments: payments.length > 1 ? payments : undefined,
-        customerName: customerName?.trim() || undefined,
+        customerName: customerName.trim(),
       };
 
       const response = await api.post<{ success: boolean; sale: SaleResponse; message: string }>(

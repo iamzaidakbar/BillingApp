@@ -75,6 +75,20 @@ export interface UpdateRoomDTO {
 export type IdProofType = 'adhaar' | 'voter' | 'license';
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
 
+export interface IRoomChargeItem {
+  name: string;
+  qty: number;
+  price: number;
+  total: number;
+}
+
+export interface IRoomCharge {
+  customerName: string;
+  items: IRoomChargeItem[];
+  total: number;
+  date: Date;
+}
+
 export interface IBooking {
   customerId: Types.ObjectId;
   roomId: Types.ObjectId;
@@ -86,6 +100,8 @@ export interface IBooking {
   idProofNumber: string;
   paymentStatus: PaymentStatus;
   totalAmount: number;
+  roomCharges: IRoomCharge[];
+  miniMartTotal: number;
 }
 
 export interface IBookingDocument extends IBooking, Document {
@@ -130,5 +146,17 @@ export interface CreateHotelPaymentDTO {
   bookingId: string;
   method: PaymentMethod;
   amount: number;
+}
+
+export interface AddRoomChargeDTO {
+  bookingId: string;
+  customerName: string;
+  items: Array<{
+    name: string;
+    qty: number;
+    price: number;
+    total: number;
+  }>;
+  total: number;
 }
 

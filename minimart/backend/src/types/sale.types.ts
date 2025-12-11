@@ -27,7 +27,7 @@ export interface ISale {
   paymentMethod: string; // Primary payment method (kept for backward compatibility)
   payments: IPayment[]; // Split payments array
   changeGiven: number;
-  customerName?: string;
+  customerName: string;
 }
 
 export interface ISaleDocument extends ISale, Document {
@@ -53,7 +53,7 @@ export interface CreateSaleDTO {
   paymentMethod?: string; // Optional for backward compatibility
   payments?: PaymentDTO[]; // New split payments array
   discount?: number;
-  customerName?: string;
+  customerName: string;
 }
 
 // Response type
