@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { LogIn, RefreshCw, User, Bed } from 'lucide-react';
+import { LogIn, RefreshCw } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Customer, Room, CheckInDTO } from '../../types/hotel';
 import showToast from '../../lib/toast';
@@ -29,7 +29,6 @@ export function CheckInPage() {
   // Auto-fill from URL params
   useEffect(() => {
     const roomParam = searchParams.get('room');
-    const dateParam = searchParams.get('date');
 
     if (roomParam && rooms.length > 0) {
       const room = rooms.find((r) => r.roomNumber === roomParam);

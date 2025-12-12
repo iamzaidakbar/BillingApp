@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { LogOut, Search, IndianRupee, Plus } from 'lucide-react';
+import { LogOut, Search, Plus } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { Booking, CheckOutDTO, CreateHotelPaymentDTO, PaymentMethod, InvoiceData } from '../../types/hotel';
+import { Booking, CheckOutDTO, CreateHotelPaymentDTO, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
@@ -99,7 +99,7 @@ export function CheckOutPage() {
       const checkoutData: CheckOutDTO = {
         bookingId: selectedBooking._id,
       };
-      const checkedOutBooking = await hotel.bookings.checkOut(checkoutData);
+      await hotel.bookings.checkOut(checkoutData);
       showToast.success('Check-out successful!');
       
       // Fetch invoice data

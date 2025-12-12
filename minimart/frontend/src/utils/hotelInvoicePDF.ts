@@ -103,7 +103,6 @@ export async function generateHotelInvoicePDF(invoiceData: InvoiceData): Promise
       // Table header
       const colWidths = [40, 25, 35, 30];
       const tableStartX = margin;
-      let tableY = yPos;
       
       addText('Date', 9, true, 'left', tableStartX);
       addText('Nights', 9, true, 'left', tableStartX + colWidths[0]);
@@ -136,7 +135,7 @@ export async function generateHotelInvoicePDF(invoiceData: InvoiceData): Promise
         addText('MiniMart Charges (Desi Zaika)', 12, true);
         yPos += 2;
 
-        invoiceData.miniMartCharges.forEach((charge, chargeIndex) => {
+        invoiceData.miniMartCharges.forEach((charge) => {
           if (yPos > 250) {
             doc.addPage();
             yPos = margin;

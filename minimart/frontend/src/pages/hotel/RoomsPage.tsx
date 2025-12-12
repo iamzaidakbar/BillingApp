@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, RefreshCw, Bed, Edit2 } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { Room, CreateRoomDTO, UpdateRoomDTO, RoomStatus } from '../../types/hotel';
+import { Room, CreateRoomDTO, RoomStatus } from '../../types/hotel';
 import showToast from '../../lib/toast';
 
 export function RoomsPage() {

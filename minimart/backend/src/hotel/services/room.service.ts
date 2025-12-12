@@ -99,11 +99,11 @@ export const roomService = {
         return {
           ...room,
           occupant,
-        };
+        } as IRoomDocument & { occupant: { fullName: string; bookingId: string } | null };
       })
     );
 
-    return roomsWithOccupants;
+    return roomsWithOccupants as Array<IRoomDocument & { occupant: { fullName: string; bookingId: string } | null }>;
   },
 };
 

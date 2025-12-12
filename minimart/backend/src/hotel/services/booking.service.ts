@@ -184,7 +184,7 @@ export const bookingService = {
     )
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
-      .lean() as unknown as Promise<IBookingDocument>;
+      .lean() as unknown as IBookingDocument;
 
     if (!updatedBooking) {
       throw new Error('Failed to update booking');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, LogOut, ShoppingCart, Edit, Calendar, User, Bed, IndianRupee } from 'lucide-react';
+import { X, LogOut, ShoppingCart, Calendar, User, Bed, IndianRupee } from 'lucide-react';
 import { Booking } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';

@@ -9,7 +9,6 @@ export function NotificationBell() {
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -195,11 +194,7 @@ export function NotificationBell() {
 
           {/* Notifications List */}
           <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : notificationList.length === 0 ? (
+            {notificationList.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4">
                 <Bell className="w-12 h-12 text-slate-600 mb-3 opacity-50" />
                 <p className="text-sm text-slate-400">No notifications</p>

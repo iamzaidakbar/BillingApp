@@ -12,8 +12,6 @@ import {
   LogIn,
   LogOut,
   Calendar,
-  Building2,
-  Bell,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 
@@ -36,7 +34,7 @@ const hotelItems = [
 ];
 
 export function Sidebar() {
-  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleMobile, toggleSidebar } = useSidebar();
+  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
 
   return (
     <>

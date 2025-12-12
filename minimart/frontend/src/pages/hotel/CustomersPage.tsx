@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, RefreshCw, Search, Edit2, Trash2, Users } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { Customer, CreateCustomerDTO, UpdateCustomerDTO } from '../../types/hotel';
+import { Customer, CreateCustomerDTO } from '../../types/hotel';
 import showToast from '../../lib/toast';
 
 export function CustomersPage() {

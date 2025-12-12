@@ -153,7 +153,6 @@ import {
   CheckOutDTO,
   HotelPayment,
   CreateHotelPaymentDTO,
-  HotelStats,
 } from '../types/hotel';
 
 interface ApiResponse<T> {
@@ -265,8 +264,8 @@ const hotelApi = {
 
   // Invoice
   invoice: {
-    get: async (bookingId: string): Promise<InvoiceData> => {
-      const response = await api.get<ApiResponse<InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
+    get: async (bookingId: string): Promise<import('../types/hotel').InvoiceData> => {
+      const response = await api.get<ApiResponse<import('../types/hotel').InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
       return response.data.data;
     },
   },

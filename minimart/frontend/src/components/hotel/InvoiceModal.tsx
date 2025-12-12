@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Printer, Download, Send, Loader2 } from 'lucide-react';
 import { InvoiceData } from '../../types/hotel';
-import { generateHotelInvoicePDF, downloadHotelInvoicePDF } from '../../utils/hotelInvoicePDF';
+import { downloadHotelInvoicePDF } from '../../utils/hotelInvoicePDF';
 import { generateHotelInvoiceWhatsAppUrl } from '../../utils/hotelInvoiceWhatsApp';
 import showToast from '../../lib/toast';
 
