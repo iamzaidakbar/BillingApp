@@ -97,6 +97,42 @@ const BookingSchema = new Schema<IBookingDocument>(
       default: 0,
       min: [0, 'MiniMart total cannot be negative'],
     },
+    ledger: {
+      type: [
+        {
+          date: {
+            type: Date,
+            required: true,
+            default: Date.now,
+          },
+          type: {
+            type: String,
+            required: true,
+            enum: ['charge', 'payment', 'refund'],
+          },
+          description: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+          amount: {
+            type: Number,
+            required: true,
+          },
+          method: {
+            type: String,
+            enum: ['cash', 'upi', 'card', 'online'],
+            default: null,
+          },
+          balanceAfter: {
+            type: Number,
+            required: true,
+            default: 0,
+          },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,

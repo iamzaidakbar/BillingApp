@@ -89,6 +89,16 @@ export interface IRoomCharge {
   date: Date;
 }
 
+export interface ILedgerEntry {
+  _id?: Types.ObjectId;
+  date: Date;
+  type: 'charge' | 'payment' | 'refund';
+  description: string;
+  amount: number; // positive for charge, negative for payment/refund
+  method?: 'cash' | 'upi' | 'card' | 'online';
+  balanceAfter: number;
+}
+
 export interface IBooking {
   customerId: Types.ObjectId;
   roomId: Types.ObjectId;
@@ -102,6 +112,7 @@ export interface IBooking {
   totalAmount: number;
   roomCharges: IRoomCharge[];
   miniMartTotal: number;
+  ledger: ILedgerEntry[];
 }
 
 export interface IBookingDocument extends IBooking, Document {

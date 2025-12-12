@@ -1,5 +1,6 @@
 import Booking from '../models/Booking';
 import { IBookingDocument } from '../../types/hotel.types';
+import ledgerHelper from '../utils/ledger.helper';
 
 export interface InvoiceData {
   hotelInfo: {
@@ -53,6 +54,19 @@ export interface InvoiceData {
     miniMartTotal: number;
     grandTotal: number;
   };
+  ledger: {
+    entries: Array<{
+      date: Date;
+      type: 'charge' | 'payment' | 'refund';
+      description: string;
+      amount: number;
+      method?: string;
+      balanceAfter: number;
+    }>;
+    totalCharges: number;
+    totalPayments: number;
+    balanceDue: number;
+  };
 }
 
 export const invoiceService = {
@@ -102,6 +116,16 @@ export const invoiceService = {
     const miniMartTotal = booking.miniMartTotal || 0;
     const grandTotal = roomTotal + miniMartTotal;
 
+    // Calculate ledger summary
+    const ledger = booking.ledger || [];
+    const totalCharges = ledger
+      .filter((entry: any) => entry.type === 'charge')
+      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
+    const totalPayments = ledger
+      .filter((entry: any) => entry.type === 'payment')
+      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
+    const balanceDue = ledgerHelper.calculateBalanceFromLedger(ledger);
+
     return {
       hotelInfo: {
         name: 'Rumz Residency',
@@ -138,6 +162,19 @@ export const invoiceService = {
         roomTotal,
         miniMartTotal,
         grandTotal,
+      },
+      ledger: {
+        entries: ledger.map((entry: any) => ({
+          date: new Date(entry.date),
+          type: entry.type,
+          description: entry.description,
+          amount: entry.amount,
+          method: entry.method,
+          balanceAfter: entry.balanceAfter,
+        })),
+        totalCharges,
+        totalPayments,
+        balanceDue,
       },
     };
   },

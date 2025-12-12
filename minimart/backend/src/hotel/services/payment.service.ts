@@ -2,6 +2,7 @@ import HotelPayment from '../models/HotelPayment';
 import Booking from '../models/Booking';
 import Room from '../models/Room';
 import { IHotelPaymentDocument, CreateHotelPaymentDTO, PaymentStatus } from '../../types/hotel.types';
+import ledgerHelper from '../utils/ledger.helper';
 
 export const paymentService = {
   /**
@@ -32,36 +33,36 @@ export const paymentService = {
     const payment = new HotelPayment(data);
     const savedPayment = await payment.save();
 
-    // Calculate total paid amount
-    const allPayments = await HotelPayment.find({ bookingId: data.bookingId });
-    const totalPaid = allPayments.reduce((sum, p) => sum + p.amount, 0);
+    // Add payment to ledger
+    await ledgerHelper.addPaymentToLedger(
+      data.bookingId,
+      data.amount,
+      data.method,
+      undefined // notes can be added later if needed
+    );
 
-    // Calculate grand total (roomTotal + miniMartTotal)
-    const checkInDate = new Date(booking.checkInDate);
-    const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
-    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-    const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-    
-    const room = await Room.findById(booking.roomId);
-    const roomPricePerNight = room?.pricePerNight || 0;
-    const roomTotal = nights * roomPricePerNight;
-    const miniMartTotal = booking.miniMartTotal || 0;
-    const grandTotal = roomTotal + miniMartTotal;
-
-    // Update booking payment status based on grandTotal
-    let paymentStatus: PaymentStatus = 'unpaid';
-    if (totalPaid >= grandTotal) {
-      paymentStatus = 'paid';
-    } else if (totalPaid > 0) {
-      paymentStatus = 'partial';
+    // Get updated booking to check balance
+    const updatedBooking = await Booking.findById(data.bookingId);
+    if (!updatedBooking) {
+      throw new Error('Booking not found after payment');
     }
 
-    // Update booking with payment status and ensure totalAmount is correct
+    // Calculate balance from ledger
+    const currentBalance = ledgerHelper.calculateBalanceFromLedger(updatedBooking.ledger || []);
+
+    // Update payment status based on balance
+    let paymentStatus: PaymentStatus = 'unpaid';
+    if (currentBalance <= 0) {
+      paymentStatus = 'paid';
+    } else {
+      // Check if any payments were made
+      const hasPayments = updatedBooking.ledger?.some((entry: any) => entry.type === 'payment');
+      paymentStatus = hasPayments ? 'partial' : 'unpaid';
+    }
+
+    // Update booking payment status
     await Booking.findByIdAndUpdate(data.bookingId, {
-      $set: { 
-        paymentStatus,
-        totalAmount: grandTotal, // Ensure totalAmount matches grandTotal
-      },
+      $set: { paymentStatus },
     });
 
     return savedPayment;

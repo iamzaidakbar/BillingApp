@@ -30,11 +30,12 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
   const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-IN', {
-      year: 'numeric',
+      day: '2-digit',
       month: 'short',
-      day: 'numeric',
+      year: 'numeric',
     });
   };
+
 
   const handlePrint = () => {
     window.print();
@@ -70,6 +71,18 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
     }
   };
 
+  // Generate invoice number
+  const invoiceNumber = `INV-${invoiceData.booking.bookingId.slice(-8).toUpperCase()}`;
+  const invoiceDate = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const invoiceTime = new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
   return (
     <>
       <style>{`
@@ -93,12 +106,12 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
         }
       `}</style>
       <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
-        <div className="bg-slate-900 rounded-2xl w-full max-w-4xl border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
+        <div className="bg-slate-900 rounded-2xl w-full max-w-2xl border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-slate-700 flex-shrink-0">
             <div>
               <h3 className="text-lg font-semibold text-white">Guest Invoice</h3>
-              <p className="text-sm text-slate-400">Rumz Residency - Includes Desi Zaika Charges</p>
+              <p className="text-sm text-slate-400 mt-1">Rumz Residency</p>
             </div>
             <button
               onClick={onClose}
@@ -108,217 +121,191 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
             </button>
           </div>
 
+          {/* Invoice Content */}
+          <div className="flex-1 overflow-y-auto p-4">
+            <div
+              id="receipt"
+              className="bg-white text-slate-900 rounded-xl p-4 sm:p-6 font-mono text-xs sm:text-sm print:bg-white print:rounded-none print:shadow-none print:p-0 print:m-0 print-invoice"
+            >
+              {/* Store Header */}
+              <div className="text-center border-b border-dashed border-slate-300 pb-4 mb-4">
+                <h1 className="text-2xl font-bold">Rumz Residency</h1>
+                <p className="text-slate-600 text-xs mt-1">Guest Invoice</p>
+              </div>
+
+              {/* Invoice Info */}
+              <div className="border-b border-dashed border-slate-300 pb-4 mb-4">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-600">Invoice #:</span>
+                  <span className="font-semibold">{invoiceNumber}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Booking ID:</span>
+                  <span className="font-semibold">{invoiceData.booking.bookingId.slice(-8).toUpperCase()}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Date:</span>
+                  <span>{invoiceDate}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Time:</span>
+                  <span>{invoiceTime}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Guest:</span>
+                  <span className="font-semibold">{invoiceData.customer.fullName}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Phone:</span>
+                  <span>{invoiceData.customer.phone}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Room:</span>
+                  <span className="font-semibold">{invoiceData.room.roomNumber} ({invoiceData.room.type})</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Check-in:</span>
+                  <span>{formatDate(invoiceData.booking.checkInDate)}</span>
+                </div>
+                {invoiceData.booking.checkOutDate && (
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-slate-600">Check-out:</span>
+                    <span>{formatDate(invoiceData.booking.checkOutDate)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-xs mt-1">
+                  <span className="text-slate-600">Nights:</span>
+                  <span>{invoiceData.booking.numberOfNights}</span>
+                </div>
+              </div>
+
+              {/* Items - Room Charges */}
+              <div className="border-b border-dashed border-slate-300 pb-4 mb-4">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200">
+                      <th className="text-left py-2">Description</th>
+                      <th className="text-center py-2">Qty</th>
+                      <th className="text-right py-2">Rate</th>
+                      <th className="text-right py-2">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoiceData.roomCharges.map((charge, index) => (
+                      <tr key={index} className="border-b border-slate-100">
+                        <td className="py-2 pr-2 max-w-[200px] break-words">
+                          Room Stay ({charge.nights} {charge.nights === 1 ? 'night' : 'nights'})
+                        </td>
+                        <td className="py-2 text-center">{charge.nights}</td>
+                        <td className="py-2 text-right">{formatPrice(charge.pricePerNight)}</td>
+                        <td className="py-2 text-right font-medium">{formatPrice(charge.total)}</td>
+                      </tr>
+                    ))}
+                    
+                    {/* MiniMart Items */}
+                    {invoiceData.miniMartCharges.map((charge, chargeIndex) => (
+                      charge.items.map((item, itemIndex) => (
+                        <tr key={`${chargeIndex}-${itemIndex}`} className="border-b border-slate-100">
+                          <td className="py-2 pr-2 max-w-[200px] break-words">{item.name}</td>
+                          <td className="py-2 text-center">{item.qty}</td>
+                          <td className="py-2 text-right">{formatPrice(item.price)}</td>
+                          <td className="py-2 text-right font-medium">{formatPrice(item.total)}</td>
+                        </tr>
+                      ))
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Totals */}
+              <div className="border-b border-dashed border-slate-300 pb-4 mb-4">
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-600">Room Total:</span>
+                  <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
+                </div>
+                {invoiceData.totals.miniMartTotal > 0 && (
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-600">Desi Zaika Total:</span>
+                    <span className="font-medium">{formatPrice(invoiceData.totals.miniMartTotal)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm font-bold mt-2 pt-2 border-t border-slate-200">
+                  <span>Grand Total:</span>
+                  <span>{formatPrice(invoiceData.totals.grandTotal)}</span>
+                </div>
+              </div>
+
+              {/* Ledger Summary */}
+              {invoiceData.ledger && invoiceData.ledger.entries.length > 0 && (
+                <div className="border-b border-dashed border-slate-300 pb-4 mb-4">
+                  <div className="text-xs font-semibold mb-2 text-slate-700">Payment Summary</div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-600">Total Charges:</span>
+                    <span className="font-medium">{formatPrice(invoiceData.ledger.totalCharges)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-600">Total Payments:</span>
+                    <span className="font-medium text-emerald-600">{formatPrice(invoiceData.ledger.totalPayments)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs font-bold mt-2 pt-2 border-t border-slate-200">
+                    <span>Balance Due:</span>
+                    <span className={invoiceData.ledger.balanceDue <= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                      {formatPrice(invoiceData.ledger.balanceDue)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Footer */}
+              <div className="text-center pt-4">
+                <p className="text-xs text-slate-600">Thank you for choosing Rumz Residency</p>
+                <p className="text-xs text-slate-500 mt-1">Generated by Rumz Residency PMS</p>
+              </div>
+            </div>
+          </div>
+
           {/* Actions */}
-          <div className="p-4 border-b border-slate-700 flex flex-wrap gap-3 flex-shrink-0">
+          <div className="p-5 border-t border-slate-700 flex flex-wrap gap-3 flex-shrink-0 print:hidden">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors min-h-[44px]"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
             >
               <Printer className="w-4 h-4" />
-              Print Invoice
+              Print
             </button>
             <button
               onClick={handleDownloadPDF}
               disabled={generatingPDF}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors disabled:opacity-50 min-h-[44px]"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
             >
               {generatingPDF ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              Download PDF
+              PDF
             </button>
             <div className="flex-1 flex items-center gap-2">
               <input
                 type="text"
                 value={whatsappPhone}
                 onChange={(e) => setWhatsappPhone(e.target.value)}
-                placeholder="Phone number for WhatsApp"
-                className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+                placeholder="Phone number"
+                className="flex-1 px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
               />
               <button
                 onClick={handleSendWhatsApp}
-                disabled={!whatsappPhone.trim()}
-                className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
               >
                 <Send className="w-4 h-4" />
-                Send WhatsApp
+                WhatsApp
               </button>
             </div>
           </div>
-
-          {/* Invoice Content - Scrollable */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <InvoiceContent invoiceData={invoiceData} formatPrice={formatPrice} formatDate={formatDate} />
-          </div>
         </div>
-      </div>
-
-      {/* Print View */}
-      <div className="hidden print:block print-invoice">
-        <InvoiceContent invoiceData={invoiceData} formatPrice={formatPrice} formatDate={formatDate} />
       </div>
     </>
   );
 }
 
-function InvoiceContent({
-  invoiceData,
-  formatPrice,
-  formatDate,
-}: {
-  invoiceData: InvoiceData;
-  formatPrice: (price: number) => string;
-  formatDate: (dateString: string) => string;
-}) {
-  return (
-    <div className="max-w-4xl mx-auto bg-white p-8 print:p-6">
-      {/* Header */}
-      <div className="text-center mb-8 print:mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2 print:text-2xl">Rumz Residency</h1>
-        <h2 className="text-xl text-gray-700 mb-1 print:text-lg">Guest Invoice</h2>
-        <p className="text-sm text-gray-500 print:text-xs">Includes MiniMart Purchases from Desi Zaika</p>
-      </div>
-
-      {/* Hotel Info */}
-      <div className="mb-6 print:mb-4 text-sm text-gray-600">
-        <p className="font-semibold">{invoiceData.hotelInfo.name}</p>
-        <p>{invoiceData.hotelInfo.address}</p>
-        <p>Phone: {invoiceData.hotelInfo.phone}</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 print:mb-6 print:grid-cols-2">
-        {/* Guest Information */}
-        <div className="bg-gray-50 p-4 rounded-lg print:p-3">
-          <h3 className="font-semibold text-gray-900 mb-3 print:mb-2">Guest Information</h3>
-          <div className="space-y-1 text-sm text-gray-700">
-            <p><span className="font-medium">Name:</span> {invoiceData.customer.fullName}</p>
-            <p><span className="font-medium">Phone:</span> {invoiceData.customer.phone}</p>
-            <p><span className="font-medium">Aadhaar:</span> {invoiceData.customer.adhaarNumber}</p>
-            {invoiceData.customer.address && (
-              <p><span className="font-medium">Address:</span> {invoiceData.customer.address}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Booking Details */}
-        <div className="bg-gray-50 p-4 rounded-lg print:p-3">
-          <h3 className="font-semibold text-gray-900 mb-3 print:mb-2">Booking Details</h3>
-          <div className="space-y-1 text-sm text-gray-700">
-            <p><span className="font-medium">Room:</span> {invoiceData.room.roomNumber} ({invoiceData.room.type})</p>
-            <p><span className="font-medium">Check-in:</span> {formatDate(invoiceData.booking.checkInDate)}</p>
-            {invoiceData.booking.checkOutDate && (
-              <p><span className="font-medium">Check-out:</span> {formatDate(invoiceData.booking.checkOutDate)}</p>
-            )}
-            <p><span className="font-medium">Nights:</span> {invoiceData.booking.numberOfNights}</p>
-            <p><span className="font-medium">Guests:</span> {invoiceData.booking.numberOfGuests}</p>
-            {invoiceData.booking.reasonForVisit && (
-              <p><span className="font-medium">Purpose:</span> {invoiceData.booking.reasonForVisit}</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Room Stay Charges */}
-      <div className="mb-8 print:mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4 print:mb-3 print:text-base">Room Stay Charges (Rumz Residency)</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-gray-100 print:bg-gray-200">
-                <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Date</th>
-                <th className="border border-gray-300 px-4 py-2 text-center text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Nights</th>
-                <th className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Price/Night</th>
-                <th className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoiceData.roomCharges.map((charge, index) => (
-                <tr key={index} className="hover:bg-gray-50">
-                  <td className="border border-gray-300 px-4 py-2 text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{formatDate(charge.date)}</td>
-                  <td className="border border-gray-300 px-4 py-2 text-center text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{charge.nights}</td>
-                  <td className="border border-gray-300 px-4 py-2 text-right text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{formatPrice(charge.pricePerNight)}</td>
-                  <td className="border border-gray-300 px-4 py-2 text-right text-sm font-medium text-gray-900 print:px-2 print:py-1 print:text-xs">{formatPrice(charge.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MiniMart Charges */}
-      {invoiceData.miniMartCharges.length > 0 && (
-        <div className="mb-8 print:mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 print:mb-3 print:text-base">MiniMart Charges (Desi Zaika)</h3>
-          {invoiceData.miniMartCharges.map((charge, chargeIndex) => (
-            <div key={chargeIndex} className="mb-6 print:mb-4 last:mb-0">
-              <div className="bg-gray-50 p-3 mb-3 print:p-2 print:mb-2 rounded">
-                <p className="text-sm font-semibold text-gray-900">
-                  {formatDate(charge.date)} - {charge.customerName}
-                </p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-gray-100 print:bg-gray-200">
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Item</th>
-                      <th className="border border-gray-300 px-4 py-2 text-center text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Qty</th>
-                      <th className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Price</th>
-                      <th className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {charge.items.map((item, itemIndex) => (
-                      <tr key={itemIndex} className="hover:bg-gray-50">
-                        <td className="border border-gray-300 px-4 py-2 text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{item.name}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-center text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{item.qty}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-right text-sm text-gray-700 print:px-2 print:py-1 print:text-xs">{formatPrice(item.price)}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-right text-sm font-medium text-gray-900 print:px-2 print:py-1 print:text-xs">{formatPrice(item.total)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-gray-50 print:bg-gray-100">
-                      <td colSpan={3} className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">Subtotal</td>
-                      <td className="border border-gray-300 px-4 py-2 text-right text-sm font-semibold text-gray-900 print:px-2 print:py-1 print:text-xs">{formatPrice(charge.total)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Totals */}
-      <div className="border-t-2 border-gray-300 pt-6 print:pt-4">
-        <div className="max-w-md ml-auto space-y-3 print:space-y-2">
-          <div className="flex justify-between text-base print:text-sm">
-            <span className="font-semibold text-gray-900">Room Total:</span>
-            <span className="text-gray-900">{formatPrice(invoiceData.totals.roomTotal)}</span>
-          </div>
-          {invoiceData.totals.miniMartTotal > 0 && (
-            <div className="flex justify-between text-base print:text-sm">
-              <span className="font-semibold text-gray-900">Desi Zaika Total:</span>
-              <span className="text-gray-900">{formatPrice(invoiceData.totals.miniMartTotal)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-xl font-bold text-gray-900 pt-3 border-t-2 border-gray-300 print:text-lg print:pt-2">
-            <span>Grand Total:</span>
-            <span>{formatPrice(invoiceData.totals.grandTotal)}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-8 pt-6 border-t border-gray-300 text-center print:mt-6 print:pt-4">
-        <p className="text-sm text-gray-600 print:text-xs">Thank you for choosing Rumz Residency</p>
-        <p className="text-sm text-gray-600 print:text-xs">MiniMart Services by Desi Zaika</p>
-      </div>
-    </div>
-  );
-}
-
 export default InvoiceModal;
-

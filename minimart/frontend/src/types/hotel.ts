@@ -75,6 +75,16 @@ export interface RoomCharge {
   date: string;
 }
 
+export interface LedgerEntry {
+  _id?: string;
+  date: string;
+  type: 'charge' | 'payment' | 'refund';
+  description: string;
+  amount: number;
+  method?: 'cash' | 'upi' | 'card' | 'online';
+  balanceAfter: number;
+}
+
 export interface Booking {
   _id: string;
   customerId: Customer | string;
@@ -89,6 +99,7 @@ export interface Booking {
   totalAmount: number;
   roomCharges?: RoomCharge[];
   miniMartTotal?: number;
+  ledger?: LedgerEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -214,6 +225,19 @@ export interface InvoiceData {
     roomTotal: number;
     miniMartTotal: number;
     grandTotal: number;
+  };
+  ledger?: {
+    entries: Array<{
+      date: string;
+      type: 'charge' | 'payment' | 'refund';
+      description: string;
+      amount: number;
+      method?: string;
+      balanceAfter: number;
+    }>;
+    totalCharges: number;
+    totalPayments: number;
+    balanceDue: number;
   };
 }
 

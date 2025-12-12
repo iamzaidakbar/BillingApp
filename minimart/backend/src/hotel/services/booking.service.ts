@@ -7,6 +7,7 @@ import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.typ
 import { Types } from 'mongoose';
 import customerService from './customer.service';
 import createNotification from '../../utils/createNotification';
+import ledgerHelper from '../utils/ledger.helper';
 
 export const bookingService = {
   /**
@@ -202,6 +203,9 @@ export const bookingService = {
       throw new Error('Room is already occupied');
     }
 
+    // Calculate initial room charge (1 night at check-in, will be updated at checkout)
+    const initialRoomTotal = room.pricePerNight;
+
     // Create booking
     const booking = new Booking({
       customerId,
@@ -212,12 +216,16 @@ export const bookingService = {
       idProofType: data.idProofType,
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
-      totalAmount: 0,
+      totalAmount: initialRoomTotal,
       roomCharges: [],
       miniMartTotal: 0,
+      ledger: [],
     });
 
     const savedBooking = await booking.save();
+
+    // Add initial room charge to ledger (1 night)
+    await ledgerHelper.initializeLedgerWithRoomCharge(savedBooking._id.toString(), initialRoomTotal, 1);
 
     // Update room status to occupied
     await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });
@@ -274,7 +282,43 @@ export const bookingService = {
     // Total amount = room stay + miniMart charges
     const totalAmount = roomStayTotal + miniMartTotal;
 
-    // Update booking (preserve miniMartTotal, only update room stay portion)
+    // Get current booking to check ledger
+    const currentBooking = await Booking.findById(data.bookingId);
+    if (!currentBooking) {
+      throw new Error('Booking not found');
+    }
+
+    // Check if room charge already exists in ledger
+    const hasRoomCharge = currentBooking.ledger?.some((entry: any) => 
+      entry.type === 'charge' && entry.description.includes('Room Charge')
+    );
+
+    // If no room charge in ledger or nights changed, update/add room charge
+    if (!hasRoomCharge || nights > 1) {
+      // Calculate difference if updating
+      const existingRoomCharge = currentBooking.ledger?.find((entry: any) => 
+        entry.type === 'charge' && entry.description.includes('Room Charge')
+      );
+      
+      if (existingRoomCharge) {
+        // Update existing room charge
+        const oldAmount = existingRoomCharge.amount;
+        const difference = roomStayTotal - oldAmount;
+        if (difference !== 0) {
+          await ledgerHelper.addLedgerEntry(data.bookingId, {
+            date: new Date(),
+            type: 'charge',
+            description: `Room Charge Adjustment (${nights} ${nights === 1 ? 'night' : 'nights'})`,
+            amount: difference,
+          });
+        }
+      } else {
+        // Add new room charge
+        await ledgerHelper.initializeLedgerWithRoomCharge(data.bookingId, roomStayTotal, nights);
+      }
+    }
+
+    // Update booking
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {

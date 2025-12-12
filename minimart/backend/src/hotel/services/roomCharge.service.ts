@@ -3,6 +3,7 @@ import Item from '../../models/Item';
 import itemService from '../../services/item.service';
 import { AddRoomChargeDTO } from '../../types/hotel.types';
 import { IBookingDocument } from '../../types/hotel.types';
+import ledgerHelper from '../utils/ledger.helper';
 
 export const roomChargeService = {
   /**
@@ -105,6 +106,9 @@ export const roomChargeService = {
     if (!updatedBooking) {
       throw new Error('Failed to update booking');
     }
+
+    // Add MiniMart charge to ledger
+    await ledgerHelper.addMiniMartChargeToLedger(data.bookingId, data.total);
 
     return updatedBooking;
   },
