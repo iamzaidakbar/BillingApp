@@ -226,6 +226,85 @@ export const bookingController = {
       });
     }
   },
+
+  /**
+   * POST /api/hotel/bookings/reschedule
+   * Reschedule a booking
+   */
+  async reschedule(req: Request, res: Response): Promise<void> {
+    try {
+      const { bookingId, newCheckInDate, newCheckOutDate } = req.body;
+
+      if (!bookingId || !newCheckInDate || !newCheckOutDate) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'bookingId, newCheckInDate, and newCheckOutDate are required',
+        });
+        return;
+      }
+
+      const booking = await bookingService.reschedule({
+        bookingId,
+        newCheckInDate: new Date(newCheckInDate),
+        newCheckOutDate: new Date(newCheckOutDate),
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Booking rescheduled successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to reschedule booking';
+      const statusCode = message.includes('not found') || message.includes('already booked') || message.includes('must be') ? 400 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
+   * POST /api/hotel/bookings/adjust-stay
+   * Adjust booking stay (extend or reduce)
+   */
+  async adjustStay(req: Request, res: Response): Promise<void> {
+    try {
+      const { bookingId, newCheckOutDate } = req.body;
+
+      if (!bookingId || !newCheckOutDate) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'bookingId and newCheckOutDate are required',
+        });
+        return;
+      }
+
+      const booking = await bookingService.adjustStay({
+        bookingId,
+        newCheckOutDate: new Date(newCheckOutDate),
+      });
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Stay adjusted successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to adjust stay';
+      const statusCode = message.includes('not found') || message.includes('already booked') || message.includes('must be') ? 400 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default bookingController;

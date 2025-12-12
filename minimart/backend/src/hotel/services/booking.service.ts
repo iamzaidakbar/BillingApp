@@ -234,6 +234,143 @@ export const bookingService = {
 
     return updatedBooking;
   },
+
+  /**
+   * Reschedule a booking (change check-in and check-out dates)
+   */
+  async reschedule(data: {
+    bookingId: string;
+    newCheckInDate: Date;
+    newCheckOutDate: Date;
+  }): Promise<IBookingDocument> {
+    const booking = await Booking.findById(data.bookingId)
+      .populate('roomId')
+      .lean() as unknown as IBookingDocument & { roomId: any };
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    const newCheckIn = new Date(data.newCheckInDate);
+    const newCheckOut = new Date(data.newCheckOutDate);
+
+    // Validate dates
+    if (newCheckOut <= newCheckIn) {
+      throw new Error('Check-out date must be after check-in date');
+    }
+
+    // Check for overlapping bookings on the same room
+    const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
+    
+    // Find active bookings (no checkout date) that overlap
+    const activeOverlapping = await Booking.findOne({
+      _id: { $ne: data.bookingId },
+      roomId: roomId,
+      checkOutDate: null,
+      checkInDate: { $lte: newCheckOut },
+    });
+
+    // Find completed bookings that overlap
+    const completedOverlapping = await Booking.findOne({
+      _id: { $ne: data.bookingId },
+      roomId: roomId,
+      checkOutDate: { $ne: null },
+      $or: [
+        {
+          checkInDate: { $lte: newCheckOut },
+          checkOutDate: { $gte: newCheckIn },
+        },
+      ],
+    });
+
+    const overlapping = activeOverlapping || completedOverlapping;
+
+    if (overlapping) {
+      throw new Error('Room is already booked for the selected dates');
+    }
+
+    // Calculate new nights
+    const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
+    const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    // Update booking
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      data.bookingId,
+      {
+        $set: {
+          checkInDate: newCheckIn,
+          checkOutDate: newCheckOut,
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as Promise<IBookingDocument>;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Adjust stay (extend or reduce checkout date)
+   */
+  async adjustStay(data: {
+    bookingId: string;
+    newCheckOutDate: Date;
+  }): Promise<IBookingDocument> {
+    const booking = await Booking.findById(data.bookingId)
+      .populate('roomId')
+      .lean() as unknown as IBookingDocument & { roomId: any };
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    const checkIn = new Date(booking.checkInDate);
+    const newCheckOut = new Date(data.newCheckOutDate);
+
+    // Validate dates
+    if (newCheckOut <= checkIn) {
+      throw new Error('Check-out date must be after check-in date');
+    }
+
+    // Check for overlapping bookings if extending
+    const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
+    const overlapping = await Booking.findOne({
+      _id: { $ne: data.bookingId },
+      roomId: roomId,
+      checkOutDate: null,
+      checkInDate: { $lte: newCheckOut },
+    });
+
+    if (overlapping) {
+      throw new Error('Cannot extend stay - room is already booked');
+    }
+
+    // Update booking
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      data.bookingId,
+      {
+        $set: {
+          checkOutDate: newCheckOut,
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as Promise<IBookingDocument>;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    return updatedBooking;
+  },
 };
 
 export default bookingService;

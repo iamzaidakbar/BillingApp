@@ -3,10 +3,11 @@ import { LogIn, RefreshCw, User, Bed } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Customer, Room, CheckInDTO } from '../../types/hotel';
 import showToast from '../../lib/toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export function CheckInPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
@@ -24,6 +25,21 @@ export function CheckInPage() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Auto-fill from URL params
+  useEffect(() => {
+    const roomParam = searchParams.get('room');
+    const dateParam = searchParams.get('date');
+
+    if (roomParam && rooms.length > 0) {
+      const room = rooms.find((r) => r.roomNumber === roomParam);
+      if (room) {
+        setFormData((prev) => ({ ...prev, roomId: room._id }));
+      }
+    }
+
+    // Date is handled in the form (read-only check-in date field)
+  }, [searchParams, rooms]);
 
   const fetchData = async () => {
     try {

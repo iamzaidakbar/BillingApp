@@ -3,11 +3,14 @@ import Booking from '../models/Booking';
 import { IBookingDocument } from '../../types/hotel.types';
 
 export interface TimelineBooking {
+  bookingId: string;
   customerName: string;
   checkInDate: Date;
   checkOutDate: Date | null;
-  status: 'active' | 'completed';
-  bookingId: string;
+  nights: number;
+  status: 'active' | 'upcoming' | 'completed' | 'overdue' | 'maintenance';
+  reasonForVisit?: string;
+  color: string;
 }
 
 export interface TimelineRoom {
@@ -15,6 +18,7 @@ export interface TimelineRoom {
   roomNumber: string;
   type: string;
   status: string;
+  occupantName?: string;
   bookings: TimelineBooking[];
 }
 
@@ -23,6 +27,9 @@ export const timelineService = {
    * Get timeline data for all rooms with their bookings
    */
   async getTimeline(): Promise<TimelineRoom[]> {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
     // Get all rooms
     const rooms = await Room.find().sort({ roomNumber: 1 }).lean();
 
@@ -33,6 +40,44 @@ export const timelineService = {
       .sort({ checkInDate: 1 })
       .lean() as any[];
 
+    // Helper to determine booking status and color
+    const getBookingStatus = (checkIn: Date, checkOut: Date | null, roomStatus: string): {
+      status: TimelineBooking['status'];
+      color: string;
+    } => {
+      if (roomStatus === 'maintenance') {
+        return { status: 'maintenance', color: '#dc2626' };
+      }
+
+      if (checkOut) {
+        return { status: 'completed', color: '#9ca3af' };
+      }
+
+      const checkInDate = new Date(checkIn);
+      checkInDate.setHours(0, 0, 0, 0);
+      const daysSinceCheckIn = Math.floor((now.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (daysSinceCheckIn > 7) {
+        return { status: 'overdue', color: '#f97316' };
+      }
+
+      if (checkInDate > now) {
+        return { status: 'upcoming', color: '#22c55e' };
+      }
+
+      return { status: 'active', color: '#3b82f6' };
+    };
+
+    // Helper to calculate nights
+    const calculateNights = (checkIn: Date, checkOut: Date | null): number => {
+      if (!checkOut) {
+        const diffTime = now.getTime() - checkIn.getTime();
+        return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      }
+      const diffTime = checkOut.getTime() - checkIn.getTime();
+      return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+    };
+
     // Group bookings by room
     const roomsWithBookings: TimelineRoom[] = rooms.map((room) => {
       const roomBookings = bookings
@@ -42,21 +87,39 @@ export const timelineService = {
         })
         .map((booking) => {
           const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
+          const checkIn = new Date(booking.checkInDate);
+          const checkOut = booking.checkOutDate ? new Date(booking.checkOutDate) : null;
+          const { status, color } = getBookingStatus(checkIn, checkOut, room.status);
+          const nights = calculateNights(checkIn, checkOut);
+
           return {
-            customerName: customer?.fullName || 'Unknown',
-            checkInDate: new Date(booking.checkInDate),
-            checkOutDate: booking.checkOutDate ? new Date(booking.checkOutDate) : null,
-            status: booking.checkOutDate ? ('completed' as const) : ('active' as const),
             bookingId: booking._id.toString(),
+            customerName: customer?.fullName || 'Unknown',
+            checkInDate: checkIn,
+            checkOutDate: checkOut,
+            nights,
+            status,
+            reasonForVisit: booking.reasonForVisit,
+            color,
           };
         })
         .sort((a, b) => a.checkInDate.getTime() - b.checkInDate.getTime());
+
+      // Get current occupant if room is occupied
+      let occupantName: string | undefined;
+      if (room.status === 'occupied') {
+        const activeBooking = roomBookings.find((b) => !b.checkOutDate);
+        if (activeBooking) {
+          occupantName = activeBooking.customerName;
+        }
+      }
 
       return {
         roomId: room._id.toString(),
         roomNumber: room.roomNumber,
         type: room.type,
         status: room.status,
+        occupantName,
         bookings: roomBookings,
       };
     });

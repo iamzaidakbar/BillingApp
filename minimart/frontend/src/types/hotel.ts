@@ -144,11 +144,14 @@ export interface StayReport {
 }
 
 export interface TimelineBooking {
+  bookingId: string;
   customerName: string;
   checkInDate: string;
   checkOutDate: string | null;
-  status: 'active' | 'completed';
-  bookingId: string;
+  nights: number;
+  status: 'active' | 'upcoming' | 'completed' | 'overdue' | 'maintenance';
+  reasonForVisit?: string;
+  color: string;
 }
 
 export interface TimelineRoom {
@@ -156,6 +159,7 @@ export interface TimelineRoom {
   roomNumber: string;
   type: string;
   status: string;
+  occupantName?: string;
   bookings: TimelineBooking[];
 }
 

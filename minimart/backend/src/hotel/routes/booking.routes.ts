@@ -54,5 +54,19 @@ router.get('/:id', validateObjectId('id'), bookingController.getById);
  */
 router.post('/add-room-charge', roomChargeController.addRoomCharge);
 
+/**
+ * @route   POST /api/hotel/bookings/reschedule
+ * @desc    Reschedule a booking (change dates)
+ * @access  Protected (JWT)
+ */
+router.post('/reschedule', bookingController.reschedule);
+
+/**
+ * @route   POST /api/hotel/bookings/adjust-stay
+ * @desc    Adjust booking stay (extend or reduce checkout date)
+ * @access  Protected (JWT)
+ */
+router.post('/adjust-stay', bookingController.adjustStay);
+
 export default router;
 

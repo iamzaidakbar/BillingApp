@@ -296,6 +296,23 @@ const hotelApi = {
       return response.data.data;
     },
   },
+
+  // Booking adjustments
+  reschedule: async (data: {
+    bookingId: string;
+    newCheckInDate: string;
+    newCheckOutDate: string;
+  }): Promise<Booking> => {
+    const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/reschedule', data);
+    return response.data.data;
+  },
+  adjustStay: async (data: {
+    bookingId: string;
+    newCheckOutDate: string;
+  }): Promise<Booking> => {
+    const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/adjust-stay', data);
+    return response.data.data;
+  },
 };
 
 // ============================================
