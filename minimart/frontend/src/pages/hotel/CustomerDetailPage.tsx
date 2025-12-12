@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Star, Calendar, IndianRupee, CreditCard, ShoppingCart, User, Phone, Mail, MapPin, Hash } from 'lucide-react';
+import { ArrowLeft, Star, Calendar, Phone, Mail, MapPin, Hash } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Customer, Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
