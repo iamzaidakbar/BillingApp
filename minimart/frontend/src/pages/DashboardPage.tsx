@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   Package,
@@ -14,12 +15,14 @@ import {
   IndianRupee,
   History,
   Bed,
+  QrCode,
 } from 'lucide-react';
 import api, { hotel, notifications } from '../lib/api';
 import { Category, Item } from '../types';
 import { SaleResponse } from '../types/pos';
 import { Room, Booking, HotelStats } from '../types/hotel';
 import { Notification } from '../types/notification';
+import SilentCheckinQRModal from '../components/hotel/SilentCheckinQRModal';
 
 interface SalesListResponse {
   success: boolean;
@@ -56,6 +59,7 @@ interface DashboardStats {
 }
 
 export function DashboardPage() {
+  const [showQRModal, setShowQRModal] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({
     totalCategories: 0,
     activeCategories: 0,
@@ -768,10 +772,23 @@ export function DashboardPage() {
                 <TrendingUp className="w-4 h-4" />
                 View Reports
               </Link>
+              <button
+                onClick={() => setShowQRModal(true)}
+                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors inline-flex items-center gap-2"
+              >
+                <QrCode className="w-4 h-4" />
+                Silent Check-In
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* QR Modal - Rendered via Portal to escape container constraints */}
+      {typeof window !== 'undefined' && createPortal(
+        <SilentCheckinQRModal isOpen={showQRModal} onClose={() => setShowQRModal(false)} />,
+        document.body
+      )}
     </div>
   );
 }

@@ -1,8 +1,11 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Menu, X } from 'lucide-react';
+import { User, LogOut, Menu, X, QrCode } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import showToast from '../../lib/toast';
 import NotificationBell from '../NotificationBell';
+import SilentCheckinQRModal from '../hotel/SilentCheckinQRModal';
 
 interface NavbarProps {
   title?: string;
@@ -11,6 +14,7 @@ interface NavbarProps {
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const navigate = useNavigate();
   const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
+  const [showQRModal, setShowQRModal] = useState(false);
 
   const handleLogout = () => {
     // Remove token
@@ -42,6 +46,15 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2 lg:gap-4">
+        {/* QR Code Button */}
+        <button
+          onClick={() => setShowQRModal(true)}
+          className="p-2 rounded-lg text-slate-400 hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors"
+          title="Silent Check-In"
+        >
+          <QrCode className="w-5 h-5" />
+        </button>
+
         {/* Notifications */}
         <NotificationBell />
 
@@ -65,6 +78,12 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
           </div>
         </div>
       </div>
+
+      {/* QR Modal - Rendered via Portal to escape header constraints */}
+      {typeof window !== 'undefined' && createPortal(
+        <SilentCheckinQRModal isOpen={showQRModal} onClose={() => setShowQRModal(false)} />,
+        document.body
+      )}
     </header>
   );
 }

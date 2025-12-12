@@ -27,6 +27,8 @@ const StayReportsPage = lazy(() => import('./pages/hotel/StayReportsPage'));
 const TimelineViewPage = lazy(() => import('./pages/hotel/TimelineViewPage'));
 const AnalyticsV2Page = lazy(() => import('./pages/hotel/AnalyticsV2Page'));
 const CustomerDetailPage = lazy(() => import('./pages/hotel/CustomerDetailPage'));
+const SilentCheckinFormPage = lazy(() => import('./pages/silent-checkin/SilentCheckinFormPage'));
+const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckinRequestsPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -70,6 +72,16 @@ function App() {
           {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          
+          {/* Public Silent Check-In Form */}
+          <Route
+            path="/silent-checkin/form"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <SilentCheckinFormPage />
+              </Suspense>
+            }
+          />
 
           {/* Redirect root to login or admin based on auth */}
           <Route
@@ -226,6 +238,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <AnalyticsV2Page />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/silent-checkin/requests"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <SilentCheckinRequestsPage />
                 </Suspense>
               }
             />

@@ -328,6 +328,42 @@ const hotelApi = {
     },
   },
 
+  // Silent Check-In
+  silentCheckin: {
+    generateToken: async (): Promise<{ token: string; url: string }> => {
+      const response = await api.get<ApiResponse<{ token: string; url: string }>>('/hotel/silent-checkin/generate-token');
+      return response.data.data;
+    },
+    createRequest: async (data: {
+      guestName: string;
+      phone: string;
+      aadhaar: string;
+      address?: string;
+      gender?: string;
+      noOfGuests: number;
+      reason: string;
+    }): Promise<any> => {
+      const response = await api.post<ApiResponse<any>>('/hotel/silent-checkin/request', data);
+      return response.data.data;
+    },
+    getPending: async (): Promise<any[]> => {
+      const response = await api.get<ApiResponse<any[]>>('/hotel/silent-checkin/pending');
+      return response.data.data;
+    },
+    approve: async (id: string, data: {
+      roomId: string;
+      checkInDate?: Date | string;
+      checkOutDate?: Date | string;
+      pricePerNight?: number;
+      notes?: string;
+    }): Promise<any> => {
+      const response = await api.post<ApiResponse<any>>(`/hotel/silent-checkin/${id}/approve`, data);
+      return response.data.data;
+    },
+    reject: async (id: string): Promise<void> => {
+      await api.post<ApiResponse<void>>(`/hotel/silent-checkin/${id}/reject`);
+    },
+  },
 
   // Booking adjustments
   reschedule: async (data: {

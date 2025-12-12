@@ -41,6 +41,7 @@
     "morgan": "^1.10.0",
     "node-cache": "^5.1.2",
     "node-cron": "^4.2.1",
+    "react-qr-code": "^2.0.18",
     "recharts": "^3.5.1"
   },
   "devDependencies": {

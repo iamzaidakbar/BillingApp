@@ -14,6 +14,7 @@ import {
   LogOut,
   Calendar,
   Star,
+  QrCode,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -39,6 +40,7 @@ const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/checkout', icon: LogOut, label: 'Check-Out' },
   { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings List' },
   { to: '/admin/hotel/timeline', icon: Calendar, label: 'Timeline View' },
+  { to: '/admin/hotel/silent-checkin/requests', icon: QrCode, label: 'Silent Check-In' },
   { to: '/admin/hotel/reports/stays', icon: Receipt, label: 'Stay Reports' },
   { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
   { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },

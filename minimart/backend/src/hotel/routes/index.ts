@@ -4,6 +4,7 @@ import roomRoutes from './room.routes';
 import bookingRoutes from './booking.routes';
 import paymentRoutes from './payment.routes';
 import reportRoutes from './report.routes';
+import silentCheckinRoutes from './silentCheckin.routes';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.use('/rooms', roomRoutes);
 router.use('/bookings', bookingRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/reports', reportRoutes);
+router.use('/silent-checkin', silentCheckinRoutes);
 
 export default router;
 

@@ -199,3 +199,37 @@ export interface AddRoomChargeDTO {
   total: number;
 }
 
+// ============================================
+// Silent Check-In Types
+// ============================================
+
+export interface ISilentCheckinRequest {
+  guestName: string;
+  phone: string;
+  aadhaar: string;
+  address?: string;
+  gender?: string;
+  noOfGuests: number;
+  reason: string;
+  status?: 'pending' | 'approved' | 'rejected';
+  tempData?: Record<string, any>;
+}
+
+export interface CreateSilentCheckinRequestDTO {
+  guestName: string;
+  phone: string;
+  aadhaar: string;
+  address?: string;
+  gender?: string;
+  noOfGuests: number;
+  reason: string;
+}
+
+export interface ApproveSilentCheckinRequestDTO {
+  roomId: string;
+  checkInDate?: Date | string;
+  checkOutDate?: Date | string;
+  pricePerNight?: number;
+  notes?: string;
+}
+
