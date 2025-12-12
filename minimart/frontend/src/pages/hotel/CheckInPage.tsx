@@ -93,6 +93,7 @@ export function CheckInPage() {
 
     try {
       setLoading(true);
+
       const checkInData: CheckInDTO = {
         ...formData,
         customerId: useExistingCustomer ? formData.customerId : undefined,
@@ -286,7 +287,13 @@ export function CheckInPage() {
           <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Type *</label>
           <select
             value={formData.idProofType}
-            onChange={(e) => setFormData({ ...formData, idProofType: e.target.value as any })}
+            onChange={(e) => {
+              setFormData({ 
+                ...formData, 
+                idProofType: e.target.value as any,
+                idProofNumber: '', // Reset ID number when type changes
+              });
+            }}
             className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
             required
           >
@@ -300,8 +307,14 @@ export function CheckInPage() {
           <input
             type="text"
             value={formData.idProofNumber}
-            onChange={(e) => setFormData({ ...formData, idProofNumber: e.target.value })}
-            placeholder="Enter ID number"
+            onChange={(e) => {
+              const value = formData.idProofType === 'adhaar' 
+                ? e.target.value.replace(/\D/g, '').slice(0, 12) // Only digits, max 12 for Aadhaar
+                : e.target.value;
+              setFormData({ ...formData, idProofNumber: value });
+            }}
+            placeholder={formData.idProofType === 'adhaar' ? 'Aadhaar Number (12 digits)' : 'Enter ID number'}
+            maxLength={formData.idProofType === 'adhaar' ? 12 : undefined}
             className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
             required
           />

@@ -318,14 +318,26 @@ export const bookingService = {
       }
     }
 
+    // Prepare update data
+    const updateData: any = {
+      checkOutDate,
+      totalAmount, // This now includes both room stay and miniMartTotal
+    };
+
+    // Add stay rating if provided
+    if (data.stayRating) {
+      updateData.stayRating = {
+        stars: data.stayRating.stars,
+        notes: data.stayRating.notes || '',
+        ratedAt: new Date(),
+      };
+    }
+
     // Update booking
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
-        $set: {
-          checkOutDate,
-          totalAmount, // This now includes both room stay and miniMartTotal
-        },
+        $set: updateData,
       },
       { new: true, runValidators: true }
     )

@@ -46,6 +46,24 @@ const BookingSchema = new Schema<IBookingDocument>(
       required: [true, 'ID proof number is required'],
       trim: true,
     },
+    aadhaarVerified: {
+      type: Boolean,
+      default: false,
+    },
+    stayRating: {
+      stars: {
+        type: Number,
+        min: [1, 'Rating must be at least 1'],
+        max: [5, 'Rating cannot exceed 5'],
+      },
+      notes: {
+        type: String,
+        trim: true,
+      },
+      ratedAt: {
+        type: Date,
+      },
+    },
     paymentStatus: {
       type: String,
       required: true,

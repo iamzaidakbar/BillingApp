@@ -99,6 +99,12 @@ export interface ILedgerEntry {
   balanceAfter: number;
 }
 
+export interface IStayRating {
+  stars: number;
+  notes?: string;
+  ratedAt?: Date;
+}
+
 export interface IBooking {
   customerId: Types.ObjectId;
   roomId: Types.ObjectId;
@@ -108,6 +114,8 @@ export interface IBooking {
   numberOfGuests: number;
   idProofType: IdProofType;
   idProofNumber: string;
+  aadhaarVerified?: boolean;
+  stayRating?: IStayRating;
   paymentStatus: PaymentStatus;
   totalAmount: number;
   roomCharges: IRoomCharge[];
@@ -134,6 +142,10 @@ export interface CheckInDTO {
 export interface CheckOutDTO {
   bookingId: string;
   checkOutDate?: Date; // Defaults to now if not provided
+  stayRating?: {
+    stars: number;
+    notes?: string;
+  };
 }
 
 // ============================================

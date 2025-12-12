@@ -1,0 +1,155 @@
+import cron from 'node-cron';
+import Booking from '../models/Booking';
+import Room from '../models/Room';
+import ledgerHelper from '../utils/ledger.helper';
+import createNotification from '../../utils/createNotification';
+
+/**
+ * Nightly Room Charge Generator
+ * Runs every day at 00:00 (midnight)
+ */
+export async function processNightlyCharges(): Promise<void> {
+  try {
+    console.log('[CRON] Starting nightly room charge processing...');
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    // Find all active bookings (checkInDate <= today < checkOutDate OR checkOutDate is null)
+    const activeBookings = await Booking.find({
+      checkOutDate: null, // Only active bookings
+      checkInDate: { $lte: today }, // Check-in date is today or in the past
+    })
+      .populate('roomId')
+      .populate('customerId', 'fullName')
+      .lean() as any[];
+
+    console.log(`[CRON] Found ${activeBookings.length} active bookings`);
+
+    for (const booking of activeBookings) {
+      try {
+        const room = booking.roomId;
+        const customer = booking.customerId;
+        
+        if (!room || !room.pricePerNight) {
+          console.warn(`[CRON] Skipping booking ${booking._id} - invalid room data`);
+          continue;
+        }
+
+        const roomPricePerNight = room.pricePerNight;
+        const bookingId = booking._id.toString();
+
+        // Add nightly charge to ledger
+        await ledgerHelper.addLedgerEntry(bookingId, {
+          date: now,
+          type: 'charge',
+          description: 'Nightly Room Charge',
+          amount: roomPricePerNight,
+        });
+
+        // Update booking totalAmount
+        const currentBalance = ledgerHelper.calculateBalanceFromLedger(booking.ledger || []);
+        await Booking.findByIdAndUpdate(bookingId, {
+          $inc: { totalAmount: roomPricePerNight },
+        });
+
+        // Create notification
+        await createNotification(
+          'payment_pending',
+          `Nightly charge ₹${roomPricePerNight.toLocaleString()} added for Room ${room.roomNumber} (Booking ID: ${bookingId.slice(-8)}).`,
+          'info',
+          {
+            bookingId,
+            roomId: room._id.toString(),
+          }
+        );
+
+        console.log(`[CRON] Added nightly charge for booking ${bookingId}`);
+      } catch (error) {
+        console.error(`[CRON] Error processing booking ${booking._id}:`, error);
+      }
+    }
+
+    console.log('[CRON] Nightly room charge processing completed');
+  } catch (error) {
+    console.error('[CRON] Error in nightly charge processing:', error);
+  }
+}
+
+/**
+ * Payment Reminder Generator
+ * Runs every day at 10:00 AM
+ */
+export async function processPaymentReminders(): Promise<void> {
+  try {
+    console.log('[CRON] Starting payment reminder processing...');
+    const now = new Date();
+
+    // Find bookings with pending payments
+    const bookings = await Booking.find({
+      checkOutDate: null, // Active bookings only
+    })
+      .populate('roomId', 'roomNumber')
+      .populate('customerId', 'fullName')
+      .lean() as any[];
+
+    let reminderCount = 0;
+
+    for (const booking of bookings) {
+      try {
+        const ledger = booking.ledger || [];
+        const balanceAfter = ledgerHelper.calculateBalanceFromLedger(ledger);
+
+        // Only create reminder if balance > 0
+        if (balanceAfter > 0) {
+          const room = booking.roomId;
+          const customer = booking.customerId;
+          const bookingId = booking._id.toString();
+
+          await createNotification(
+            'payment_pending',
+            `Payment Pending: Room ${room?.roomNumber || 'N/A'} (₹${balanceAfter.toLocaleString()}). Guest: ${customer?.fullName || 'N/A'}.`,
+            'warning',
+            {
+              bookingId,
+              roomId: room?._id?.toString(),
+            }
+          );
+
+          reminderCount++;
+        }
+      } catch (error) {
+        console.error(`[CRON] Error processing reminder for booking ${booking._id}:`, error);
+      }
+    }
+
+    console.log(`[CRON] Created ${reminderCount} payment reminders`);
+  } catch (error) {
+    console.error('[CRON] Error in payment reminder processing:', error);
+  }
+}
+
+/**
+ * Initialize cron jobs
+ */
+export function initializeCronJobs(): void {
+  // Nightly charge: Every day at 00:00 (midnight)
+  cron.schedule('0 0 * * *', async () => {
+    await processNightlyCharges();
+  });
+
+  // Payment reminders: Every day at 10:00 AM
+  cron.schedule('0 10 * * *', async () => {
+    await processPaymentReminders();
+  });
+
+  console.log('[CRON] Scheduled jobs initialized:');
+  console.log('  - Nightly room charges: 00:00 daily');
+  console.log('  - Payment reminders: 10:00 daily');
+}
+
+export default {
+  processNightlyCharges,
+  processPaymentReminders,
+  initializeCronJobs,
+};
+

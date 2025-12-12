@@ -41,6 +41,7 @@ const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/timeline', icon: Calendar, label: 'Timeline View' },
   { to: '/admin/hotel/reports/stays', icon: Receipt, label: 'Stay Reports' },
   { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
+  { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },
 ];
 
 // Combine all items for easy access

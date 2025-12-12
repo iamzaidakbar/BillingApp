@@ -85,6 +85,12 @@ export interface LedgerEntry {
   balanceAfter: number;
 }
 
+export interface StayRating {
+  stars: number;
+  notes?: string;
+  ratedAt?: string;
+}
+
 export interface Booking {
   _id: string;
   customerId: Customer | string;
@@ -95,6 +101,8 @@ export interface Booking {
   numberOfGuests: number;
   idProofType: IdProofType;
   idProofNumber: string;
+  aadhaarVerified?: boolean;
+  stayRating?: StayRating;
   paymentStatus: PaymentStatus;
   totalAmount: number;
   roomCharges?: RoomCharge[];

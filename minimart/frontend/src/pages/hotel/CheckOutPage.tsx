@@ -4,6 +4,7 @@ import { hotel } from '../../lib/api';
 import { Booking, CheckOutDTO, CreateHotelPaymentDTO, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
+import StayRatingModal from '../../components/hotel/StayRatingModal';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
 
 export function CheckOutPage() {
@@ -16,6 +17,7 @@ export function CheckOutPage() {
   const [totalPaid, setTotalPaid] = useState(0);
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
   const [showInvoice, setShowInvoice] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
 
   useEffect(() => {
     fetchActiveBookings();
@@ -95,28 +97,42 @@ export function CheckOutPage() {
         }
       }
 
-      // Then checkout
-      const checkoutData: CheckOutDTO = {
+      // Complete checkout
+      const checkOutData: CheckOutDTO = {
         bookingId: selectedBooking._id,
+        checkOutDate: new Date().toISOString(),
       };
-      await hotel.bookings.checkOut(checkoutData);
+      await hotel.bookings.checkOut(checkOutData);
+      
       showToast.success('Check-out successful!');
       
-      // Fetch invoice data
-      try {
-        const invoice = await hotel.invoice.get(selectedBooking._id);
-        setInvoiceData(invoice);
-        setShowInvoice(true);
-      } catch (error) {
-        console.error('Failed to fetch invoice:', error);
-        // Still navigate even if invoice fetch fails
-        navigate('/admin/hotel/bookings');
-      }
+      // Show rating modal after successful checkout
+      setShowRatingModal(true);
     } catch (error: any) {
       const message = error.response?.data?.message || error.message || 'Failed to check out';
       showToast.error(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRatingComplete = async () => {
+    // Refresh bookings list
+    await fetchActiveBookings();
+    const currentBooking = selectedBooking; // Store reference before clearing
+    setSelectedBooking(null);
+    setPayments([]);
+    setTotalPaid(0);
+    
+    // Generate and show invoice
+    if (currentBooking) {
+      try {
+        const invoice = await hotel.invoice.get(currentBooking._id);
+        setInvoiceData(invoice);
+        setShowInvoice(true);
+      } catch (error) {
+        console.error('Failed to generate invoice:', error);
+      }
     }
   };
 
@@ -367,6 +383,20 @@ export function CheckOutPage() {
           </div>
         )}
       </div>
+
+      {/* Stay Rating Modal */}
+      {showRatingModal && selectedBooking && (
+        <StayRatingModal
+          open={showRatingModal}
+          onClose={() => {
+            setShowRatingModal(false);
+            handleRatingComplete();
+          }}
+          bookingId={selectedBooking._id}
+          guestName={typeof selectedBooking.customerId === 'object' ? selectedBooking.customerId.fullName : 'Guest'}
+          onSuccess={handleRatingComplete}
+        />
+      )}
 
       {/* Invoice Modal */}
       {showInvoice && invoiceData && (
