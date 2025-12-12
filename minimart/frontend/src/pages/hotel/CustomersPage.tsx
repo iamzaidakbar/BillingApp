@@ -1,15 +1,28 @@
 import { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Search, Edit2, Trash2, Users } from 'lucide-react';
+import { Plus, RefreshCw, Search, Edit2, Trash2, Users, Star, Eye } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { Customer, CreateCustomerDTO } from '../../types/hotel';
+import { Customer, CreateCustomerDTO, Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
+import { useNavigate } from 'react-router-dom';
 
 export function CustomersPage() {
+  const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [showAddRating, setShowAddRating] = useState(false);
+  const [customerBookings, setCustomerBookings] = useState<Booking[]>([]);
+  const [newRating, setNewRating] = useState({
+    bookingId: '',
+    stars: 5,
+    notes: '',
+    roomNumber: '',
+    stayDuration: 1,
+  });
+  const [hoveredRating, setHoveredRating] = useState(0);
+  const [addingRating, setAddingRating] = useState(false);
   const [formData, setFormData] = useState<CreateCustomerDTO>({
     fullName: '',
     phone: '',
@@ -47,7 +60,7 @@ export function CustomersPage() {
     setIsFormOpen(true);
   };
 
-  const handleOpenEdit = (customer: Customer) => {
+  const handleOpenEdit = async (customer: Customer) => {
     setEditingCustomer(customer);
     setFormData({
       fullName: customer.fullName,
@@ -57,11 +70,25 @@ export function CustomersPage() {
       address: customer.address || '',
     });
     setIsFormOpen(true);
+    setShowAddRating(false);
+    
+    // Fetch customer's bookings for rating
+    try {
+      const allBookings = await hotel.bookings.getHistory();
+      const customerBookingsList = allBookings.filter(
+        (booking) =>
+          (typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId) === customer._id
+      );
+      setCustomerBookings(customerBookingsList);
+    } catch (error) {
+      console.error('Failed to fetch bookings:', error);
+    }
   };
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setEditingCustomer(null);
+    setShowAddRating(false);
     setFormData({
       fullName: '',
       phone: '',
@@ -69,6 +96,61 @@ export function CustomersPage() {
       adhaarNumber: '',
       address: '',
     });
+    setNewRating({
+      bookingId: '',
+      stars: 5,
+      notes: '',
+      roomNumber: '',
+      stayDuration: 1,
+    });
+  };
+
+  const handleAddRating = async () => {
+    if (!editingCustomer) return;
+
+    if (!newRating.bookingId) {
+      showToast.error('Please select a booking');
+      return;
+    }
+
+    if (newRating.stars < 1 || newRating.stars > 5) {
+      showToast.error('Please select a rating between 1 and 5 stars');
+      return;
+    }
+
+    try {
+      setAddingRating(true);
+      
+      // Add rating via the booking endpoint
+      await hotel.bookings.addStayRating(newRating.bookingId, {
+        stars: newRating.stars,
+        notes: newRating.notes || undefined,
+      });
+
+      showToast.success('Rating added successfully');
+      
+      // Reset form
+      setNewRating({
+        bookingId: '',
+        stars: 5,
+        notes: '',
+        roomNumber: '',
+        stayDuration: 1,
+      });
+      setShowAddRating(false);
+      
+      // Refresh customer data
+      const updatedCustomer = await hotel.customers.getById(editingCustomer._id);
+      setEditingCustomer(updatedCustomer);
+      
+      // Refresh customers list
+      await fetchCustomers();
+    } catch (error: any) {
+      showToast.error(error?.response?.data?.message || 'Failed to add rating');
+      console.error('Error adding rating:', error);
+    } finally {
+      setAddingRating(false);
+    }
   };
 
   const validateAadhaar = (aadhaar: string): boolean => {
@@ -138,6 +220,33 @@ export function CustomersPage() {
       const message = error.response?.data?.message || error.message || 'Failed to delete customer';
       showToast.error(message);
     }
+  };
+
+  const calculateAverageRating = (customer: Customer): number | null => {
+    if (!customer.customerData?.ratings || customer.customerData.ratings.length === 0) {
+      return null;
+    }
+    const sum = customer.customerData.ratings.reduce((acc, rating) => acc + rating.stars, 0);
+    return sum / customer.customerData.ratings.length;
+  };
+
+  const renderStars = (rating: number | null) => {
+    if (rating === null) return <span className="text-slate-500">—</span>;
+    return (
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            className={`w-4 h-4 ${
+              star <= Math.round(rating)
+                ? 'fill-yellow-400 text-yellow-400'
+                : 'fill-slate-600 text-slate-600'
+            }`}
+          />
+        ))}
+        <span className="ml-1 text-xs text-slate-400">({rating.toFixed(1)})</span>
+      </div>
+    );
   };
 
   const filteredCustomers = customers.filter((customer) => {
@@ -215,6 +324,7 @@ export function CustomersPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Phone</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Email</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Aadhaar</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Rating</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
                 </tr>
               </thead>
@@ -230,7 +340,12 @@ export function CustomersPage() {
                           <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
                         </div>
                         <div>
-                          <p className="font-medium text-white text-sm">{customer.fullName}</p>
+                          <button
+                            onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
+                            className="font-medium text-white text-sm hover:text-emerald-400 transition-colors text-left"
+                          >
+                            {customer.fullName}
+                          </button>
                           {customer.address && (
                             <p className="text-xs text-slate-500 hidden sm:block">{customer.address}</p>
                           )}
@@ -247,7 +362,17 @@ export function CustomersPage() {
                       <span className="text-slate-300 text-sm font-mono">{customer.adhaarNumber}</span>
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      {renderStars(calculateAverageRating(customer))}
+                    </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4">
                       <div className="flex items-center justify-end gap-1 sm:gap-2">
+                        <button
+                          onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
+                          className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-blue-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={() => handleOpenEdit(customer)}
                           className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
@@ -336,6 +461,168 @@ export function CustomersPage() {
                   className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all resize-none"
                 />
               </div>
+
+              {/* Rating Information (shown only when editing) */}
+              {editingCustomer && (
+                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Star className="w-5 h-5 text-yellow-400" />
+                      <label className="block text-sm font-medium text-slate-300">Rating Information</label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddRating(!showAddRating)}
+                      className="px-3 py-1.5 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg transition-colors"
+                    >
+                      {showAddRating ? 'Cancel' : '+ Add Rating'}
+                    </button>
+                  </div>
+
+                  {/* Add Rating Form */}
+                  {showAddRating && (
+                    <div className="mb-4 p-3 bg-slate-900/50 rounded-lg border border-slate-600 space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Select Booking *</label>
+                        <select
+                          value={newRating.bookingId}
+                          onChange={(e) => {
+                            const booking = customerBookings.find((b) => b._id === e.target.value);
+                            const room = booking && typeof booking.roomId === 'object' ? booking.roomId : null;
+                            const checkIn = booking ? new Date(booking.checkInDate) : null;
+                            const checkOut = booking?.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+                            const duration = checkIn ? Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24)) : 1;
+                            
+                            setNewRating({
+                              ...newRating,
+                              bookingId: e.target.value,
+                              roomNumber: room?.roomNumber || '',
+                              stayDuration: duration,
+                            });
+                          }}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                          required
+                        >
+                          <option value="">Select a booking...</option>
+                          {customerBookings.map((booking) => {
+                            const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+                            const checkIn = new Date(booking.checkInDate).toLocaleDateString('en-IN');
+                            const checkOut = booking.checkOutDate 
+                              ? new Date(booking.checkOutDate).toLocaleDateString('en-IN')
+                              : 'Active';
+                            return (
+                              <option key={booking._id} value={booking._id}>
+                                {room?.roomNumber || 'N/A'} - {checkIn} to {checkOut}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Rating *</label>
+                        <div className="flex items-center gap-2">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setNewRating({ ...newRating, stars: star })}
+                              onMouseEnter={() => setHoveredRating(star)}
+                              onMouseLeave={() => setHoveredRating(0)}
+                              className="focus:outline-none transition-transform hover:scale-110"
+                            >
+                              <Star
+                                className={`w-6 h-6 ${
+                                  star <= (hoveredRating || newRating.stars)
+                                    ? 'fill-yellow-400 text-yellow-400'
+                                    : 'fill-slate-600 text-slate-600'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                          <span className="ml-2 text-xs text-slate-400">
+                            {newRating.stars} {newRating.stars === 1 ? 'star' : 'stars'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Notes (Optional)</label>
+                        <textarea
+                          value={newRating.notes}
+                          onChange={(e) => setNewRating({ ...newRating, notes: e.target.value })}
+                          placeholder="Add notes about the stay..."
+                          rows={2}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleAddRating}
+                        disabled={addingRating || !newRating.bookingId}
+                        className="w-full px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {addingRating ? 'Adding...' : 'Add Rating'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Rating Summary */}
+                  {editingCustomer.customerData?.ratings && editingCustomer.customerData.ratings.length > 0 ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-400">Average Rating:</span>
+                        <div className="flex items-center gap-1">
+                          {renderStars(calculateAverageRating(editingCustomer))}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-400">Total Stays:</span>
+                        <span className="text-sm text-white font-medium">
+                          {editingCustomer.customerData.stays || editingCustomer.customerData.ratings.length}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-400">Total Spent:</span>
+                        <span className="text-sm text-white font-medium">
+                          ₹{editingCustomer.customerData.totalSpent?.toLocaleString('en-IN') || '0'}
+                        </span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-700">
+                        <p className="text-xs text-slate-500 mb-2">Recent Ratings:</p>
+                        <div className="space-y-1 max-h-32 overflow-y-auto">
+                          {editingCustomer.customerData.ratings.slice(-3).reverse().map((rating, index) => (
+                            <div key={index} className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <Star
+                                    key={star}
+                                    className={`w-3 h-3 ${
+                                      star <= rating.stars
+                                        ? 'fill-yellow-400 text-yellow-400'
+                                        : 'fill-slate-600 text-slate-600'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="text-slate-400">
+                                {new Date(rating.ratedAt).toLocaleDateString('en-IN', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500 text-center py-2">No ratings yet. Add one above.</p>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-3 pt-4">
                 <button
                   type="button"

@@ -3,6 +3,7 @@ import Booking from '../models/Booking';
 import Room from '../models/Room';
 import { IHotelPaymentDocument, CreateHotelPaymentDTO, PaymentStatus } from '../../types/hotel.types';
 import ledgerHelper from '../utils/ledger.helper';
+import customerService from './customer.service';
 
 export const paymentService = {
   /**
@@ -64,6 +65,17 @@ export const paymentService = {
     await Booking.findByIdAndUpdate(data.bookingId, {
       $set: { paymentStatus },
     });
+
+    // Update customer's totalSpent if booking is completed
+    const completedBooking = await Booking.findById(data.bookingId).lean();
+    if (completedBooking && (completedBooking as any).checkOutDate) {
+      const customerId = typeof (completedBooking as any).customerId === 'object' 
+        ? (completedBooking as any).customerId._id 
+        : (completedBooking as any).customerId;
+      if (customerId) {
+        await customerService.updateTotalSpent(customerId.toString());
+      }
+    }
 
     return savedPayment;
   },

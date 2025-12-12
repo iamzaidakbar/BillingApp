@@ -4,12 +4,28 @@ import { Document, Types } from 'mongoose';
 // Customer Types
 // ============================================
 
+export interface ICustomerRating {
+  bookingId: Types.ObjectId | string;
+  stars: number;
+  notes?: string;
+  ratedAt: Date;
+  roomNumber?: string;
+  stayDuration?: number;
+}
+
+export interface ICustomerData {
+  ratings?: ICustomerRating[];
+  stays?: number;
+  totalSpent?: number;
+}
+
 export interface ICustomer {
   fullName: string;
   phone: string;
   email?: string;
   adhaarNumber: string;
   address?: string;
+  customerData?: ICustomerData;
 }
 
 export interface ICustomerDocument extends ICustomer, Document {
@@ -141,7 +157,7 @@ export interface CheckInDTO {
 
 export interface CheckOutDTO {
   bookingId: string;
-  checkOutDate?: Date; // Defaults to now if not provided
+  checkOutDate?: Date | string; // Defaults to now if not provided (can be Date or ISO string)
   stayRating?: {
     stars: number;
     notes?: string;

@@ -362,6 +362,45 @@ export const bookingController = {
       });
     }
   },
+
+  /**
+   * POST /api/hotel/bookings/:id/rate-stay
+   * Rate a guest stay and save to customer data
+   */
+  async rateStay(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { stars, notes } = req.body;
+
+      if (!stars || typeof stars !== 'number' || stars < 1 || stars > 5) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Stars must be a number between 1 and 5',
+        });
+        return;
+      }
+
+      const booking = await bookingService.rateStay(id, { stars, notes });
+
+      res.json({
+        success: true,
+        data: {
+          booking,
+        },
+        message: 'Stay rating saved successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to rate stay';
+      const statusCode = message.includes('not found') || message.includes('must') ? 400 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default bookingController;

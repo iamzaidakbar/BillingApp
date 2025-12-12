@@ -75,5 +75,12 @@ router.post('/adjust-stay', bookingController.adjustStay);
  */
 router.post('/:id/add-payment', validateObjectId('id'), bookingController.addPayment);
 
+/**
+ * @route   POST /api/hotel/bookings/:id/rate-stay
+ * @desc    Rate a guest stay and save to customer data
+ * @access  Protected (JWT)
+ */
+router.post('/:id/rate-stay', validateObjectId('id'), bookingController.rateStay);
+
 export default router;
 

@@ -1,5 +1,20 @@
 // Hotel module types
 
+export interface CustomerRating {
+  bookingId: string;
+  stars: number;
+  notes?: string;
+  ratedAt: string;
+  roomNumber?: string;
+  stayDuration?: number;
+}
+
+export interface CustomerData {
+  ratings?: CustomerRating[];
+  stays?: number;
+  totalSpent?: number;
+}
+
 export interface Customer {
   _id: string;
   fullName: string;
@@ -7,6 +22,7 @@ export interface Customer {
   email?: string;
   adhaarNumber: string;
   address?: string;
+  customerData?: CustomerData;
   createdAt: string;
   updatedAt: string;
 }

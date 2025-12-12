@@ -1,4 +1,5 @@
 import Customer from '../models/Customer';
+import Booking from '../models/Booking';
 import { ICustomerDocument, CreateCustomerDTO, UpdateCustomerDTO } from '../../types/hotel.types';
 import { validateAadhaar, validatePhone, normalizeAadhaar, normalizePhone } from '../utils/validators';
 
@@ -97,6 +98,62 @@ export const customerService = {
    */
   async delete(id: string): Promise<ICustomerDocument | null> {
     return Customer.findByIdAndDelete(id);
+  },
+
+  /**
+   * Update customer's totalSpent based on all completed bookings
+   */
+  async updateTotalSpent(customerId: string): Promise<void> {
+    // Find all completed bookings for this customer
+    const completedBookings = await Booking.find({
+      customerId,
+      checkOutDate: { $exists: true, $ne: null },
+    }).lean();
+
+    // Calculate total spent from all completed bookings
+    const totalSpent = completedBookings.reduce((sum, booking: any) => {
+      return sum + (booking.totalAmount || 0);
+    }, 0);
+
+    // Get customer to check if customerData exists
+    const customer = await Customer.findById(customerId);
+    if (!customer) {
+      return;
+    }
+
+    // Initialize customerData if it doesn't exist
+    if (!customer.customerData) {
+      customer.customerData = {
+        ratings: [],
+        stays: 0,
+        totalSpent: 0,
+      };
+    }
+
+    // Update customer's totalSpent
+    customer.customerData.totalSpent = totalSpent;
+    await customer.save();
+  },
+
+  /**
+   * Backfill totalSpent for all customers (useful for fixing existing data)
+   */
+  async backfillTotalSpentForAllCustomers(): Promise<{ updated: number; errors: number }> {
+    const customers = await Customer.find().lean();
+    let updated = 0;
+    let errors = 0;
+
+    for (const customer of customers) {
+      try {
+        await this.updateTotalSpent(customer._id.toString());
+        updated++;
+      } catch (error) {
+        console.error(`Error updating totalSpent for customer ${customer._id}:`, error);
+        errors++;
+      }
+    }
+
+    return { updated, errors };
   },
 };
 

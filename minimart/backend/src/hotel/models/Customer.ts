@@ -32,6 +32,48 @@ const CustomerSchema = new Schema<ICustomerDocument>(
       type: String,
       trim: true,
     },
+    customerData: {
+      ratings: [
+        {
+          bookingId: {
+            type: Schema.Types.ObjectId,
+            ref: 'Booking',
+            required: true,
+          },
+          stars: {
+            type: Number,
+            required: true,
+            min: 1,
+            max: 5,
+          },
+          notes: {
+            type: String,
+            trim: true,
+            default: '',
+          },
+          ratedAt: {
+            type: Date,
+            default: Date.now,
+          },
+          roomNumber: {
+            type: String,
+            trim: true,
+          },
+          stayDuration: {
+            type: Number,
+            default: 0,
+          },
+        },
+      ],
+      stays: {
+        type: Number,
+        default: 0,
+      },
+      totalSpent: {
+        type: Number,
+        default: 0,
+      },
+    },
   },
   {
     timestamps: true,

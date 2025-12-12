@@ -481,7 +481,7 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
 
         {/* Payment Ledger */}
         {booking.ledger && booking.ledger.length > 0 && (
-          <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+          <div className="bg-slate-800/50 p-4 border border-slate-700">
             <div className="flex items-center gap-3 mb-4">
               <CreditCard className="w-5 h-5 text-purple-400" />
               <h4 className="font-semibold text-white">Payment Ledger</h4>

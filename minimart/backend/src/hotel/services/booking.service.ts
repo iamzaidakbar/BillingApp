@@ -253,7 +253,10 @@ export const bookingService = {
       throw new Error('Booking already checked out');
     }
 
-    const checkOutDate = data.checkOutDate || new Date();
+    // Convert checkOutDate to Date object if it's a string
+    const checkOutDate = data.checkOutDate 
+      ? (typeof data.checkOutDate === 'string' ? new Date(data.checkOutDate) : data.checkOutDate)
+      : new Date();
     const checkInDate = new Date(booking.checkInDate);
 
     // Validate check-out date
@@ -359,6 +362,14 @@ export const bookingService = {
       'warning',
       { roomId: roomId.toString(), bookingId: booking._id.toString() }
     );
+
+    // Update customer's totalSpent
+    const customerId = typeof updatedBooking.customerId === 'object' 
+      ? updatedBooking.customerId._id 
+      : updatedBooking.customerId;
+    if (customerId) {
+      await customerService.updateTotalSpent(customerId.toString());
+    }
 
     // Check for payment pending notification
     if (updatedBooking.paymentStatus !== 'paid') {
@@ -539,6 +550,111 @@ export const bookingService = {
     if (!updatedBooking) {
       throw new Error('Failed to update booking');
     }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Rate a guest stay and save to customer data
+   */
+  async rateStay(bookingId: string, rating: { stars: number; notes?: string }): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId)
+      .populate('customerId')
+      .populate('roomId')
+      .lean() as unknown as IBookingDocument & { customerId: any; roomId: any };
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    const customerId = typeof booking.customerId === 'object' 
+      ? booking.customerId._id 
+      : booking.customerId;
+
+    if (!customerId) {
+      throw new Error('Customer not found in booking');
+    }
+
+    // Get customer
+    const Customer = (await import('../models/Customer')).default;
+    const customer = await Customer.findById(customerId);
+    if (!customer) {
+      throw new Error('Customer not found');
+    }
+
+    // Calculate stay duration
+    const checkInDate = new Date(booking.checkInDate);
+    const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const stayDuration = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    // Get room number
+    const roomNumber = typeof booking.roomId === 'object' 
+      ? booking.roomId.roomNumber 
+      : 'N/A';
+
+    // Update booking with rating
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        stayRating: {
+          stars: rating.stars,
+          notes: rating.notes || '',
+          ratedAt: new Date(),
+        },
+      },
+      { new: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    // Initialize customerData if it doesn't exist
+    if (!customer.customerData) {
+      customer.customerData = {
+        ratings: [],
+        stays: 0,
+        totalSpent: 0,
+      };
+    }
+
+    // Add rating to customer data
+    if (!customer.customerData.ratings) {
+      customer.customerData.ratings = [];
+    }
+
+    // Check if rating already exists for this booking
+    const existingRatingIndex = customer.customerData.ratings.findIndex(
+      (r: any) => r.bookingId.toString() === bookingId
+    );
+
+    const ratingEntry = {
+      bookingId: bookingId,
+      stars: rating.stars,
+      notes: rating.notes || '',
+      ratedAt: new Date(),
+      roomNumber: roomNumber,
+      stayDuration: stayDuration,
+    };
+
+    if (existingRatingIndex >= 0) {
+      // Update existing rating
+      customer.customerData.ratings[existingRatingIndex] = ratingEntry;
+    } else {
+      // Add new rating
+      customer.customerData.ratings.push(ratingEntry);
+    }
+
+    // Update stays count (count unique bookings)
+    const uniqueBookings = new Set(
+      customer.customerData.ratings.map((r: any) => r.bookingId.toString())
+    );
+    customer.customerData.stays = uniqueBookings.size;
+
+    // Update totalSpent from all completed bookings
+    await customerService.updateTotalSpent(customerId.toString());
+
+    await customer.save();
 
     return updatedBooking;
   },

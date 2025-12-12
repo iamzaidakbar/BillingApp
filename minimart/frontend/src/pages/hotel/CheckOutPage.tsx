@@ -138,12 +138,16 @@ export function CheckOutPage() {
 
   const filteredBookings = bookings.filter((booking) => {
     const query = searchQuery.toLowerCase();
-    const customerName = typeof booking.customerId === 'object' ? booking.customerId.fullName : '';
-    const roomNumber = typeof booking.roomId === 'object' ? booking.roomId.roomNumber : '';
+    const customerName = (typeof booking.customerId === 'object' && booking.customerId !== null) 
+      ? booking.customerId.fullName || '' 
+      : '';
+    const roomNumber = (typeof booking.roomId === 'object' && booking.roomId !== null) 
+      ? booking.roomId.roomNumber || '' 
+      : '';
     return customerName.toLowerCase().includes(query) || roomNumber.toLowerCase().includes(query);
   });
 
-  const selectedRoom = selectedBooking && typeof selectedBooking.roomId === 'object' ? selectedBooking.roomId : null;
+  const selectedRoom = selectedBooking && (typeof selectedBooking.roomId === 'object' && selectedBooking.roomId !== null) ? selectedBooking.roomId : null;
   const nights = selectedBooking ? calculateNights(selectedBooking.checkInDate) : 0;
   const roomStayTotal = selectedRoom ? nights * selectedRoom.pricePerNight : 0;
   const miniMartTotal = selectedBooking?.miniMartTotal || 0;
@@ -174,8 +178,8 @@ export function CheckOutPage() {
           </div>
           <div className="space-y-2 max-h-[500px] overflow-y-auto">
             {filteredBookings.map((booking) => {
-              const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
-              const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+              const customer = (typeof booking.customerId === 'object' && booking.customerId !== null) ? booking.customerId : null;
+              const room = (typeof booking.roomId === 'object' && booking.roomId !== null) ? booking.roomId : null;
               return (
                 <button
                   key={booking._id}
