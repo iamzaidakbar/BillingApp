@@ -17,6 +17,7 @@ export function SilentCheckinFormPage() {
     noOfGuests: 1,
     reason: '',
   });
+  const [guestsInput, setGuestsInput] = useState('1');
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -140,8 +141,28 @@ export function SilentCheckinFormPage() {
               <input
                 type="number"
                 min="1"
-                value={formData.noOfGuests}
-                onChange={(e) => setFormData({ ...formData, noOfGuests: parseInt(e.target.value) || 1 })}
+                value={guestsInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setGuestsInput(value);
+                  if (value === '') {
+                    setFormData({ ...formData, noOfGuests: 1 });
+                  } else {
+                    const numValue = parseInt(value);
+                    if (!isNaN(numValue) && numValue >= 1) {
+                      setFormData({ ...formData, noOfGuests: numValue });
+                    }
+                  }
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (!value || value === '' || parseInt(value) < 1) {
+                    setGuestsInput('1');
+                    setFormData({ ...formData, noOfGuests: 1 });
+                  } else {
+                    setGuestsInput(value);
+                  }
+                }}
                 required
                 className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
               />

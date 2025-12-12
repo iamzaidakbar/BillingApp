@@ -127,7 +127,7 @@ export const silentCheckinService = {
       checkOutDate,
       reasonForVisit: request.reason,
       numberOfGuests: request.noOfGuests,
-      idProofType: 'aadhaar',
+      idProofType: 'adhaar',
       idProofNumber: request.aadhaar,
       paymentStatus: 'unpaid',
       totalAmount: initialRoomTotal,
