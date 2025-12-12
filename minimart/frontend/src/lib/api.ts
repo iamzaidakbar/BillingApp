@@ -375,4 +375,20 @@ export const notifications = {
 // Export hotel API
 export const hotel = hotelApi;
 
+// User Favorites API
+export const favorites = {
+  get: async (): Promise<string[]> => {
+    const response = await api.get<ApiResponse<string[]>>('/user/favorites');
+    return response.data.data;
+  },
+  add: async (routeId: string): Promise<string[]> => {
+    const response = await api.post<ApiResponse<string[]>>('/user/favorites/add', { routeId });
+    return response.data.data;
+  },
+  remove: async (routeId: string): Promise<string[]> => {
+    const response = await api.post<ApiResponse<string[]>>('/user/favorites/remove', { routeId });
+    return response.data.data;
+  },
+};
+
 export default api;

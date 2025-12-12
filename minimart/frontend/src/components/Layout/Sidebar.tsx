@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import {
   LayoutDashboard,
   FolderTree,
@@ -12,17 +13,26 @@ import {
   LogIn,
   LogOut,
   Calendar,
+  Star,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
+import { favorites } from '../../lib/api';
+import showToast from '../../lib/toast';
 
-const minimartItems = [
+interface SidebarItem {
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+}
+
+const minimartItems: SidebarItem[] = [
   { to: '/admin/pos', icon: ShoppingCart, label: 'POS' },
   { to: '/admin/items', icon: Package, label: 'Inventory' },
   { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
   { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
 ];
 
-const hotelItems = [
+const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/customers', icon: Users, label: 'Customers' },
   { to: '/admin/hotel/rooms', icon: Bed, label: 'Rooms' },
   { to: '/admin/hotel/checkin', icon: LogIn, label: 'Check-In' },
@@ -33,9 +43,150 @@ const hotelItems = [
   { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
 ];
 
+// Combine all items for easy access
+const allItems: SidebarItem[] = [...minimartItems, ...hotelItems];
+
 export function Sidebar() {
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
   const location = useLocation();
+  const [userFavorites, setUserFavorites] = useState<string[]>([]);
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+
+  // Fetch favorites on mount
+  useEffect(() => {
+    fetchFavorites();
+  }, []);
+
+  const fetchFavorites = async () => {
+    try {
+      const favs = await favorites.get();
+      setUserFavorites(favs);
+    } catch (error) {
+      console.error('Failed to fetch favorites:', error);
+    }
+  };
+
+  const toggleFavorite = useCallback(
+    async (routeId: string, e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Prevent favoriting dashboard
+      if (routeId === '/admin' || routeId === '/admin/') {
+        return;
+      }
+
+      const isFavorite = userFavorites.includes(routeId);
+      const previousFavorites = [...userFavorites];
+
+      // Optimistic update
+      if (isFavorite) {
+        setUserFavorites(userFavorites.filter((fav) => fav !== routeId));
+      } else {
+        setUserFavorites([...userFavorites, routeId]);
+      }
+
+      try {
+        if (isFavorite) {
+          await favorites.remove(routeId);
+          showToast.success('Removed from favorites');
+        } else {
+          await favorites.add(routeId);
+          showToast.success('Added to favorites');
+        }
+      } catch (error) {
+        // Revert on error
+        setUserFavorites(previousFavorites);
+        console.error('Failed to toggle favorite:', error);
+        showToast.error('Failed to update favorite');
+      }
+    },
+    [userFavorites]
+  );
+
+  // Get favorite items
+  const favoriteItems = allItems.filter((item) => userFavorites.includes(item.to));
+
+  // Get non-favorite items (excluding favorites)
+  const nonFavoriteMinimartItems = minimartItems.filter((item) => !userFavorites.includes(item.to));
+  const nonFavoriteHotelItems = hotelItems.filter((item) => !userFavorites.includes(item.to));
+
+  // Render a sidebar item with favorite star
+  const renderSidebarItem = (
+    item: SidebarItem,
+    isActive: boolean,
+    isFavorite: boolean,
+    showStar: boolean = true
+  ) => {
+    const Icon = item.icon;
+    return (
+      <div
+        key={item.to}
+        className="group relative"
+        onMouseEnter={() => setHoveredItem(item.to)}
+        onMouseLeave={() => setHoveredItem(null)}
+      >
+        <NavLink
+          to={item.to}
+          title={isCollapsed ? item.label : undefined}
+          onClick={isMobile ? toggleSidebar : undefined}
+          className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+            isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
+          } ${
+            isActive
+              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
+          }`}
+        >
+          <Icon className="w-5 h-5 flex-shrink-0" />
+          <span
+            className={`whitespace-nowrap transition-all duration-300 ${
+              isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
+            }`}
+          >
+            {item.label}
+          </span>
+        </NavLink>
+        {/* Favorite Star */}
+        {showStar && !isCollapsed && (
+          <button
+            onClick={(e) => toggleFavorite(item.to, e)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleFavorite(item.to, e as any);
+              }
+            }}
+            className={`absolute right-3 inset-y-0 flex items-center transition-opacity duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900 rounded ${
+              hoveredItem === item.to || isFavorite
+                ? 'opacity-100'
+                : 'opacity-0 group-hover:opacity-100'
+            }`}
+            aria-label={isFavorite ? `Remove ${item.label} from favorites` : `Add ${item.label} to favorites`}
+            tabIndex={0}
+          >
+            <Star
+              className={`w-4 h-4 transition-colors ${
+                isFavorite ? 'text-yellow-400 fill-current' : 'text-slate-400 hover:text-yellow-400'
+              }`}
+              fill={isFavorite ? 'currentColor' : 'none'}
+            />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  // Check if item is active
+  const isItemActive = (item: SidebarItem): boolean => {
+    if (item.to === '/admin/hotel/reports/stays') {
+      return location.pathname === '/admin/hotel/reports/stays' || location.pathname.startsWith('/admin/hotel/reports/stays/');
+    } else if (item.to === '/admin/hotel/reports') {
+      return location.pathname === '/admin/hotel/reports' && !location.pathname.startsWith('/admin/hotel/reports/stays');
+    } else {
+      return location.pathname === item.to || (location.pathname.startsWith(item.to + '/') && item.to !== '/admin/hotel/reports');
+    }
+  };
 
   return (
     <>
@@ -60,72 +211,40 @@ export function Sidebar() {
           }
         `}
       >
-      {/* Logo */}
-      <div className="h-16 flex items-center border-b border-slate-700/50">
-        <div
-          className={`flex items-center gap-3 transition-all duration-300 ${
-            isCollapsed ? 'px-0 w-full justify-center' : 'px-4'
-          }`}
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-            <Store className="w-5 h-5 text-white" />
-          </div>
+        {/* Logo */}
+        <div className="h-16 flex items-center border-b border-slate-700/50">
           <div
-            className={`overflow-hidden transition-all duration-300 ${
-              isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'
+            className={`flex items-center gap-3 transition-all duration-300 ${
+              isCollapsed ? 'px-0 w-full justify-center' : 'px-4'
             }`}
           >
-            <h1 className="text-lg font-bold text-white tracking-tight whitespace-nowrap">
-              MiniMart
-            </h1>
-            <p className="text-xs text-slate-400 whitespace-nowrap">Admin Panel</p>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
+              <Store className="w-5 h-5 text-white" />
+            </div>
+            <div
+              className={`overflow-hidden transition-all duration-300 ${
+                isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'
+              }`}
+            >
+              <h1 className="text-lg font-bold text-white tracking-tight whitespace-nowrap">
+                MiniMart
+              </h1>
+              <p className="text-xs text-slate-400 whitespace-nowrap">Admin Panel</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 py-4 px-2 space-y-2 overflow-y-auto overflow-x-hidden">
-        {/* Dashboard */}
-        <NavLink
-          to="/admin"
-          end
-          title={isCollapsed ? 'Dashboard' : undefined}
-          onClick={isMobile ? toggleSidebar : undefined}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
-              isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3'
-            } ${
-              isActive
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
-            }`
-          }
-        >
-          <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
-          <span
-            className={`whitespace-nowrap transition-all duration-300 ${
-              isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
-            }`}
-          >
-            Dashboard
-          </span>
-        </NavLink>
-
-        {/* MiniMart Section */}
-        {!isCollapsed && (
-          <div className="px-4 py-2">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
-          </div>
-        )}
-        {minimartItems.map((item) => (
+        {/* Navigation */}
+        <nav className="flex-1 py-4 px-2 space-y-2 overflow-y-auto overflow-x-hidden">
+          {/* Dashboard */}
           <NavLink
-            key={item.to}
-            to={item.to}
-            title={isCollapsed ? item.label : undefined}
+            to="/admin"
+            end
+            title={isCollapsed ? 'Dashboard' : undefined}
             onClick={isMobile ? toggleSidebar : undefined}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
-                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
+                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3'
               } ${
                 isActive
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
@@ -133,76 +252,70 @@ export function Sidebar() {
               }`
             }
           >
-            <item.icon className="w-5 h-5 flex-shrink-0" />
+            <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
             <span
               className={`whitespace-nowrap transition-all duration-300 ${
                 isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
               }`}
             >
-              {item.label}
+              Dashboard
             </span>
           </NavLink>
-        ))}
 
-        {/* Hotel Section */}
-        {!isCollapsed && (
-          <div className="px-4 py-2 mt-4">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
+          {/* Favorites Section */}
+          {!isCollapsed && favoriteItems.length > 0 && (
+            <>
+              <div className="px-4 py-2">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Favorites</p>
+              </div>
+              {favoriteItems.map((item) => {
+                const isActive = isItemActive(item);
+                const isFavorite = userFavorites.includes(item.to);
+                return renderSidebarItem(item, isActive, isFavorite, true);
+              })}
+              <div className="px-4 py-2">
+                <div className="h-px bg-slate-700/50" />
+              </div>
+            </>
+          )}
+
+          {/* MiniMart Section */}
+          {!isCollapsed && (
+            <div className="px-4 py-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
+            </div>
+          )}
+          {nonFavoriteMinimartItems.map((item) => {
+            const isActive = isItemActive(item);
+            const isFavorite = userFavorites.includes(item.to);
+            return renderSidebarItem(item, isActive, isFavorite, true);
+          })}
+
+          {/* Hotel Section */}
+          {!isCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
+            </div>
+          )}
+          {nonFavoriteHotelItems.map((item) => {
+            const isActive = isItemActive(item);
+            const isFavorite = userFavorites.includes(item.to);
+            return renderSidebarItem(item, isActive, isFavorite, true);
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div
+          className={`border-t border-slate-700/50 transition-all duration-300 overflow-hidden ${
+            isCollapsed ? 'p-0 h-0' : 'p-3'
+          }`}
+        >
+          <div className="px-3 py-2 rounded-xl bg-slate-800/50">
+            <p className="text-xs text-slate-500">Version 1.0.0</p>
+            <p className="text-xs text-slate-400 mt-0.5">© 2025 MiniMart</p>
           </div>
-        )}
-        {hotelItems.map((item) => {
-          // Fix active state for reports routes - prevent double highlighting
-          let isActive = false;
-          if (item.to === '/admin/hotel/reports/stays') {
-            // Only active if exactly on stays page or sub-pages
-            isActive = location.pathname === '/admin/hotel/reports/stays' || location.pathname.startsWith('/admin/hotel/reports/stays/');
-          } else if (item.to === '/admin/hotel/reports') {
-            // Only active if on reports page but NOT on stays
-            isActive = location.pathname === '/admin/hotel/reports' && !location.pathname.startsWith('/admin/hotel/reports/stays');
-          } else {
-            // For other routes, use standard matching
-            isActive = location.pathname === item.to || (location.pathname.startsWith(item.to + '/') && item.to !== '/admin/hotel/reports');
-          }
-
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              title={isCollapsed ? item.label : undefined}
-              onClick={isMobile ? toggleSidebar : undefined}
-              className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
-                isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
-              } ${
-                isActive
-                  ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              <item.icon className="w-5 h-5 flex-shrink-0" />
-              <span
-                className={`whitespace-nowrap transition-all duration-300 ${
-                  isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
-                }`}
-              >
-                {item.label}
-              </span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      {/* Footer */}
-      <div
-        className={`border-t border-slate-700/50 transition-all duration-300 overflow-hidden ${
-          isCollapsed ? 'p-0 h-0' : 'p-3'
-        }`}
-      >
-        <div className="px-3 py-2 rounded-xl bg-slate-800/50">
-          <p className="text-xs text-slate-500">Version 1.0.0</p>
-          <p className="text-xs text-slate-400 mt-0.5">© 2025 MiniMart</p>
         </div>
-      </div>
-    </aside>
+      </aside>
     </>
   );
 }

@@ -9,6 +9,7 @@ import saleRoutes from './sale.routes';
 import reportRoutes from '../reports/report.routes';
 import hotelRoutes from '../hotel/routes';
 import notificationRoutes from './notification.routes';
+import favoritesRoutes from './favorites.routes';
 
 const router = Router();
 
@@ -47,5 +48,8 @@ router.use('/hotel', authMiddleware, hotelRoutes);
 
 // Notification routes - protected
 router.use('/notifications', authMiddleware, notificationRoutes);
+
+// User favorites routes - protected
+router.use('/user/favorites', favoritesRoutes);
 
 export default router;

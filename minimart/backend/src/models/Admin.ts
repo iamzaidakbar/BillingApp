@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 export interface IAdminDocument extends mongoose.Document {
   username: string;
   password: string;
+  favorites: string[];
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -25,6 +26,10 @@ const AdminSchema = new Schema<IAdminDocument>(
       required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
       select: false, // Don't return password by default
+    },
+    favorites: {
+      type: [String],
+      default: [],
     },
   },
   {
