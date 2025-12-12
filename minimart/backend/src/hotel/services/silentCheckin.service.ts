@@ -12,18 +12,14 @@ import { validateAadhaar, normalizeAadhaar, normalizePhone } from '../utils/vali
 export const silentCheckinService = {
   /**
    * Generate a token for QR code
+   * Always uses hosted URL - no localhost fallback
    */
   async generateToken(): Promise<{ token: string; url: string }> {
     // Generate a unique token (using timestamp + random)
     const token = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
     
-    // Get base URL from environment variable
-    // In production, set FRONTEND_URL to your hosted frontend URL (e.g., https://yourdomain.com)
-    // In development, it defaults to localhost
-    const baseUrl = process.env.FRONTEND_URL || 
-      (process.env.NODE_ENV === 'production' 
-        ? 'https://desizaika.up.railway.app' // Replace with your actual production URL
-        : 'http://localhost:5173');
+    // Always use hosted URL - prioritize FRONTEND_URL env var, fallback to production URL
+    const baseUrl = process.env.FRONTEND_URL || 'https://desizaika.up.railway.app';
     
     // Ensure URL doesn't have trailing slash
     const cleanBaseUrl = baseUrl.replace(/\/$/, '');
