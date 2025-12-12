@@ -233,6 +233,14 @@ const hotelApi = {
       const response = await api.get<ApiResponse<Booking>>(`/hotel/bookings/${id}`);
       return response.data.data;
     },
+    getInvoice: async (id: string): Promise<any> => {
+      const response = await api.get<ApiResponse<any>>(`/hotel/bookings/${id}/invoice`);
+      return response.data.data;
+    },
+    addPayment: async (id: string, data: { amount: number; method: string; notes?: string }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<{ booking: Booking }>>(`/hotel/bookings/${id}/add-payment`, data);
+      return response.data.data.booking;
+    },
   },
 
   // Payments
@@ -296,11 +304,19 @@ const hotelApi = {
     },
   },
 
+  // Reports Summary
+  reports: {
+    getSummary: async (): Promise<any> => {
+      const response = await api.get<ApiResponse<any>>('/hotel/reports/summary');
+      return response.data.data;
+    },
+  },
+
   // Booking adjustments
   reschedule: async (data: {
     bookingId: string;
     newCheckInDate: string;
-    newCheckOutDate: string;
+    newCheckOutDate: string | null;
   }): Promise<Booking> => {
     const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/reschedule', data);
     return response.data.data;

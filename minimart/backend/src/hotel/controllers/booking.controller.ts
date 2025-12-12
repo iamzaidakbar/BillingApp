@@ -235,11 +235,11 @@ export const bookingController = {
     try {
       const { bookingId, newCheckInDate, newCheckOutDate } = req.body;
 
-      if (!bookingId || !newCheckInDate || !newCheckOutDate) {
+      if (!bookingId || !newCheckInDate) {
         res.status(400).json({
           success: false,
           error: 'Validation Error',
-          message: 'bookingId, newCheckInDate, and newCheckOutDate are required',
+          message: 'bookingId and newCheckInDate are required',
         });
         return;
       }
@@ -247,7 +247,7 @@ export const bookingController = {
       const booking = await bookingService.reschedule({
         bookingId,
         newCheckInDate: new Date(newCheckInDate),
-        newCheckOutDate: new Date(newCheckOutDate),
+        newCheckOutDate: newCheckOutDate ? new Date(newCheckOutDate) : undefined,
       });
 
       res.json({
@@ -297,6 +297,63 @@ export const bookingController = {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to adjust stay';
       const statusCode = message.includes('not found') || message.includes('already booked') || message.includes('must be') ? 400 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
+   * POST /api/hotel/bookings/:id/add-payment
+   * Add payment to a booking (pre-payment)
+   */
+  async addPayment(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { amount, method, notes } = req.body;
+
+      if (!amount || typeof amount !== 'number' || amount <= 0) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Payment amount must be greater than 0',
+        });
+        return;
+      }
+
+      if (!method || !['cash', 'upi', 'card'].includes(method)) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Payment method must be one of: cash, upi, card',
+        });
+        return;
+      }
+
+      const paymentService = (await import('../services/payment.service')).default;
+      const payment = await paymentService.addPayment({
+        bookingId: id,
+        amount,
+        method,
+      });
+
+      // Fetch updated booking
+      const updatedBooking = await bookingService.getById(id);
+
+      res.json({
+        success: true,
+        data: {
+          payment,
+          booking: updatedBooking,
+        },
+        message: 'Payment recorded successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to add payment';
+      const statusCode = message.includes('not found') || message.includes('must') ? 400 : 500;
       
       res.status(statusCode).json({
         success: false,

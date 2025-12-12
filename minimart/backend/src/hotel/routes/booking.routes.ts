@@ -68,5 +68,12 @@ router.post('/reschedule', bookingController.reschedule);
  */
 router.post('/adjust-stay', bookingController.adjustStay);
 
+/**
+ * @route   POST /api/hotel/bookings/:id/add-payment
+ * @desc    Add payment to a booking (pre-payment)
+ * @access  Protected (JWT)
+ */
+router.post('/:id/add-payment', validateObjectId('id'), bookingController.addPayment);
+
 export default router;
 

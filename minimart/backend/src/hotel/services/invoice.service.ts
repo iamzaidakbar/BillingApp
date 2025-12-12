@@ -105,13 +105,13 @@ export const invoiceService = {
     return {
       hotelInfo: {
         name: 'Rumz Residency',
-        address: '123 Main Street, City, State - 123456',
-        phone: '+91 9876543210',
+        address: 'Khayam Colony, Srinagar, JK - 190001',
+        phone: '+91 9149419443',
       },
       shopInfo: {
         name: 'Desi Zaika',
-        address: '123 Main Street, City, State - 123456',
-        phone: '+91 9876543210',
+        address: 'Khayam Colony, Srinagar, JK - 190001',
+        phone: '+91 9149419443',
       },
       booking: {
         bookingId: booking._id.toString(),

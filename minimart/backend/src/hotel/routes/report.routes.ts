@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import stayReportController from '../controllers/stayReport.controller';
 import timelineController from '../controllers/timeline.controller';
+import reportController from '../controllers/report.controller';
 
 const router = Router();
 
@@ -17,6 +18,13 @@ router.get('/stays', stayReportController.getAll);
  * @access  Protected (JWT)
  */
 router.get('/timeline', timelineController.getTimeline);
+
+/**
+ * @route   GET /api/hotel/reports/summary
+ * @desc    Get hotel reports summary
+ * @access  Protected (JWT)
+ */
+router.get('/summary', reportController.getSummary);
 
 export default router;
 

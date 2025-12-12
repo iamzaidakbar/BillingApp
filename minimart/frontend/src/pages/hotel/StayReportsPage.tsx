@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Search, Calendar, FileText, Eye, RefreshCw } from 'lucide-react';
 import { hotel } from '../../lib/api';
-import { StayReport } from '../../types/hotel';
+import { StayReport, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
+import InvoiceModal from '../../components/hotel/InvoiceModal';
 
 export function StayReportsPage() {
   const [reports, setReports] = useState<StayReport[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceData | null>(null);
+  const [loadingInvoice, setLoadingInvoice] = useState(false);
   const [filters, setFilters] = useState({
     customerName: '',
     roomNumber: '',
@@ -81,6 +84,19 @@ export function StayReportsPage() {
       month: 'short',
       day: 'numeric',
     });
+  };
+
+  const handleViewDetails = async (report: StayReport) => {
+    try {
+      setLoadingInvoice(true);
+      const invoiceData = await hotel.invoice.get(report.bookingId);
+      setSelectedInvoice(invoiceData);
+    } catch (error) {
+      console.error('Failed to fetch invoice:', error);
+      showToast.error('Failed to load invoice details');
+    } finally {
+      setLoadingInvoice(false);
+    }
   };
 
   return (
@@ -224,11 +240,9 @@ export function StayReportsPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <button
-                        onClick={() => {
-                          // Navigate to booking details or show modal
-                          showToast.info('View details feature coming soon');
-                        }}
-                        className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors"
+                        onClick={() => handleViewDetails(report)}
+                        disabled={loadingInvoice}
+                        className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors disabled:opacity-50"
                         title="View Details"
                       >
                         <Eye className="w-4 h-4" />
@@ -269,6 +283,15 @@ export function StayReportsPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Invoice Modal */}
+      {selectedInvoice && (
+        <InvoiceModal
+          invoiceData={selectedInvoice}
+          customerPhone={selectedInvoice.customer.phone}
+          onClose={() => setSelectedInvoice(null)}
+        />
       )}
     </div>
   );

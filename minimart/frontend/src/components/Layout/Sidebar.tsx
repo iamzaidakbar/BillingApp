@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderTree,
@@ -35,6 +35,7 @@ const hotelItems = [
 
 export function Sidebar() {
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
+  const location = useLocation();
 
   return (
     <>
@@ -149,32 +150,45 @@ export function Sidebar() {
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
           </div>
         )}
-        {hotelItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            title={isCollapsed ? item.label : undefined}
-            onClick={isMobile ? toggleSidebar : undefined}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+        {hotelItems.map((item) => {
+          // Fix active state for reports routes - prevent double highlighting
+          let isActive = false;
+          if (item.to === '/admin/hotel/reports/stays') {
+            // Only active if exactly on stays page or sub-pages
+            isActive = location.pathname === '/admin/hotel/reports/stays' || location.pathname.startsWith('/admin/hotel/reports/stays/');
+          } else if (item.to === '/admin/hotel/reports') {
+            // Only active if on reports page but NOT on stays
+            isActive = location.pathname === '/admin/hotel/reports' && !location.pathname.startsWith('/admin/hotel/reports/stays');
+          } else {
+            // For other routes, use standard matching
+            isActive = location.pathname === item.to || (location.pathname.startsWith(item.to + '/') && item.to !== '/admin/hotel/reports');
+          }
+
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              title={isCollapsed ? item.label : undefined}
+              onClick={isMobile ? toggleSidebar : undefined}
+              className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
                 isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
               } ${
                 isActive
                   ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                   : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
-              }`
-            }
-          >
-            <item.icon className="w-5 h-5 flex-shrink-0" />
-            <span
-              className={`whitespace-nowrap transition-all duration-300 ${
-                isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
               }`}
             >
-              {item.label}
-            </span>
-          </NavLink>
-        ))}
+              <item.icon className="w-5 h-5 flex-shrink-0" />
+              <span
+                className={`whitespace-nowrap transition-all duration-300 ${
+                  isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
+                }`}
+              >
+                {item.label}
+              </span>
+            </NavLink>
+          );
+        })}
       </nav>
 
       {/* Footer */}

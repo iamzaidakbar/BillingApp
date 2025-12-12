@@ -49,8 +49,14 @@ export const timelineService = {
         return { status: 'maintenance', color: '#dc2626' };
       }
 
+      // Only mark as completed if checkout date is in the past
       if (checkOut) {
-        return { status: 'completed', color: '#9ca3af' };
+        const checkOutDate = new Date(checkOut);
+        checkOutDate.setHours(0, 0, 0, 0);
+        if (checkOutDate < now) {
+          return { status: 'completed', color: '#9ca3af' };
+        }
+        // If checkout is in future, treat as active/upcoming based on check-in
       }
 
       const checkInDate = new Date(checkIn);

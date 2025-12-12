@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Calendar, RefreshCw, Maximize2, Plus, Bed } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { TimelineRoom, TimelineBooking, Booking } from '../../types/hotel';
@@ -8,12 +8,23 @@ import BookingDetailModal from '../../components/hotel/BookingDetailModal';
 
 type ZoomMode = 'day' | 'week' | 'month' | 'fit';
 
-interface DragState {
-  isDragging: boolean;
-  bookingId: string | null;
-  startX: number;
-  startLeft: number;
-  isResizing: 'left' | 'right' | null;
+const DAY_WIDTH = 60; // Fixed width per day column
+
+// Status color mapping with opacity
+const STATUS_COLORS: Record<string, { bg: string; border: string }> = {
+  active: { bg: 'rgba(59, 130, 246, 0.85)', border: 'rgba(59, 130, 246, 0.5)' }, // blue
+  upcoming: { bg: 'rgba(34, 197, 94, 0.85)', border: 'rgba(34, 197, 94, 0.5)' }, // green
+  overdue: { bg: 'rgba(249, 115, 22, 0.85)', border: 'rgba(249, 115, 22, 0.5)' }, // orange
+  completed: { bg: 'rgba(156, 163, 175, 0.85)', border: 'rgba(156, 163, 175, 0.5)' }, // gray
+  maintenance: { bg: 'rgba(220, 38, 38, 0.7)', border: 'rgba(220, 38, 38, 0.4)' }, // red
+};
+
+interface TooltipState {
+  booking: TimelineBooking;
+  room: TimelineRoom;
+  x: number;
+  y: number;
+  miniMartTotal?: number;
 }
 
 export function TimelineViewPage() {
@@ -22,16 +33,9 @@ export function TimelineViewPage() {
   const [loading, setLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [selectedBookingForModal, setSelectedBookingForModal] = useState<TimelineBooking | null>(null);
-  const [zoomMode, setZoomMode] = useState<ZoomMode>('week');
+  const [zoomMode, setZoomMode] = useState<ZoomMode>('month');
   const [dateRange, setDateRange] = useState<{ start: Date; end: Date } | null>(null);
-  const [dragState, setDragState] = useState<DragState>({
-    isDragging: false,
-    bookingId: null,
-    startX: 0,
-    startLeft: 0,
-    isResizing: null,
-  });
-  const [hoveredBooking, setHoveredBooking] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -49,8 +53,6 @@ export function TimelineViewPage() {
       setLoading(true);
       const data = await hotel.timeline.get();
       setTimeline(data);
-
-      // Calculate date range based on zoom mode
       calculateDateRange(data, zoomMode);
     } catch (error) {
       console.error('Failed to fetch timeline:', error);
@@ -61,28 +63,6 @@ export function TimelineViewPage() {
   };
 
   const calculateDateRange = (data: TimelineRoom[], mode: ZoomMode) => {
-    if (data.length === 0) {
-      const today = new Date();
-      setDateRange({ start: new Date(today), end: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000) });
-      return;
-    }
-
-    const allDates: Date[] = [];
-    data.forEach((room) => {
-      room.bookings.forEach((booking) => {
-        const checkIn = ensureDate(booking.checkInDate);
-        if (checkIn) allDates.push(checkIn);
-        const checkOut = booking.checkOutDate ? ensureDate(booking.checkOutDate) : new Date();
-        if (checkOut) allDates.push(checkOut);
-      });
-    });
-
-    if (allDates.length === 0) {
-      const today = new Date();
-      setDateRange({ start: new Date(today), end: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000) });
-      return;
-    }
-
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -90,12 +70,28 @@ export function TimelineViewPage() {
     let end: Date;
 
     if (mode === 'fit') {
-      const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())));
-      const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())));
-      minDate.setDate(minDate.getDate() - 1);
-      maxDate.setDate(maxDate.getDate() + 1);
-      start = minDate;
-      end = maxDate;
+      const allDates: Date[] = [];
+      data.forEach((room) => {
+        room.bookings.forEach((booking) => {
+          const checkIn = ensureDate(booking.checkInDate);
+          if (checkIn) allDates.push(checkIn);
+          const checkOut = booking.checkOutDate ? ensureDate(booking.checkOutDate) : new Date();
+          if (checkOut) allDates.push(checkOut);
+        });
+      });
+
+      if (allDates.length === 0) {
+        start = new Date(today);
+        end = new Date(today);
+        end.setDate(end.getDate() + 7);
+      } else {
+        const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())));
+        const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())));
+        minDate.setDate(minDate.getDate() - 1);
+        maxDate.setDate(maxDate.getDate() + 1);
+        start = minDate;
+        end = maxDate;
+      }
     } else if (mode === 'day') {
       start = new Date(today);
       end = new Date(today);
@@ -125,45 +121,36 @@ export function TimelineViewPage() {
     }
   }, [zoomMode]);
 
-  const getDaysBetween = (start: Date | string | null, end: Date | string | null): number => {
-    const startDate = ensureDate(start);
-    const endDate = ensureDate(end);
-    if (!startDate || !endDate) return 0;
-    return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-  };
+  // Generate date array for grid
+  const timelineDates = useMemo(() => {
+    if (!dateRange) return [];
+    const dates: Date[] = [];
+    const current = new Date(dateRange.start);
+    const end = new Date(dateRange.end);
 
-  const getDatePosition = (date: Date | string | null): number => {
-    if (!dateRange) return 0;
+    while (current < end) {
+      dates.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+    return dates;
+  }, [dateRange]);
+
+  // Get date index in timeline
+  const getDateIndex = (date: Date | string | null): number => {
+    if (!dateRange || timelineDates.length === 0) return 0;
     const dateObj = ensureDate(date);
     if (!dateObj) return 0;
-    const totalDays = getDaysBetween(dateRange.start, dateRange.end);
-    if (totalDays === 0) return 0;
-    const daysFromStart = getDaysBetween(dateRange.start, dateObj);
-    return Math.max(0, Math.min(100, (daysFromStart / totalDays) * 100));
+
+    const dateStr = dateObj.toDateString();
+    return timelineDates.findIndex((d) => d.toDateString() === dateStr);
   };
 
-  const getBookingWidth = (checkIn: Date | string | null, checkOut: Date | string | null): number => {
-    if (!dateRange) return 0;
-    const checkInDate = ensureDate(checkIn);
-    const endDate = ensureDate(checkOut) || new Date();
-    if (!checkInDate || !endDate) return 0;
-    const totalDays = getDaysBetween(dateRange.start, dateRange.end);
-    if (totalDays === 0) return 0;
-    const bookingDays = getDaysBetween(checkInDate, endDate);
-    return Math.max((bookingDays / totalDays) * 100, 2);
-  };
-
-  const getTodayPosition = (): number => {
-    if (!dateRange) return 0;
-    return getDatePosition(new Date());
-  };
-
-  const formatDate = (date: Date | string): string => {
-    const d = ensureDate(date);
-    if (!d) return '';
-    return d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
-  };
-
+  // Get today index
+  const todayIndex = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return getDateIndex(today);
+  }, [timelineDates]);
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -178,6 +165,18 @@ export function TimelineViewPage() {
     }
   };
 
+  // Get booking color
+  const getBookingColor = (status: string): { bg: string; border: string } => {
+    return STATUS_COLORS[status] || STATUS_COLORS.active;
+  };
+
+  // Format customer name (first name + last initial)
+  const formatCustomerName = (fullName: string): string => {
+    const parts = fullName.trim().split(' ');
+    if (parts.length === 1) return parts[0];
+    return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+  };
+
   const handleBookingClick = async (booking: TimelineBooking) => {
     try {
       const fullBooking = await hotel.bookings.getById(booking.bookingId);
@@ -189,160 +188,39 @@ export function TimelineViewPage() {
     }
   };
 
-  const handleEmptySlotClick = (room: TimelineRoom, date: Date) => {
+  const handleEmptySlotClick = (room: TimelineRoom, dateIndex: number, e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation();
+    }
+    if (dateIndex < 0 || dateIndex >= timelineDates.length) return;
+    const date = timelineDates[dateIndex];
     navigate(`/admin/hotel/checkin?room=${room.roomNumber}&date=${date.toISOString().split('T')[0]}`);
   };
 
-  const handleDragStart = (e: React.MouseEvent, booking: TimelineBooking) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const checkIn = ensureDate(booking.checkInDate);
-    if (!checkIn || !dateRange) return;
-
-    const startLeft = getDatePosition(checkIn);
-    setDragState({
-      isDragging: true,
-      bookingId: booking.bookingId,
-      startX: e.clientX,
-      startLeft,
-      isResizing: null,
-    });
-  };
-
-  const handleResizeStart = (e: React.MouseEvent, booking: TimelineBooking, side: 'left' | 'right') => {
-    e.preventDefault();
-    e.stopPropagation();
-    const checkIn = ensureDate(booking.checkInDate);
-    if (!checkIn || !dateRange) return;
-
-    const startLeft = getDatePosition(checkIn);
-    setDragState({
-      isDragging: false,
-      bookingId: booking.bookingId,
-      startX: e.clientX,
-      startLeft,
-      isResizing: side,
-    });
-  };
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!dragState.bookingId || !dateRange) return;
-
-      const timelineRect = timelineRef.current?.getBoundingClientRect();
-      if (!timelineRect) return;
-
-      const deltaX = e.clientX - dragState.startX;
-      const timelineWidth = timelineRect.width;
-      const deltaPercent = (deltaX / timelineWidth) * 100;
-      const totalDays = getDaysBetween(dateRange.start, dateRange.end);
-
-      if (dragState.isDragging) {
-        // Moving booking
-        const newLeft = Math.max(0, Math.min(100, dragState.startLeft + deltaPercent));
-        const newDaysFromStart = (newLeft / 100) * totalDays;
-        const newCheckIn = new Date(dateRange.start);
-        newCheckIn.setDate(newCheckIn.getDate() + Math.round(newDaysFromStart));
-        // Update UI optimistically
-      } else if (dragState.isResizing) {
-        // Resizing booking
-        // Update UI optimistically
-      }
-    },
-    [dragState, dateRange]
-  );
-
-  const handleMouseUp = useCallback(async () => {
-    if (!dragState.bookingId || !dateRange) {
-      setDragState({ isDragging: false, bookingId: null, startX: 0, startLeft: 0, isResizing: null });
-      return;
-    }
-
-    const booking = timeline
-      .flatMap((r) => r.bookings)
-      .find((b) => b.bookingId === dragState.bookingId);
-
-    if (!booking) {
-      setDragState({ isDragging: false, bookingId: null, startX: 0, startLeft: 0, isResizing: null });
-      return;
-    }
-
-    const percent = (window as any).__dragPercent;
-    const daysFromStart = (window as any).__dragDays;
-
-    if (percent === undefined || daysFromStart === undefined) {
-      setDragState({ isDragging: false, bookingId: null, startX: 0, startLeft: 0, isResizing: null });
-      return;
-    }
-
+  const handleBookingHover = async (e: React.MouseEvent, booking: TimelineBooking, room: TimelineRoom) => {
+    // Try to fetch mini-mart total for tooltip
+    let miniMartTotal: number | undefined;
     try {
-      if (dragState.isResizing === 'right') {
-        // Extend/reduce checkout
-        const newCheckOut = new Date(dateRange.start);
-        newCheckOut.setDate(newCheckOut.getDate() + Math.round(daysFromStart));
-        newCheckOut.setHours(23, 59, 59, 999);
-
-        await hotel.adjustStay({
-          bookingId: booking.bookingId,
-          newCheckOutDate: newCheckOut.toISOString(),
-        });
-        showToast.success('Stay adjusted successfully');
-      } else if (dragState.isDragging) {
-        // Reschedule booking
-        const checkIn = ensureDate(booking.checkInDate);
-        const checkOut = ensureDate(booking.checkOutDate) || new Date();
-        if (!checkIn) return;
-
-        const nights = getDaysBetween(checkIn, checkOut);
-        const newCheckIn = new Date(dateRange.start);
-        newCheckIn.setDate(newCheckIn.getDate() + Math.round(daysFromStart));
-        newCheckIn.setHours(12, 0, 0, 0);
-
-        const newCheckOutDate = new Date(newCheckIn);
-        newCheckOutDate.setDate(newCheckOutDate.getDate() + nights);
-        newCheckOutDate.setHours(11, 0, 0, 0);
-
-        await hotel.reschedule({
-          bookingId: booking.bookingId,
-          newCheckInDate: newCheckIn.toISOString(),
-          newCheckOutDate: newCheckOutDate.toISOString(),
-        });
-        showToast.success('Booking rescheduled successfully');
+      const invoiceData = await hotel.bookings.getInvoice(booking.bookingId).catch(() => null);
+      if (invoiceData) {
+        miniMartTotal = invoiceData.totals?.miniMartTotal || 0;
       }
-
-      await fetchTimeline();
-    } catch (error: any) {
-      showToast.error(error.response?.data?.message || 'Failed to update booking');
-    } finally {
-      setDragState({ isDragging: false, bookingId: null, startX: 0, startLeft: 0, isResizing: null });
-      delete (window as any).__dragPercent;
-      delete (window as any).__dragDays;
+    } catch (error) {
+      // Ignore errors, tooltip will work without mini-mart info
     }
-  }, [dragState, timeline, dateRange]);
 
-  useEffect(() => {
-    if (dragState.bookingId) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      return () => {
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
-      };
-    }
-  }, [dragState.bookingId, handleMouseMove, handleMouseUp]);
+    setTooltip({
+      booking,
+      room,
+      x: e.clientX,
+      y: e.clientY,
+      miniMartTotal,
+    });
+  };
 
-  const generateDateColumns = useMemo(() => {
-    if (!dateRange) return [];
-    const columns: Date[] = [];
-    const current = new Date(dateRange.start);
-    const end = new Date(dateRange.end);
-
-    while (current <= end) {
-      columns.push(new Date(current));
-      current.setDate(current.getDate() + 1);
-    }
-    return columns;
-  }, [dateRange]);
+  const handleBookingLeave = () => {
+    setTooltip(null);
+  };
 
   if (loading) {
     return (
@@ -430,24 +308,24 @@ export function TimelineViewPage() {
         </div>
       ) : (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-          {/* Date Header */}
-          {dateRange && (
-            <div className="border-b border-slate-800 bg-slate-800/50">
-              <div className="flex">
-                <div className="w-48 sm:w-64 flex-shrink-0 p-4 border-r border-slate-800">
-                  <p className="text-xs font-semibold text-slate-400 uppercase">Rooms</p>
-                </div>
-                <div className="flex-1 overflow-x-auto">
-                  <div className="flex min-w-full" style={{ minWidth: `${generateDateColumns.length * 60}px` }}>
-                    {generateDateColumns.map((date, idx) => {
-                      const isToday =
-                        date.toDateString() === new Date().toDateString();
+          <div ref={scrollContainerRef} className="overflow-x-auto overflow-y-auto max-h-[80vh]">
+            <div ref={timelineRef} className="inline-block min-w-full" style={{ width: `${timelineDates.length * DAY_WIDTH}px` }}>
+              {/* Date Header - Sticky */}
+              <div className="sticky top-0 z-20 bg-slate-800/95 backdrop-blur-sm border-b border-slate-700">
+                <div className="flex">
+                  {/* Room Header Cell */}
+                  <div className="w-48 sm:w-64 flex-shrink-0 p-4 border-r border-slate-700">
+                    <p className="text-xs font-semibold text-slate-400 uppercase">Rooms</p>
+                  </div>
+                  {/* Date Columns */}
+                  <div className="flex" style={{ minWidth: `${timelineDates.length * DAY_WIDTH}px` }}>
+                    {timelineDates.map((date, idx) => {
+                      const isToday = idx === todayIndex && todayIndex >= 0;
                       return (
                         <div
                           key={idx}
-                          className={`flex-shrink-0 p-2 text-center border-r border-slate-800 min-w-[60px] ${
-                            isToday ? 'bg-emerald-500/10' : ''
-                          }`}
+                          className="flex-shrink-0 border-r border-slate-700 p-2 text-center"
+                          style={{ width: `${DAY_WIDTH}px`, minWidth: `${DAY_WIDTH}px` }}
                         >
                           <p className={`text-xs ${isToday ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
                             {date.toLocaleDateString('en-IN', { day: 'numeric' })}
@@ -461,227 +339,230 @@ export function TimelineViewPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* Scrollable Timeline */}
-          <div
-            ref={scrollContainerRef}
-            className="overflow-x-auto overflow-y-auto max-h-[600px]"
-            style={{ scrollbarWidth: 'thin' }}
-          >
-            <div ref={timelineRef} className="min-w-full">
-              {timeline.map((room) => {
-                return (
-                  <div
-                    key={room.roomId}
-                    className="border-b border-slate-800 last:border-b-0 hover:bg-slate-800/20 transition-colors"
-                  >
-                    <div className="flex min-h-[100px] relative">
-                      {/* Room Info - Sticky */}
-                      <div className="w-48 sm:w-64 flex-shrink-0 p-4 border-r border-slate-800 bg-slate-800/30 sticky left-0 z-10">
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <Bed className="w-4 h-4 text-emerald-400" />
-                            <p className="font-semibold text-white">Room {room.roomNumber}</p>
-                          </div>
-                          <p className="text-xs text-slate-400 capitalize">{room.type}</p>
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${getStatusBadgeColor(
-                              room.status
-                            )}`}
-                          >
-                            {room.status}
-                          </span>
-                          {room.occupantName && (
-                            <p className="text-xs text-blue-400 mt-1">Occupied by: {room.occupantName}</p>
-                          )}
+              {/* Room Rows */}
+              {timeline.map((room) => (
+                <div key={room.roomId} className="border-b border-slate-800 last:border-b-0">
+                  <div className="flex relative min-h-[100px]">
+                    {/* Room Info - Sticky */}
+                    <div className="w-48 sm:w-64 flex-shrink-0 p-4 border-r border-slate-800 bg-slate-800/30 sticky left-0 z-10">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Bed className="w-4 h-4 text-emerald-400" />
+                          <p className="font-semibold text-white">Room {room.roomNumber}</p>
                         </div>
-                      </div>
-
-                      {/* Timeline Bar Container */}
-                      <div className="flex-1 relative p-4 min-h-[100px]">
-                        {/* Today Indicator */}
-                        {dateRange && (
-                          <div
-                            className="absolute top-0 bottom-0 w-0.5 bg-emerald-500 z-0"
-                            style={{ left: `${getTodayPosition()}%` }}
-                          >
-                            <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[10px] px-1.5 py-0.5 rounded">
-                              Today
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Date Grid Lines */}
-                        <div className="absolute inset-0 flex">
-                          {generateDateColumns.map((_, idx) => (
-                            <div
-                              key={idx}
-                              className="flex-shrink-0 border-r border-slate-800/50"
-                              style={{ width: `${100 / generateDateColumns.length}%` }}
-                            />
-                          ))}
-                        </div>
-
-                        {/* Bookings */}
-                        {room.bookings.length === 0 ? (
-                          <div
-                            className="absolute inset-0 flex items-center justify-center cursor-pointer hover:bg-slate-800/30 transition-colors rounded"
-                            onClick={() => {
-                              const today = new Date();
-                              handleEmptySlotClick(room, today);
-                            }}
-                          >
-                            <div className="text-center">
-                              <Plus className="w-6 h-6 text-slate-500 mx-auto mb-1" />
-                              <p className="text-xs text-slate-500">Click to check-in</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="relative h-full">
-                            {room.bookings.map((booking) => {
-                              const checkIn = ensureDate(booking.checkInDate);
-                              const checkOut = ensureDate(booking.checkOutDate) || new Date();
-                              if (!checkIn) return null;
-
-                              const left = getDatePosition(checkIn);
-                              const width = getBookingWidth(checkIn, booking.checkOutDate);
-                              const nights = booking.nights || getDaysBetween(checkIn, checkOut);
-                              const isDragging = dragState.bookingId === booking.bookingId;
-
-                              return (
-                                <div
-                                  key={booking.bookingId}
-                                  className="absolute top-1/2 -translate-y-1/2 group"
-                                  style={{
-                                    left: `${left}%`,
-                                    width: `${width}%`,
-                                    minWidth: '80px',
-                                    zIndex: isDragging ? 50 : hoveredBooking === booking.bookingId ? 20 : 10,
-                                  }}
-                                  onMouseEnter={() => setHoveredBooking(booking.bookingId)}
-                                  onMouseLeave={() => setHoveredBooking(null)}
-                                >
-                                  {/* Booking Bar */}
-                                  <div
-                                    className={`h-10 rounded-lg shadow-lg cursor-move transition-all ${
-                                      isDragging ? 'opacity-50 scale-105' : 'hover:scale-105'
-                                    }`}
-                                    style={{
-                                      backgroundColor: booking.color,
-                                    }}
-                                    onClick={() => {
-                                      if (!dragState.isDragging && !dragState.isResizing) {
-                                        handleBookingClick(booking);
-                                      }
-                                    }}
-                                    onMouseDown={(e) => {
-                                      if (e.target === e.currentTarget || (e.target as HTMLElement).closest('.booking-bar')) {
-                                        handleDragStart(e, booking);
-                                      }
-                                    }}
-                                  >
-                                    <div className="h-full flex items-center justify-center px-2">
-                                      <span className="text-xs font-medium text-white truncate">
-                                        {booking.customerName}
-                                      </span>
-                                    </div>
-
-                                    {/* Resize Handles */}
-                                    {!booking.checkOutDate && (
-                                      <>
-                                        <div
-                                          className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/30 rounded-l-lg"
-                                          onMouseDown={(e) => {
-                                            e.stopPropagation();
-                                            handleResizeStart(e, booking, 'left');
-                                          }}
-                                        />
-                                        <div
-                                          className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/30 rounded-r-lg"
-                                          onMouseDown={(e) => {
-                                            e.stopPropagation();
-                                            handleResizeStart(e, booking, 'right');
-                                          }}
-                                        />
-                                      </>
-                                    )}
-                                  </div>
-
-                                  {/* Enhanced Tooltip */}
-                                  {hoveredBooking === booking.bookingId && !isDragging && (
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-64">
-                                      <div className="bg-slate-800 text-white rounded-xl p-4 shadow-2xl border border-slate-700">
-                                        <div className="space-y-2">
-                                          <div>
-                                            <p className="text-xs text-slate-400 mb-1">Guest</p>
-                                            <p className="font-semibold text-white">{booking.customerName}</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-400 mb-1">Room</p>
-                                            <p className="text-white">{room.roomNumber}</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-400 mb-1">Stay</p>
-                                            <p className="text-white">
-                                              {formatDate(checkIn)} → {formatDate(checkOut)}
-                                            </p>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-400 mb-1">Nights</p>
-                                            <p className="text-white">{nights}</p>
-                                          </div>
-                                          {booking.reasonForVisit && (
-                                            <div>
-                                              <p className="text-xs text-slate-400 mb-1">Reason</p>
-                                              <p className="text-white">{booking.reasonForVisit}</p>
-                                            </div>
-                                          )}
-                                        </div>
-                                        <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-slate-700">
-                                          <button
-                                            onClick={() => {
-                                              handleBookingClick(booking);
-                                            }}
-                                            className="w-full px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium rounded-lg transition-colors"
-                                          >
-                                            View Booking
-                                          </button>
-                                          {!booking.checkOutDate && (
-                                            <>
-                                              <button
-                                                onClick={() => {
-                                                  navigate(`/admin/hotel/checkout?bookingId=${booking.bookingId}`);
-                                                }}
-                                                className="w-full px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded-lg transition-colors"
-                                              >
-                                                Checkout
-                                              </button>
-                                              <button
-                                                onClick={() => {
-                                                  navigate(`/admin/pos?bookingId=${booking.bookingId}`);
-                                                }}
-                                                className="w-full px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium rounded-lg transition-colors"
-                                              >
-                                                Add Charge
-                                              </button>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
+                        <p className="text-xs text-slate-400 capitalize">{room.type}</p>
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${getStatusBadgeColor(
+                            room.status
+                          )}`}
+                        >
+                          {room.status}
+                        </span>
+                        {room.occupantName && (
+                          <p className="text-xs text-blue-400 mt-1">Occupied by: {room.occupantName}</p>
                         )}
                       </div>
                     </div>
+
+                    {/* Timeline Grid Container */}
+                    <div
+                      className="flex-1 relative"
+                      style={{ minWidth: `${timelineDates.length * DAY_WIDTH}px` }}
+                    >
+                      {/* Today Indicator */}
+                      {todayIndex >= 0 && (
+                        <div
+                          className="absolute top-0 bottom-0 w-0.5 bg-emerald-500 z-0 pointer-events-none"
+                          style={{ left: `${todayIndex * DAY_WIDTH}px` }}
+                        >
+                          <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[10px] px-1.5 py-0.5 rounded">
+                            Today
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Date Grid Cells - Clickable (z-index: 1) */}
+                      <div className="absolute inset-0 flex" style={{ zIndex: 1 }}>
+                        {timelineDates.map((date, idx) => {
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const dateObj = new Date(date);
+                          dateObj.setHours(0, 0, 0, 0);
+                          const isFuture = dateObj >= today;
+                          const hasBooking = room.bookings.some((b) => {
+                            const checkIn = ensureDate(b.checkInDate);
+                            if (!checkIn) return false;
+                            const checkInIndex = getDateIndex(checkIn);
+                            const checkOutIndex = b.checkOutDate ? getDateIndex(b.checkOutDate) : timelineDates.length - 1;
+                            return idx >= checkInIndex && idx <= checkOutIndex;
+                          });
+
+                          return (
+                            <div
+                              key={idx}
+                              className="flex-shrink-0 relative border-r border-slate-800/50"
+                              style={{ width: `${DAY_WIDTH}px`, minWidth: `${DAY_WIDTH}px`, zIndex: 1, pointerEvents: 'auto' }}
+                            >
+                              {/* Clickable area for future dates */}
+                              {isFuture && !hasBooking && (
+                                <div
+                                  className="absolute inset-0 cursor-pointer hover:bg-slate-800/20 transition-colors"
+                                  onClick={(e) => handleEmptySlotClick(room, idx, e)}
+                                  style={{ pointerEvents: 'auto', zIndex: 1 }}
+                                >
+                                  <div className="h-full flex items-center justify-center">
+                                    <Plus className="w-4 h-4 text-slate-600 opacity-0 hover:opacity-100 transition-opacity" />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Booking Bars - Static (z-index: 2) */}
+                      {room.bookings.map((booking) => {
+                        const checkIn = ensureDate(booking.checkInDate);
+                        if (!checkIn) return null;
+
+                        const checkInIndex = getDateIndex(checkIn);
+                        const checkOutIndex = booking.checkOutDate ? getDateIndex(booking.checkOutDate) : timelineDates.length - 1;
+                        const nights = booking.nights || Math.max(1, checkOutIndex - checkInIndex + 1);
+
+                        // Calculate position and width - PERFECT SNAP TO GRID
+                        const left = checkInIndex * DAY_WIDTH;
+                        const width = nights * DAY_WIDTH;
+
+                        // Clamp to timeline bounds
+                        const clampedLeft = Math.max(0, left);
+                        const maxWidth = timelineDates.length * DAY_WIDTH - clampedLeft;
+                        const clampedWidth = Math.min(width, maxWidth);
+
+                        if (clampedWidth <= 0) return null;
+
+                        const colors = getBookingColor(booking.status);
+                        const customerShortName = formatCustomerName(booking.customerName);
+
+                        return (
+                          <div
+                            key={booking.bookingId}
+                            className="absolute top-1/2 -translate-y-1/2"
+                            style={{
+                              left: `${clampedLeft}px`,
+                              width: `${clampedWidth}px`,
+                              pointerEvents: 'auto',
+                              zIndex: 2,
+                            }}
+                            onMouseEnter={(e) => handleBookingHover(e, booking, room)}
+                            onMouseLeave={handleBookingLeave}
+                            onMouseMove={(e) => {
+                              if (tooltip?.booking.bookingId === booking.bookingId) {
+                                setTooltip({
+                                  ...tooltip,
+                                  x: e.clientX,
+                                  y: e.clientY,
+                                });
+                              }
+                            }}
+                          >
+                            {/* Booking Tile */}
+                            <div
+                              className="booking-tile h-10 rounded-lg shadow-lg cursor-pointer relative flex flex-col justify-center px-2"
+                              style={{
+                                backgroundColor: colors.bg,
+                                border: `1px solid ${colors.border}`,
+                                opacity: 0.88,
+                                backdropFilter: 'blur(2px)',
+                                boxShadow: '0 6px 18px rgba(2,6,23,0.08)',
+                                transition: 'transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease',
+                              }}
+                              onClick={() => handleBookingClick(booking)}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.opacity = '1';
+                                e.currentTarget.style.boxShadow = '0 10px 26px rgba(2,6,23,0.12)';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.opacity = '0.88';
+                                e.currentTarget.style.boxShadow = '0 6px 18px rgba(2,6,23,0.08)';
+                              }}
+                            >
+                              {/* Top line: Room Number + Type badge */}
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-bold text-white truncate">
+                                  {room.roomNumber}
+                                </span>
+                                <span className="text-[10px] px-1 py-0.5 rounded bg-white/20 text-white whitespace-nowrap">
+                                  {room.type}
+                                </span>
+                              </div>
+                              {/* Second line: Customer name + nights */}
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] text-white/90 truncate">
+                                  {customerShortName}
+                                </span>
+                                <span className="text-[10px] text-white/80 whitespace-nowrap">
+                                  {nights} {nights === 1 ? 'night' : 'nights'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hover Tooltip */}
+      {tooltip && (
+        <div
+          className="fixed z-50 bg-slate-800 text-white rounded-lg p-3 shadow-2xl border border-slate-700 pointer-events-none"
+          style={{
+            left: `${tooltip.x + 10}px`,
+            top: `${tooltip.y + 10}px`,
+            maxWidth: '280px',
+          }}
+        >
+          <div className="space-y-1.5 text-sm">
+            <div>
+              <p className="font-semibold text-white">{tooltip.booking.customerName}</p>
+            </div>
+            <div>
+              <p className="text-slate-300 text-xs">
+                {new Date(tooltip.booking.checkInDate).toLocaleDateString('en-IN', {
+                  month: 'short',
+                  day: 'numeric',
+                })}{' '}
+                →{' '}
+                {tooltip.booking.checkOutDate
+                  ? new Date(tooltip.booking.checkOutDate).toLocaleDateString('en-IN', {
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : 'Active'}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-300 text-xs">
+                {tooltip.booking.nights || 1} {tooltip.booking.nights === 1 ? 'night' : 'nights'}
+              </p>
+            </div>
+            {tooltip.miniMartTotal !== undefined && tooltip.miniMartTotal > 0 && (
+              <div>
+                <p className="text-slate-300 text-xs">
+                  Desi Zaika charges: {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(tooltip.miniMartTotal)}
+                </p>
+              </div>
+            )}
+            <div className="pt-1 border-t border-slate-700">
+              <p className="text-xs text-slate-400">Click to view details</p>
             </div>
           </div>
         </div>
@@ -691,6 +572,7 @@ export function TimelineViewPage() {
       {selectedBooking && selectedBookingForModal && (
         <BookingDetailModal
           booking={selectedBooking}
+          timelineBooking={selectedBookingForModal}
           onClose={() => {
             setSelectedBooking(null);
             setSelectedBookingForModal(null);

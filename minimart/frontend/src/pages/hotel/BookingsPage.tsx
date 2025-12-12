@@ -122,6 +122,7 @@ export function BookingsPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Check-In</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Check-Out</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Status</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Paid</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Amount</th>
                 </tr>
               </thead>
@@ -130,6 +131,24 @@ export function BookingsPage() {
                   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
                   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
                   const isActive = !booking.checkOutDate;
+                  
+                  // Calculate totals
+                  const checkInDate = new Date(booking.checkInDate);
+                  const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+                  const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+                  const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+                  const roomPricePerNight = room?.pricePerNight || 0;
+                  const roomTotal = nights * roomPricePerNight;
+                  const miniMartTotal = booking.miniMartTotal || 0;
+                  const grandTotal = roomTotal + miniMartTotal;
+                  
+                  // Use calculated totals if available (from backend)
+                  const calculatedTotals = (booking as any)._calculatedTotals;
+                  const displayTotal = calculatedTotals?.grandTotal || grandTotal;
+                  const displayRoomTotal = calculatedTotals?.roomTotal || roomTotal;
+                  const displayMiniMartTotal = calculatedTotals?.miniMartTotal || miniMartTotal;
+                  const totalPaid = calculatedTotals?.totalPaid || 0;
+
                   return (
                     <tr
                       key={booking._id}
@@ -151,20 +170,57 @@ export function BookingsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4">
-                        {isActive ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            Active
+                        <div className="flex flex-col gap-1">
+                          {isActive ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 w-fit">
+                              Active
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-500/20 text-slate-400 border border-slate-500/30 w-fit">
+                              Completed
+                            </span>
+                          )}
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium w-fit ${
+                              booking.paymentStatus === 'paid'
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                : booking.paymentStatus === 'partial'
+                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                            }`}
+                          >
+                            {booking.paymentStatus.toUpperCase()}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-500/20 text-slate-400 border border-slate-500/30">
-                            Completed
-                          </span>
-                        )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4 text-right">
-                        <span className="font-semibold text-emerald-400 text-sm">
-                          ₹{booking.totalAmount.toLocaleString()}
-                        </span>
+                        <div className="flex flex-col items-end">
+                          {totalPaid > 0 ? (
+                            <>
+                              <span className="font-semibold text-blue-400 text-sm">
+                                ₹{totalPaid.toLocaleString()}
+                              </span>
+                              {totalPaid >= displayTotal && (
+                                <span className="text-xs text-emerald-400 mt-0.5">Fully Paid</span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-slate-500 text-sm">₹0</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right">
+                        <div className="flex flex-col items-end">
+                          <span className="font-semibold text-emerald-400 text-sm">
+                            ₹{displayTotal.toLocaleString()}
+                          </span>
+                          {(displayMiniMartTotal > 0 || displayRoomTotal > 0) && (
+                            <span className="text-xs text-slate-500 mt-0.5">
+                              Room: ₹{displayRoomTotal.toLocaleString()}
+                              {displayMiniMartTotal > 0 && ` + MiniMart: ₹${displayMiniMartTotal.toLocaleString()}`}
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

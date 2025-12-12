@@ -2,6 +2,7 @@ import Booking from '../models/Booking';
 import Room from '../models/Room';
 import Customer from '../models/Customer';
 import HotelStayReport from '../models/HotelStayReport';
+import HotelPayment from '../models/HotelPayment';
 import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.types';
 import { Types } from 'mongoose';
 import customerService from './customer.service';
@@ -9,14 +10,48 @@ import createNotification from '../../utils/createNotification';
 
 export const bookingService = {
   /**
-   * Get all bookings
+   * Get all bookings with calculated totals
    */
   async getAll(): Promise<IBookingDocument[]> {
-    return Booking.find()
+    const bookings = await Booking.find()
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
       .sort({ createdAt: -1 })
-      .lean() as unknown as Promise<IBookingDocument[]>;
+      .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
+
+    // Get all payment totals for these bookings
+    const bookingIds = bookings.map((b: any) => b._id);
+    const payments = await HotelPayment.find({ bookingId: { $in: bookingIds } }).lean();
+    const paymentMap = new Map<string, number>();
+    payments.forEach((payment: any) => {
+      const bookingId = payment.bookingId.toString();
+      paymentMap.set(bookingId, (paymentMap.get(bookingId) || 0) + payment.amount);
+    });
+
+    // Calculate totals for each booking
+    return bookings.map((booking: any) => {
+      const checkInDate = new Date(booking.checkInDate);
+      const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+      const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      
+      const roomPricePerNight = booking.roomId?.pricePerNight || 0;
+      const roomTotal = nights * roomPricePerNight;
+      const miniMartTotal = booking.miniMartTotal || 0;
+      const grandTotal = roomTotal + miniMartTotal;
+      const totalPaid = paymentMap.get(booking._id.toString()) || 0;
+
+      return {
+        ...booking,
+        _calculatedTotals: {
+          roomTotal,
+          miniMartTotal,
+          grandTotal,
+          nights,
+          totalPaid,
+        },
+      } as any;
+    });
   },
 
   /**
@@ -30,25 +65,93 @@ export const bookingService = {
   },
 
   /**
-   * Get active bookings (no checkOutDate)
+   * Get active bookings (no checkOutDate) with calculated totals
    */
   async getActive(): Promise<IBookingDocument[]> {
-    return Booking.find({ checkOutDate: null })
+    const bookings = await Booking.find({ checkOutDate: null })
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
       .sort({ checkInDate: -1 })
-      .lean() as unknown as Promise<IBookingDocument[]>;
+      .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
+
+    // Get all payment totals for these bookings
+    const bookingIds = bookings.map((b: any) => b._id);
+    const payments = await HotelPayment.find({ bookingId: { $in: bookingIds } }).lean();
+    const paymentMap = new Map<string, number>();
+    payments.forEach((payment: any) => {
+      const bookingId = payment.bookingId.toString();
+      paymentMap.set(bookingId, (paymentMap.get(bookingId) || 0) + payment.amount);
+    });
+
+    // Calculate totals for each booking
+    return bookings.map((booking: any) => {
+      const checkInDate = new Date(booking.checkInDate);
+      const now = new Date();
+      const diffTime = now.getTime() - checkInDate.getTime();
+      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      
+      const roomPricePerNight = booking.roomId?.pricePerNight || 0;
+      const roomTotal = nights * roomPricePerNight;
+      const miniMartTotal = booking.miniMartTotal || 0;
+      const grandTotal = roomTotal + miniMartTotal;
+      const totalPaid = paymentMap.get(booking._id.toString()) || 0;
+
+      return {
+        ...booking,
+        _calculatedTotals: {
+          roomTotal,
+          miniMartTotal,
+          grandTotal,
+          nights,
+          totalPaid,
+        },
+      } as any;
+    });
   },
 
   /**
-   * Get booking history (with checkOutDate)
+   * Get booking history (with checkOutDate) with calculated totals
    */
   async getHistory(): Promise<IBookingDocument[]> {
-    return Booking.find({ checkOutDate: { $ne: null } })
+    const bookings = await Booking.find({ checkOutDate: { $ne: null } })
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
       .sort({ checkOutDate: -1 })
-      .lean() as unknown as Promise<IBookingDocument[]>;
+      .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
+
+    // Get all payment totals for these bookings
+    const bookingIds = bookings.map((b: any) => b._id);
+    const payments = await HotelPayment.find({ bookingId: { $in: bookingIds } }).lean();
+    const paymentMap = new Map<string, number>();
+    payments.forEach((payment: any) => {
+      const bookingId = payment.bookingId.toString();
+      paymentMap.set(bookingId, (paymentMap.get(bookingId) || 0) + payment.amount);
+    });
+
+    // Calculate totals for each booking
+    return bookings.map((booking: any) => {
+      const checkInDate = new Date(booking.checkInDate);
+      const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+      const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      
+      const roomPricePerNight = booking.roomId?.pricePerNight || 0;
+      const roomTotal = nights * roomPricePerNight;
+      const miniMartTotal = booking.miniMartTotal || 0;
+      const grandTotal = roomTotal + miniMartTotal;
+      const totalPaid = paymentMap.get(booking._id.toString()) || 0;
+
+      return {
+        ...booking,
+        _calculatedTotals: {
+          roomTotal,
+          miniMartTotal,
+          grandTotal,
+          nights,
+          totalPaid,
+        },
+      } as any;
+    });
   },
 
   /**
@@ -241,7 +344,7 @@ export const bookingService = {
   async reschedule(data: {
     bookingId: string;
     newCheckInDate: Date;
-    newCheckOutDate: Date;
+    newCheckOutDate?: Date;
   }): Promise<IBookingDocument> {
     const booking = await Booking.findById(data.bookingId)
       .populate('roomId')
@@ -252,26 +355,26 @@ export const bookingService = {
     }
 
     const newCheckIn = new Date(data.newCheckInDate);
-    const newCheckOut = new Date(data.newCheckOutDate);
+    const newCheckOut = data.newCheckOutDate ? new Date(data.newCheckOutDate) : null;
 
-    // Validate dates
-    if (newCheckOut <= newCheckIn) {
+    // Validate dates (only if checkout is provided)
+    if (newCheckOut && newCheckOut <= newCheckIn) {
       throw new Error('Check-out date must be after check-in date');
     }
 
     // Check for overlapping bookings on the same room
     const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
     
-    // Find active bookings (no checkout date) that overlap
-    const activeOverlapping = await Booking.findOne({
+    // Find active bookings (no checkout date) that overlap (only if newCheckOut is provided)
+    const activeOverlapping = newCheckOut ? await Booking.findOne({
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: null,
       checkInDate: { $lte: newCheckOut },
-    });
+    }) : null;
 
-    // Find completed bookings that overlap
-    const completedOverlapping = await Booking.findOne({
+    // Find completed bookings that overlap (only if newCheckOut is provided)
+    const completedOverlapping = newCheckOut ? await Booking.findOne({
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: { $ne: null },
@@ -281,7 +384,7 @@ export const bookingService = {
           checkOutDate: { $gte: newCheckIn },
         },
       ],
-    });
+    }) : null;
 
     const overlapping = activeOverlapping || completedOverlapping;
 
@@ -289,18 +392,30 @@ export const bookingService = {
       throw new Error('Room is already booked for the selected dates');
     }
 
-    // Calculate new nights
-    const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
-    const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    // Calculate new nights (only if checkout is provided)
+    let nights = 0;
+    if (newCheckOut) {
+      const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
+      nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+    // Preserve checkOutDate state - if booking was active (no checkout), keep it null
+    // Only set checkOutDate if the booking already had one
+    const updateData: any = {
+      checkInDate: newCheckIn,
+    };
+    
+    // Only update checkOutDate if booking already had one (preserve active status)
+    if (booking.checkOutDate) {
+      updateData.checkOutDate = newCheckOut;
+    }
+    // If booking was active (no checkout), keep checkOutDate as null
 
     // Update booking
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
-        $set: {
-          checkInDate: newCheckIn,
-          checkOutDate: newCheckOut,
-        },
+        $set: updateData,
       },
       { new: true, runValidators: true }
     )

@@ -280,14 +280,30 @@ export function CheckOutPage() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-white">Payments</h3>
-                <button
-                  onClick={handleAddPayment}
-                  className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Payment
-                </button>
+                {remainingBalance > 0 && (
+                  <button
+                    onClick={handleAddPayment}
+                    className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Payment
+                  </button>
+                )}
               </div>
+              
+              {/* Show existing payments */}
+              {totalPaid > 0 && (
+                <div className="mb-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-slate-300">Already Paid:</span>
+                    <span className="text-emerald-400 font-semibold">₹{totalPaid.toLocaleString()}</span>
+                  </div>
+                  {remainingBalance <= 0 && (
+                    <p className="text-xs text-emerald-400 mt-1">✓ Payment complete</p>
+                  )}
+                </div>
+              )}
+              
               <div className="space-y-3">
                 {payments.map((payment, index) => (
                   <div key={index} className="flex items-center gap-2 p-3 bg-slate-800 rounded-lg">

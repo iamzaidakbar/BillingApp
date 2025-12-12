@@ -66,8 +66,12 @@ export function CheckInPage() {
     }
 
     if (!useExistingCustomer) {
-      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.adhaarNumber) {
+      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.adhaarNumber || !formData.customerData?.address) {
         showToast.error('Please fill all required customer fields');
+        return;
+      }
+      if (formData.customerData.address.length < 5) {
+        showToast.error('Address must be at least 5 characters long');
         return;
       }
     }
@@ -228,6 +232,20 @@ export function CheckInPage() {
                 }
                 className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
               />
+              <input
+                type="text"
+                placeholder="Address *"
+                value={formData.customerData?.address || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    customerData: { ...formData.customerData, address: e.target.value } as any,
+                  })
+                }
+                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+                required
+                minLength={5}
+              />
             </div>
           )}
         </div>
@@ -264,31 +282,29 @@ export function CheckInPage() {
         </div>
 
         {/* ID Proof */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Type *</label>
-            <select
-              value={formData.idProofType}
-              onChange={(e) => setFormData({ ...formData, idProofType: e.target.value as any })}
-              className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
-              required
-            >
-              <option value="adhaar">Aadhaar</option>
-              <option value="voter">Voter ID</option>
-              <option value="license">License</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Number *</label>
-            <input
-              type="text"
-              value={formData.idProofNumber}
-              onChange={(e) => setFormData({ ...formData, idProofNumber: e.target.value })}
-              placeholder="Enter ID number"
-              className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
-              required
-            />
-          </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Type *</label>
+          <select
+            value={formData.idProofType}
+            onChange={(e) => setFormData({ ...formData, idProofType: e.target.value as any })}
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+            required
+          >
+            <option value="adhaar">Aadhaar</option>
+            <option value="voter">Voter ID</option>
+            <option value="license">License</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">ID Proof Number *</label>
+          <input
+            type="text"
+            value={formData.idProofNumber}
+            onChange={(e) => setFormData({ ...formData, idProofNumber: e.target.value })}
+            placeholder="Enter ID number"
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+            required
+          />
         </div>
 
         {/* Reason for Visit */}

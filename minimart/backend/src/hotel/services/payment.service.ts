@@ -1,5 +1,6 @@
 import HotelPayment from '../models/HotelPayment';
 import Booking from '../models/Booking';
+import Room from '../models/Room';
 import { IHotelPaymentDocument, CreateHotelPaymentDTO, PaymentStatus } from '../../types/hotel.types';
 
 export const paymentService = {
@@ -35,16 +36,32 @@ export const paymentService = {
     const allPayments = await HotelPayment.find({ bookingId: data.bookingId });
     const totalPaid = allPayments.reduce((sum, p) => sum + p.amount, 0);
 
-    // Update booking payment status
+    // Calculate grand total (roomTotal + miniMartTotal)
+    const checkInDate = new Date(booking.checkInDate);
+    const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+    
+    const room = await Room.findById(booking.roomId);
+    const roomPricePerNight = room?.pricePerNight || 0;
+    const roomTotal = nights * roomPricePerNight;
+    const miniMartTotal = booking.miniMartTotal || 0;
+    const grandTotal = roomTotal + miniMartTotal;
+
+    // Update booking payment status based on grandTotal
     let paymentStatus: PaymentStatus = 'unpaid';
-    if (totalPaid >= booking.totalAmount) {
+    if (totalPaid >= grandTotal) {
       paymentStatus = 'paid';
     } else if (totalPaid > 0) {
       paymentStatus = 'partial';
     }
 
+    // Update booking with payment status and ensure totalAmount is correct
     await Booking.findByIdAndUpdate(data.bookingId, {
-      $set: { paymentStatus },
+      $set: { 
+        paymentStatus,
+        totalAmount: grandTotal, // Ensure totalAmount matches grandTotal
+      },
     });
 
     return savedPayment;
