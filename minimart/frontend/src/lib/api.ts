@@ -229,6 +229,11 @@ const hotelApi = {
       const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings/history');
       return response.data.data;
     },
+    getAll: async (status?: 'ACTIVE' | 'CHECKED_OUT' | 'CANCELLED'): Promise<Booking[]> => {
+      const params = status ? { status } : {};
+      const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings', { params });
+      return response.data.data;
+    },
     getById: async (id: string): Promise<Booking> => {
       const response = await api.get<ApiResponse<Booking>>(`/hotel/bookings/${id}`);
       return response.data.data;

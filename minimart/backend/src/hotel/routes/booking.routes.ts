@@ -35,6 +35,13 @@ router.get('/active', bookingController.getActive);
 router.get('/history', bookingController.getHistory);
 
 /**
+ * @route   GET /api/hotel/bookings?status=ACTIVE|CHECKED_OUT|CANCELLED
+ * @desc    Get all bookings with optional status filter
+ * @access  Protected (JWT)
+ */
+router.get('/', bookingController.getAll);
+
+/**
  * @route   GET /api/hotel/bookings/:id/invoice
  * @desc    Get invoice data for a booking
  * @access  Protected (JWT)

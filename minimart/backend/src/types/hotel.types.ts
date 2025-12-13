@@ -90,6 +90,7 @@ export interface UpdateRoomDTO {
 
 export type IdProofType = 'adhaar' | 'voter' | 'license';
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+export type BookingStatus = 'ACTIVE' | 'CHECKED_OUT' | 'CANCELLED';
 
 export interface IRoomChargeItem {
   name: string;
@@ -122,6 +123,7 @@ export interface IBooking {
   checkOutDate?: Date;
   cancelledAt?: Date;
   cancellationReason?: string;
+  status: BookingStatus;
   reasonForVisit?: string;
   numberOfGuests: number;
   idProofType: IdProofType;

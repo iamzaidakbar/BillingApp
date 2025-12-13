@@ -11,9 +11,30 @@ import createNotification from '../../utils/createNotification';
 export const bookingService = {
   /**
    * Get all bookings with calculated totals
+   * @param status - Optional status filter (ACTIVE, CHECKED_OUT, CANCELLED)
    */
-  async getAll(): Promise<IBookingDocument[]> {
-    const bookings = await Booking.find()
+  async getAll(status?: string): Promise<IBookingDocument[]> {
+    const query: any = {};
+    if (status && ['ACTIVE', 'CHECKED_OUT', 'CANCELLED'].includes(status)) {
+      // For old bookings without status field, derive from cancelledAt and checkOutDate
+      if (status === 'CANCELLED') {
+        query.$or = [
+          { status: 'CANCELLED' },
+          { cancelledAt: { $ne: null } }
+        ];
+      } else if (status === 'CHECKED_OUT') {
+        query.$or = [
+          { status: 'CHECKED_OUT' },
+          { checkOutDate: { $ne: null }, cancelledAt: null }
+        ];
+      } else if (status === 'ACTIVE') {
+        query.$or = [
+          { status: 'ACTIVE', cancelledAt: null, checkOutDate: null },
+          { status: { $exists: false }, cancelledAt: null, checkOutDate: null }
+        ];
+      }
+    }
+    const bookings = await Booking.find(query)
       .populate({
         path: 'customerId',
         select: 'fullName phone email adhaarNumber',
@@ -49,9 +70,22 @@ export const bookingService = {
       const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Derive status for old bookings that don't have it
+      let derivedStatus = booking.status;
+      if (!derivedStatus) {
+        if (booking.cancelledAt) {
+          derivedStatus = 'CANCELLED';
+        } else if (booking.checkOutDate) {
+          derivedStatus = 'CHECKED_OUT';
+        } else {
+          derivedStatus = 'ACTIVE';
+        }
+      }
+
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        status: derivedStatus, // Ensure status is always set
         customerId: booking.customerId, // Explicitly preserve populated customer
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
@@ -79,7 +113,12 @@ export const bookingService = {
    * Get active bookings (no checkOutDate) with calculated totals
    */
   async getActive(): Promise<IBookingDocument[]> {
-    const bookings = await Booking.find({ checkOutDate: null })
+    const bookings = await Booking.find({ 
+      $or: [
+        { status: 'ACTIVE', cancelledAt: null, checkOutDate: null },
+        { status: { $exists: false }, cancelledAt: null, checkOutDate: null }
+      ]
+    })
       .populate({
         path: 'customerId',
         select: 'fullName phone email adhaarNumber',
@@ -115,9 +154,22 @@ export const bookingService = {
       const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Derive status for old bookings that don't have it
+      let derivedStatus = booking.status;
+      if (!derivedStatus) {
+        if (booking.cancelledAt) {
+          derivedStatus = 'CANCELLED';
+        } else if (booking.checkOutDate) {
+          derivedStatus = 'CHECKED_OUT';
+        } else {
+          derivedStatus = 'ACTIVE';
+        }
+      }
+
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        status: derivedStatus, // Ensure status is always set
         customerId: booking.customerId, // Explicitly preserve populated customer
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
@@ -135,7 +187,10 @@ export const bookingService = {
    * Get booking history (with checkOutDate) with calculated totals
    */
   async getHistory(): Promise<IBookingDocument[]> {
-    const bookings = await Booking.find({ checkOutDate: { $ne: null } })
+    const bookings = await Booking.find({ 
+      status: 'CHECKED_OUT',
+      checkOutDate: { $ne: null } 
+    })
       .populate({
         path: 'customerId',
         select: 'fullName phone email adhaarNumber',
@@ -171,9 +226,22 @@ export const bookingService = {
       const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Derive status for old bookings that don't have it
+      let derivedStatus = booking.status;
+      if (!derivedStatus) {
+        if (booking.cancelledAt) {
+          derivedStatus = 'CANCELLED';
+        } else if (booking.checkOutDate) {
+          derivedStatus = 'CHECKED_OUT';
+        } else {
+          derivedStatus = 'ACTIVE';
+        }
+      }
+
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        status: derivedStatus, // Ensure status is always set
         customerId: booking.customerId, // Explicitly preserve populated customer
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
@@ -281,6 +349,7 @@ export const bookingService = {
       idProofType: data.idProofType,
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
+      status: 'ACTIVE',
       baseRoomCharge,
       extraCharges: 0,
       posCharges: 0,
@@ -392,6 +461,7 @@ export const bookingService = {
     // Prepare update data using simple financial model
     const updateData: any = {
       checkOutDate,
+      status: 'CHECKED_OUT',
       baseRoomCharge: newBaseRoomCharge,
       totalAmount: finalTotalAmount,
       balanceDue: finalBalanceDue,
@@ -789,6 +859,7 @@ export const bookingService = {
         $set: {
           cancelledAt: new Date(),
           cancellationReason: reason,
+          status: 'CANCELLED',
         },
       },
       { new: true, runValidators: false }

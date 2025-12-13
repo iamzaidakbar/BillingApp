@@ -32,8 +32,14 @@ export function CheckOutPage() {
   const fetchActiveBookings = async () => {
     try {
       setLoading(true);
-      const data = await hotel.bookings.getActive();
-      setBookings(data);
+      // Fetch only ACTIVE bookings (backend filters out cancelled)
+      const data = await hotel.bookings.getAll('ACTIVE');
+      // Additional client-side guard: filter out any cancelled bookings (with fallback for old bookings)
+      const activeOnly = data.filter((b) => {
+        const status = b.status || (b.cancelledAt ? 'CANCELLED' : b.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
+        return status === 'ACTIVE' && !b.cancelledAt && !b.checkOutDate;
+      });
+      setBookings(activeOnly);
     } catch (error) {
       console.error('Failed to fetch bookings:', error);
       showToast.error('Failed to load bookings');
@@ -85,6 +91,12 @@ export function CheckOutPage() {
   const handleCheckOut = async () => {
     if (!selectedBooking) {
       showToast.error('Please select a booking');
+      return;
+    }
+
+    // Guard: Only allow checkout for ACTIVE bookings
+    if (selectedBooking.status !== 'ACTIVE') {
+      showToast.error('Only active bookings can be checked out');
       return;
     }
 
@@ -395,7 +407,7 @@ export function CheckOutPage() {
 
             <button
               onClick={handleCheckOut}
-              disabled={loading || remainingBalance > 0}
+              disabled={loading || remainingBalance > 0 || (selectedBooking?.status !== 'ACTIVE')}
               className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-2"
             >
               <LogOut className="w-5 h-5" />

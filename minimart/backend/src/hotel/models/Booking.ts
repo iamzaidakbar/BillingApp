@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { IBookingDocument, PaymentStatus, IdProofType } from '../../types/hotel.types';
+import { IBookingDocument, PaymentStatus, IdProofType, BookingStatus } from '../../types/hotel.types';
 
 const BookingSchema = new Schema<IBookingDocument>(
   {
@@ -49,6 +49,16 @@ const BookingSchema = new Schema<IBookingDocument>(
       type: String,
       trim: true,
       default: null,
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: {
+        values: ['ACTIVE', 'CHECKED_OUT', 'CANCELLED'],
+        message: 'Status must be one of: ACTIVE, CHECKED_OUT, CANCELLED',
+      },
+      default: 'ACTIVE',
+      index: true,
     },
     reasonForVisit: {
       type: String,
@@ -181,6 +191,7 @@ const BookingSchema = new Schema<IBookingDocument>(
 BookingSchema.index({ checkInDate: 1 });
 BookingSchema.index({ paymentStatus: 1 });
 BookingSchema.index({ checkOutDate: 1 });
+BookingSchema.index({ status: 1 });
 
 const Booking = mongoose.model<IBookingDocument>('Booking', BookingSchema);
 

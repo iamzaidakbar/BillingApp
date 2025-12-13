@@ -40,22 +40,14 @@ export function BookingsPage() {
       let data: Booking[] = [];
       
       if (filter === 'active') {
-        data = await hotel.bookings.getActive();
+        data = await hotel.bookings.getAll('ACTIVE');
       } else if (filter === 'checked-out') {
-        data = await hotel.bookings.getHistory();
+        data = await hotel.bookings.getAll('CHECKED_OUT');
       } else if (filter === 'cancelled') {
-        // Get all and filter cancelled
-        const [active, history] = await Promise.all([
-          hotel.bookings.getActive(),
-          hotel.bookings.getHistory(),
-        ]);
-        data = [...active, ...history].filter((b) => b.cancelledAt);
+        data = await hotel.bookings.getAll('CANCELLED');
       } else {
-        const [active, history] = await Promise.all([
-          hotel.bookings.getActive(),
-          hotel.bookings.getHistory(),
-        ]);
-        data = [...active, ...history];
+        // Get all bookings (no status filter)
+        data = await hotel.bookings.getAll();
       }
       
       setBookings(data);
@@ -165,10 +157,13 @@ export function BookingsPage() {
   };
 
   const getBookingStatus = (booking: Booking): { label: string; color: string; bg: string } => {
-    if (booking.cancelledAt) {
+    // Fallback for old bookings: derive status from cancelledAt and checkOutDate
+    const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
+    
+    if (derivedStatus === 'CANCELLED' || booking.cancelledAt) {
       return { label: 'Cancelled', color: 'text-red-400', bg: 'bg-red-500/20 border-red-500/30' };
     }
-    if (booking.checkOutDate) {
+    if (derivedStatus === 'CHECKED_OUT' || booking.checkOutDate) {
       return { label: 'Checked Out', color: 'text-slate-400', bg: 'bg-slate-500/20 border-slate-500/30' };
     }
     return { label: 'Active', color: 'text-emerald-400', bg: 'bg-emerald-500/20 border-emerald-500/30' };
@@ -325,7 +320,10 @@ export function BookingsPage() {
                   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
                   const status = getBookingStatus(booking);
                   const balanceDue = calculateBalanceDue(booking);
-                  const isCancellable = !booking.checkOutDate && !booking.cancelledAt;
+                  // Fallback for old bookings
+                  const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
+                  const isCancellable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
+                  const isEditable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
 
                   return (
                     <tr
@@ -392,13 +390,15 @@ export function BookingsPage() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => handleEditClick(booking)}
-                            className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
-                            title="Edit Booking"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
+                          {isEditable && (
+                            <button
+                              onClick={() => handleEditClick(booking)}
+                              className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
+                              title="Edit Booking"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                          )}
                           {isCancellable && (
                             <button
                               onClick={() => handleCancelClick(booking)}

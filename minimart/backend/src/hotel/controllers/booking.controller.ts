@@ -170,6 +170,30 @@ export const bookingController = {
   },
 
   /**
+   * GET /api/hotel/bookings?status=ACTIVE|CHECKED_OUT|CANCELLED
+   * Get all bookings with optional status filter
+   */
+  async getAll(req: Request, res: Response): Promise<void> {
+    try {
+      const { status } = req.query;
+      const bookings = await bookingService.getAll(status as string);
+
+      res.json({
+        success: true,
+        data: bookings,
+        count: bookings.length,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch bookings';
+      res.status(500).json({
+        success: false,
+        error: 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
    * GET /api/hotel/bookings/:id
    * Get booking by ID
    */
