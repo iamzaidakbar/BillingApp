@@ -345,7 +345,7 @@ const hotelApi = {
       const response = await api.get<ApiResponse<{ token: string; url: string }>>('/hotel/silent-checkin/generate-token');
       return response.data.data;
     },
-    createRequest: async (data: FormData | {
+    createRequest: async (data: {
       guestName: string;
       phone: string;
       aadhaar: string;
@@ -353,14 +353,12 @@ const hotelApi = {
       gender?: string;
       noOfGuests: number;
       reason: string;
+      aadhaarImages: {
+        frontUrl: string;
+        backUrl?: string;
+      };
     }): Promise<any> => {
-      const config: AxiosRequestConfig = {};
-      if (data instanceof FormData) {
-        config.headers = {
-          'Content-Type': 'multipart/form-data',
-        };
-      }
-      const response = await api.post<ApiResponse<any>>('/hotel/silent-checkin/request', data, config);
+      const response = await api.post<ApiResponse<any>>('/hotel/silent-checkin/request', data);
       return response.data.data;
     },
     getPending: async (): Promise<any[]> => {

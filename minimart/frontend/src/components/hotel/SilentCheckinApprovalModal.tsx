@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, CheckCircle } from 'lucide-react';
+import { X, CheckCircle, ZoomIn } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
 import { Room } from '../../types/hotel';
@@ -43,6 +43,8 @@ export function SilentCheckinApprovalModal({
     pricePerNight: 0,
     notes: '',
   });
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
+  const [imageErrors, setImageErrors] = useState<{ front?: boolean; back?: boolean }>({});
 
   // Calculate intended nights
   const calculateIntendedNights = (): number => {
@@ -57,9 +59,28 @@ export function SilentCheckinApprovalModal({
 
   const intendedNights = calculateIntendedNights();
 
+  // Helper function to construct image URL
+  // Cloudinary URLs are already full URLs, so return as-is if it's a full URL
+  // Otherwise, construct from base URL (for backward compatibility)
+  const getImageUrl = (imagePath: string): string => {
+    // If it's already a full URL (http:// or https://), return as-is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    
+    // Otherwise, construct from base URL (for local file storage fallback)
+    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+    const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    const cleanPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+    return `${cleanBaseUrl}${cleanPath}`;
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchRooms();
+      // Reset image errors when modal opens
+      setImageErrors({});
+      setZoomedImage(null);
     }
   }, [isOpen]);
 
@@ -188,30 +209,79 @@ export function SilentCheckinApprovalModal({
           {/* Aadhaar Images Display */}
           {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) && (
             <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-              <h3 className="text-sm font-medium text-slate-300 mb-3">Aadhaar Verification</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-semibold text-white">Aadhaar Card Verification</h3>
+                <span className="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Required</span>
+              </div>
+              
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 {request.aadhaarImages.frontUrl && (
-                  <div>
-                    <p className="text-xs text-slate-400 mb-2">Front Photo</p>
-                    <img
-                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api'}${request.aadhaarImages.frontUrl}`}
-                      alt="Aadhaar Front"
-                      className="w-full rounded-lg border border-slate-700 max-h-64 object-contain bg-slate-900"
-                    />
+                  <div className="relative">
+                    <p className="text-xs text-slate-400 mb-2 font-medium">Front Side</p>
+                    <div className="relative group">
+                      {!imageErrors.front ? (
+                        <>
+                          <img
+                            src={getImageUrl(request.aadhaarImages.frontUrl)}
+                            alt="Aadhaar Front"
+                            className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-80 object-contain bg-slate-900 cursor-pointer"
+                            onClick={() => request.aadhaarImages?.frontUrl && setZoomedImage(getImageUrl(request.aadhaarImages.frontUrl))}
+                            onError={() => setImageErrors(prev => ({ ...prev, front: true }))}
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <ZoomIn className="w-8 h-8 text-white" />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-64 rounded-lg border-2 border-red-500/50 bg-red-500/10 flex items-center justify-center">
+                          <p className="text-sm text-red-400">Failed to load image</p>
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => request.aadhaarImages?.frontUrl && setZoomedImage(getImageUrl(request.aadhaarImages.frontUrl))}
+                      className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                    >
+                      <ZoomIn className="w-3 h-3" />
+                      Click to enlarge
+                    </button>
                   </div>
                 )}
-                {request.aadhaarImages.backUrl && (
-                  <div>
-                    <p className="text-xs text-slate-400 mb-2">Back Photo</p>
-                    <img
-                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api'}${request.aadhaarImages.backUrl}`}
-                      alt="Aadhaar Back"
-                      className="w-full rounded-lg border border-slate-700 max-h-64 object-contain bg-slate-900"
-                    />
+                {request.aadhaarImages?.backUrl && (
+                  <div className="relative">
+                    <p className="text-xs text-slate-400 mb-2 font-medium">Back Side</p>
+                    <div className="relative group">
+                      {!imageErrors.back ? (
+                        <>
+                          <img
+                            src={getImageUrl(request.aadhaarImages.backUrl)}
+                            alt="Aadhaar Back"
+                            className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-80 object-contain bg-slate-900 cursor-pointer"
+                            onClick={() => setZoomedImage(getImageUrl(request.aadhaarImages!.backUrl!))}
+                            onError={() => setImageErrors(prev => ({ ...prev, back: true }))}
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <ZoomIn className="w-8 h-8 text-white" />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-64 rounded-lg border-2 border-red-500/50 bg-red-500/10 flex items-center justify-center">
+                          <p className="text-sm text-red-400">Failed to load image</p>
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => request.aadhaarImages?.backUrl && setZoomedImage(getImageUrl(request.aadhaarImages.backUrl))}
+                      className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                    >
+                      <ZoomIn className="w-3 h-3" />
+                      Click to enlarge
+                    </button>
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-700">
+              
+              <div className="flex items-center gap-2 pt-4 border-t border-slate-700">
                 <input
                   type="checkbox"
                   id="aadhaarVerified"
@@ -220,8 +290,31 @@ export function SilentCheckinApprovalModal({
                   className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-emerald-500/50"
                 />
                 <label htmlFor="aadhaarVerified" className="text-sm text-slate-300 cursor-pointer">
-                  Aadhaar visually verified (matches entered number: {request.aadhaar})
+                  I have verified the Aadhaar card images match the entered number: <span className="font-mono font-semibold text-emerald-400">{request.aadhaar}</span>
                 </label>
+              </div>
+            </div>
+          )}
+
+          {/* Image Zoom Modal */}
+          {zoomedImage && (
+            <div 
+              className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+              onClick={() => setZoomedImage(null)}
+            >
+              <div className="relative max-w-4xl max-h-[90vh] w-full">
+                <button
+                  onClick={() => setZoomedImage(null)}
+                  className="absolute -top-12 right-0 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors z-10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <img
+                  src={zoomedImage}
+                  alt="Aadhaar Card"
+                  className="w-full h-auto max-h-[90vh] object-contain rounded-lg"
+                  onClick={(e) => e.stopPropagation()}
+                />
               </div>
             </div>
           )}

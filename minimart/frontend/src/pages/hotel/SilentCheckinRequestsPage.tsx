@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { QrCode, CheckCircle, XCircle, Calendar, User, Phone, Hash } from 'lucide-react';
+import { QrCode, CheckCircle, XCircle, Calendar, User, Phone, Hash, Image as ImageIcon, X, ZoomIn } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
@@ -28,6 +28,9 @@ export function SilentCheckinRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<SilentCheckinRequest | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [showAadhaarModal, setShowAadhaarModal] = useState(false);
+  const [selectedAadhaarImages, setSelectedAadhaarImages] = useState<{ frontUrl?: string; backUrl?: string } | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
   useEffect(() => {
     fetchRequests();
@@ -71,6 +74,31 @@ export function SilentCheckinRequestsPage() {
     fetchRequests();
     // Navigate to bookings page
     navigate('/admin/hotel/bookings');
+  };
+
+  const handleViewAadhaar = (request: SilentCheckinRequest) => {
+    if (request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl)) {
+      setSelectedAadhaarImages(request.aadhaarImages);
+      setShowAadhaarModal(true);
+    } else {
+      showToast.error('Aadhaar images not available for this request');
+    }
+  };
+
+  // Helper function to construct image URL
+  // Cloudinary URLs are already full URLs, so return as-is if it's a full URL
+  // Otherwise, construct from base URL (for backward compatibility)
+  const getImageUrl = (imagePath: string): string => {
+    // If it's already a full URL (http:// or https://), return as-is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    
+    // Otherwise, construct from base URL (for local file storage fallback)
+    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+    const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    const cleanPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+    return `${cleanBaseUrl}${cleanPath}`;
   };
 
   return (
@@ -117,6 +145,7 @@ export function SilentCheckinRequestsPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Guests</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Reason</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Submitted</th>
+                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Aadhaar</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
                 </tr>
               </thead>
@@ -171,6 +200,21 @@ export function SilentCheckinRequestsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <div className="flex items-center justify-center">
+                        {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) ? (
+                          <button
+                            onClick={() => handleViewAadhaar(request)}
+                            className="p-2 rounded-lg text-blue-400 hover:bg-blue-500/10 transition-colors"
+                            title="View Aadhaar Card"
+                          >
+                            <ImageIcon className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-500">N/A</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleApprove(request)}
@@ -207,6 +251,98 @@ export function SilentCheckinRequestsPage() {
           }}
           onSuccess={handleApprovalSuccess}
         />
+      )}
+
+      {/* Aadhaar Images Modal */}
+      {showAadhaarModal && selectedAadhaarImages && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 rounded-2xl w-full max-w-4xl border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-slate-800 flex items-center justify-between sticky top-0 bg-slate-900 z-10">
+              <div>
+                <h2 className="text-xl font-bold text-white">Aadhaar Card Images</h2>
+                <p className="text-sm text-slate-400 mt-1">Click on any image to view full size</p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowAadhaarModal(false);
+                  setSelectedAadhaarImages(null);
+                  setZoomedImage(null);
+                }}
+                className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {selectedAadhaarImages.frontUrl && (
+                  <div>
+                    <h3 className="text-sm font-medium text-slate-300 mb-3">Front Side</h3>
+                    <div className="relative group">
+                      <img
+                        src={getImageUrl(selectedAadhaarImages.frontUrl)}
+                        alt="Aadhaar Front"
+                        className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-96 object-contain bg-slate-900 cursor-pointer"
+                        onClick={() => setZoomedImage(getImageUrl(selectedAadhaarImages.frontUrl!))}
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                        <ZoomIn className="w-8 h-8 text-white" />
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-2 text-center">Click to enlarge</p>
+                  </div>
+                )}
+                {selectedAadhaarImages.backUrl && (
+                  <div>
+                    <h3 className="text-sm font-medium text-slate-300 mb-3">Back Side</h3>
+                    <div className="relative group">
+                      <img
+                        src={getImageUrl(selectedAadhaarImages.backUrl)}
+                        alt="Aadhaar Back"
+                        className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-96 object-contain bg-slate-900 cursor-pointer"
+                        onClick={() => setZoomedImage(getImageUrl(selectedAadhaarImages.backUrl!))}
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                        <ZoomIn className="w-8 h-8 text-white" />
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-2 text-center">Click to enlarge</p>
+                  </div>
+                )}
+              </div>
+              {!selectedAadhaarImages.frontUrl && !selectedAadhaarImages.backUrl && (
+                <div className="text-center py-12">
+                  <ImageIcon className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                  <p className="text-slate-400">No Aadhaar images available</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Zoomed Image Modal */}
+      {zoomedImage && (
+        <div
+          className="fixed inset-0 bg-black/95 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+          onClick={() => setZoomedImage(null)}
+        >
+          <div className="relative max-w-5xl max-h-[95vh] w-full">
+            <button
+              onClick={() => setZoomedImage(null)}
+              className="absolute -top-12 right-0 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors z-10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={zoomedImage}
+              alt="Aadhaar Card"
+              className="w-full h-auto max-h-[95vh] object-contain rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

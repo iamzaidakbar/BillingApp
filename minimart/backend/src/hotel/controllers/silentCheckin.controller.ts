@@ -20,31 +20,48 @@ const silentCheckinController = {
 
   /**
    * Create a new request
+   * Expects JSON body with aadhaarImages containing Cloudinary URLs
    */
   async createRequest(req: Request, res: Response): Promise<void> {
     try {
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-      
-      // Extract file paths
-      const aadhaarImages: { frontUrl?: string; backUrl?: string } = {};
-      if (files?.aadhaarFront?.[0]) {
-        // Store relative path from uploads directory
-        aadhaarImages.frontUrl = `/uploads/aadhaar/${files.aadhaarFront[0].filename}`;
+      const { aadhaarImages } = req.body;
+
+      // Validate that aadhaarImages is provided and has frontUrl
+      if (!aadhaarImages || !aadhaarImages.frontUrl) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Aadhaar front image URL is required',
+        });
+        return;
       }
-      if (files?.aadhaarBack?.[0]) {
-        aadhaarImages.backUrl = `/uploads/aadhaar/${files.aadhaarBack[0].filename}`;
+
+      // Validate that URLs are from Cloudinary
+      if (!aadhaarImages.frontUrl.includes('cloudinary.com')) {
+        console.warn('[CLOUDINARY] ⚠️  Front URL does not appear to be from Cloudinary:', aadhaarImages.frontUrl);
       }
+
+      if (aadhaarImages.backUrl && !aadhaarImages.backUrl.includes('cloudinary.com')) {
+        console.warn('[CLOUDINARY] ⚠️  Back URL does not appear to be from Cloudinary:', aadhaarImages.backUrl);
+      }
+
+      console.log('[CLOUDINARY] ✅ Received image URLs:', {
+        frontUrl: aadhaarImages.frontUrl,
+        backUrl: aadhaarImages.backUrl || 'not provided',
+      });
 
       const request = await silentCheckinService.createRequest({
         ...req.body,
-        aadhaarImages: Object.keys(aadhaarImages).length > 0 ? aadhaarImages : undefined,
+        aadhaarImages,
       });
+      
       res.status(201).json({
         success: true,
         data: request,
         message: 'Check-in request submitted successfully',
       });
     } catch (error) {
+      console.error('[CLOUDINARY] Request creation error:', error);
       const message = error instanceof Error ? error.message : 'Failed to create request';
       res.status(400).json({ success: false, error: 'Validation Error', message });
     }

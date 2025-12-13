@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, Upload } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { useSearchParams } from 'react-router-dom';
+import { uploadImageToCloudinary } from '../../utils/cloudinary';
 
 export function SilentCheckinFormPage() {
   const [searchParams] = useSearchParams();
@@ -26,6 +27,7 @@ export function SilentCheckinFormPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   const handleFileChange = (type: 'front' | 'back', file: File | null) => {
     if (!file) {
@@ -73,24 +75,64 @@ export function SilentCheckinFormPage() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+    setUploadingImages(false);
 
     try {
-      // Create FormData for file upload
-      const formDataToSend = new FormData();
-      formDataToSend.append('guestName', formData.guestName);
-      formDataToSend.append('phone', formData.phone);
-      formDataToSend.append('aadhaar', formData.aadhaar);
-      if (formData.address) formDataToSend.append('address', formData.address);
-      if (formData.gender) formDataToSend.append('gender', formData.gender);
-      formDataToSend.append('noOfGuests', formData.noOfGuests.toString());
-      formDataToSend.append('reason', formData.reason);
-      if (aadhaarFront) formDataToSend.append('aadhaarFront', aadhaarFront);
-      if (aadhaarBack) formDataToSend.append('aadhaarBack', aadhaarBack);
+      // Step 1: Upload images to Cloudinary first
+      if (!aadhaarFront) {
+        setError('Aadhaar front photo is required');
+        setSubmitting(false);
+        return;
+      }
 
-      await hotel.silentCheckin.createRequest(formDataToSend);
+      setUploadingImages(true);
+      const frontUrl = await uploadImageToCloudinary(aadhaarFront);
+      let backUrl: string | undefined;
+      
+      if (aadhaarBack) {
+        backUrl = await uploadImageToCloudinary(aadhaarBack);
+      }
+
+      setUploadingImages(false);
+
+      // Step 2: Send form data with Cloudinary URLs to backend
+      const requestData: {
+        guestName: string;
+        phone: string;
+        aadhaar: string;
+        address?: string;
+        gender?: string;
+        noOfGuests: number;
+        reason: string;
+        aadhaarImages: {
+          frontUrl: string;
+          backUrl?: string;
+        };
+      } = {
+        guestName: formData.guestName,
+        phone: formData.phone,
+        aadhaar: formData.aadhaar,
+        noOfGuests: formData.noOfGuests,
+        reason: formData.reason,
+        aadhaarImages: {
+          frontUrl,
+          ...(backUrl && { backUrl }),
+        },
+      };
+
+      if (formData.address) {
+        requestData.address = formData.address;
+      }
+      if (formData.gender) {
+        requestData.gender = formData.gender;
+      }
+
+      await hotel.silentCheckin.createRequest(requestData);
       setSubmitted(true);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit check-in request');
+      console.error('Submit error:', err);
+      setError(err?.message || err?.response?.data?.message || 'Failed to submit check-in request');
+      setUploadingImages(false);
     } finally {
       setSubmitting(false);
     }
@@ -277,10 +319,15 @@ export function SilentCheckinFormPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingImages}
               className="w-full px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {submitting ? (
+              {uploadingImages ? (
+                <>
+                  <Upload className="w-5 h-5 animate-pulse" />
+                  Uploading images...
+                </>
+              ) : submitting ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
                   Submitting...
