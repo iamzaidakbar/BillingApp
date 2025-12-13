@@ -157,41 +157,55 @@ export const saleService = {
     // Save the sale
     const savedSale = await sale.save();
 
-    // Create or update customer for MiniMart
-    if (data.customerName && data.customerName.trim() && data.customerPhone) {
+    // Create invoice record
+    try {
+      const Invoice = (await import('../models/Invoice')).default;
+      await Invoice.create({
+        invoiceNumber: savedSale.invoiceNumber,
+        type: 'minimart',
+        customerName: data.customerName.trim(),
+        customerPhone: data.customerPhone,
+        totalAmount: total,
+        status: 'pending',
+        referenceId: savedSale._id,
+      });
+    } catch (error) {
+      // Don't fail sale if invoice creation fails
+      console.error('[SALE] Failed to create invoice:', error);
+    }
+
+    // Create or update MiniMart customer (separate from Hotel customers)
+    if (data.customerName && data.customerName.trim()) {
       try {
-        const Customer = (await import('../hotel/models/Customer')).default;
-        const { normalizePhone } = await import('../hotel/utils/validators');
-        const normalizedPhone = normalizePhone(data.customerPhone);
+        const minimartCustomerService = (await import('./minimart-customer.service')).default;
+        const normalizedName = data.customerName.trim();
         
-        if (normalizedPhone) {
-          // Try to find existing customer by phone
-          const customer = await Customer.findOne({ phone: normalizedPhone }).lean();
+        // Try to find existing MiniMart customer by name or phone
+        let customer = await minimartCustomerService.findByNameOrPhone(normalizedName, data.customerPhone);
+        
+        if (customer) {
+          // Update existing MiniMart customer
+          await minimartCustomerService.incrementOrder(customer._id.toString(), total);
           
-          if (customer) {
-            // Update existing customer
-            const currentSource = customer.source || 'hotel';
-            const newSource = currentSource === 'hotel' ? 'both' : currentSource === 'both' ? 'both' : 'minimart';
-            
-            await Customer.findByIdAndUpdate(customer._id, {
-              $inc: { totalMiniMartOrders: 1 },
-              $set: { source: newSource },
-            });
-          } else {
-            // Create new MiniMart customer (without Aadhaar - will be added later if needed)
-            await Customer.create({
-              fullName: data.customerName.trim(),
-              phone: normalizedPhone,
-              adhaarNumber: `TEMP-${Date.now()}`, // Temporary, should be updated later
-              source: 'minimart',
-              totalMiniMartOrders: 1,
-              totalHotelStays: 0,
-            });
+          // Update phone if provided and different
+          if (data.customerPhone && customer.phone !== data.customerPhone) {
+            await minimartCustomerService.update(customer._id.toString(), { phone: data.customerPhone });
           }
+        } else {
+          // Create new MiniMart customer
+          const tempPhone = data.customerPhone || `TEMP-POS-${Date.now()}`;
+          
+          const newCustomer = await minimartCustomerService.create({
+            fullName: normalizedName,
+            phone: tempPhone,
+          });
+          
+          // Increment order count and total spent
+          await minimartCustomerService.incrementOrder(newCustomer._id.toString(), total);
         }
       } catch (error) {
         // Don't fail the sale if customer creation fails
-        console.error('[SALE] Failed to create/update customer:', error);
+        console.error('[SALE] Failed to create/update MiniMart customer:', error);
       }
     }
 

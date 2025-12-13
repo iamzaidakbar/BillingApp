@@ -23,9 +23,6 @@ export interface Customer {
   adhaarNumber: string;
   address?: string;
   customerData?: CustomerData;
-  source?: 'hotel' | 'minimart' | 'both';
-  totalHotelStays?: number;
-  totalMiniMartOrders?: number;
   createdAt: string;
   updatedAt: string;
 }

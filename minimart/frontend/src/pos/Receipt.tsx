@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Printer, X, CheckCircle, Banknote, CreditCard, Smartphone, DollarSign, MessageCircle, FileText } from 'lucide-react';
+import { Printer, X, CheckCircle, Banknote, CreditCard, Smartphone, DollarSign, FileText } from 'lucide-react';
 import { SaleResponse } from '../types/pos';
-import SendWhatsAppModal from '../components/SendWhatsAppModal';
 import { downloadPDFReceipt } from '../utils/pdfReceipt';
 import showToast from '../lib/toast';
 
@@ -19,7 +18,6 @@ const paymentIcons: Record<string, React.ElementType> = {
 };
 
 export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
-  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [downloadingPDF, setDownloadingPDF] = useState(false);
 
   const formatPrice = (price: number): string => {
@@ -51,9 +49,6 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
     window.print();
   };
 
-  const handleWhatsApp = () => {
-    setShowWhatsAppModal(true);
-  };
 
   const handleDownloadPDF = async () => {
     setDownloadingPDF(true);
@@ -248,32 +243,16 @@ export function Receipt({ sale, onClose, onNewSale }: ReceiptProps) {
                 )}
               </button>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-              <button
-                onClick={handleWhatsApp}
-                className="flex-1 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 min-h-[44px] text-sm sm:text-base"
-              >
-                <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-                WhatsApp
-              </button>
-              <button
-                onClick={onNewSale}
-                className="flex-1 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
-              >
-                New Sale
-              </button>
-            </div>
+            <button
+              onClick={onNewSale}
+              className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
+            >
+              New Sale
+            </button>
           </div>
         </div>
       </div>
 
-      {/* WhatsApp Modal */}
-      {showWhatsAppModal && (
-        <SendWhatsAppModal
-          sale={sale}
-          onClose={() => setShowWhatsAppModal(false)}
-        />
-      )}
     </>
   );
 }

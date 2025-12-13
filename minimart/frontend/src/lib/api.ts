@@ -1,6 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { StayReport } from '../types/hotel';
 import { Notification } from '../types/notification';
+import { MiniMartCustomer, CreateMiniMartCustomerDTO, UpdateMiniMartCustomerDTO, Invoice, UpdateInvoiceStatusDTO } from '../types/minimart';
 
 // Auto-switch between LOCAL and PRODUCTION backend
 const BASE_URL =
@@ -514,6 +515,54 @@ export const favorites = {
   },
   remove: async (routeId: string): Promise<string[]> => {
     const response = await api.post<ApiResponse<string[]>>('/user/favorites/remove', { routeId });
+    return response.data.data;
+  },
+};
+
+// ============================================
+// MiniMart Customers API
+// ============================================
+
+export const minimart = {
+  customers: {
+    list: async (): Promise<MiniMartCustomer[]> => {
+      const response = await api.get<ApiResponse<MiniMartCustomer[]>>('/minimart/customers/list');
+      return response.data.data;
+    },
+    getById: async (id: string): Promise<MiniMartCustomer> => {
+      const response = await api.get<ApiResponse<MiniMartCustomer>>(`/minimart/customers/${id}`);
+      return response.data.data;
+    },
+    create: async (data: CreateMiniMartCustomerDTO): Promise<MiniMartCustomer> => {
+      const response = await api.post<ApiResponse<MiniMartCustomer>>('/minimart/customers/create', data);
+      return response.data.data;
+    },
+    update: async (id: string, data: UpdateMiniMartCustomerDTO): Promise<MiniMartCustomer> => {
+      const response = await api.put<ApiResponse<MiniMartCustomer>>(`/minimart/customers/${id}`, data);
+      return response.data.data;
+    },
+    delete: async (id: string): Promise<MiniMartCustomer> => {
+      const response = await api.delete<ApiResponse<MiniMartCustomer>>(`/minimart/customers/${id}`);
+      return response.data.data;
+    },
+  },
+};
+
+// ============================================
+// Invoices API
+// ============================================
+
+export const invoices = {
+  list: async (): Promise<Invoice[]> => {
+    const response = await api.get<ApiResponse<Invoice[]>>('/invoices/list');
+    return response.data.data;
+  },
+  getById: async (id: string): Promise<Invoice> => {
+    const response = await api.get<ApiResponse<Invoice>>(`/invoices/${id}`);
+    return response.data.data;
+  },
+  updateStatus: async (id: string, data: UpdateInvoiceStatusDTO): Promise<Invoice> => {
+    const response = await api.patch<ApiResponse<Invoice>>(`/invoices/${id}/status`, data);
     return response.data.data;
   },
 };

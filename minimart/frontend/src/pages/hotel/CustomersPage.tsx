@@ -1,19 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Search, Edit2, Trash2, Users, Star, Eye } from 'lucide-react';
-import { hotel } from '../../lib/api';
+import { Plus, RefreshCw, Search, Edit2, Trash2, Users, Star, Eye, MessageCircle } from 'lucide-react';
+import { hotel, minimart } from '../../lib/api';
 import { Customer, CreateCustomerDTO, Booking } from '../../types/hotel';
+import { MiniMartCustomer, CreateMiniMartCustomerDTO } from '../../types/minimart';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 
+type TabType = 'hotel' | 'minimart';
+
 export function CustomersPage() {
   const navigate = useNavigate();
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [activeTab, setActiveTab] = useState<TabType>('hotel');
+  const [hotelCustomers, setHotelCustomers] = useState<Customer[]>([]);
+  const [minimartCustomers, setMinimartCustomers] = useState<MiniMartCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'hotel' | 'minimart' | 'both'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [customerBookings, setCustomerBookings] = useState<Map<string, Booking[]>>(new Map());
-  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | MiniMartCustomer | null>(null);
   const [showAddRating, setShowAddRating] = useState(false);
   const [ratingModalBookings, setRatingModalBookings] = useState<Booking[]>([]);
   const [newRating, setNewRating] = useState({
@@ -25,7 +28,7 @@ export function CustomersPage() {
   });
   const [hoveredRating, setHoveredRating] = useState(0);
   const [addingRating, setAddingRating] = useState(false);
-  const [formData, setFormData] = useState<CreateCustomerDTO>({
+  const [formData, setFormData] = useState<CreateCustomerDTO | CreateMiniMartCustomerDTO>({
     fullName: '',
     phone: '',
     email: '',
@@ -33,33 +36,30 @@ export function CustomersPage() {
     address: '',
   });
 
-  const fetchCustomers = async () => {
+  const fetchHotelCustomers = async () => {
     try {
-      setLoading(true);
       const data = await hotel.customers.list();
-      setCustomers(data);
-      
-      // Fetch bookings for invoice status
-      try {
-        const allBookings = await hotel.bookings.getAll();
-        const bookingsMap = new Map<string, Booking[]>();
-        allBookings.forEach((booking) => {
-          const customerId = typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId;
-          if (!bookingsMap.has(customerId)) {
-            bookingsMap.set(customerId, []);
-          }
-          bookingsMap.get(customerId)!.push(booking);
-        });
-        setCustomerBookings(bookingsMap);
-      } catch (error) {
-        console.error('Failed to fetch bookings for invoice status:', error);
-      }
+      setHotelCustomers(data);
     } catch (error) {
-      console.error('Failed to fetch customers:', error);
-      showToast.error('Failed to load customers');
-    } finally {
-      setLoading(false);
+      console.error('Failed to fetch hotel customers:', error);
+      showToast.error('Failed to load hotel customers');
     }
+  };
+
+  const fetchMiniMartCustomers = async () => {
+    try {
+      const data = await minimart.customers.list();
+      setMinimartCustomers(data);
+    } catch (error) {
+      console.error('Failed to fetch MiniMart customers:', error);
+      showToast.error('Failed to load MiniMart customers');
+    }
+  };
+
+  const fetchCustomers = async () => {
+    setLoading(true);
+    await Promise.all([fetchHotelCustomers(), fetchMiniMartCustomers()]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -68,52 +68,81 @@ export function CustomersPage() {
 
   const handleOpenCreate = () => {
     setEditingCustomer(null);
-    setFormData({
-      fullName: '',
-      phone: '',
-      email: '',
-      adhaarNumber: '',
-      address: '',
-    });
+    if (activeTab === 'hotel') {
+      setFormData({
+        fullName: '',
+        phone: '',
+        email: '',
+        adhaarNumber: '',
+        address: '',
+      });
+    } else {
+      setFormData({
+        fullName: '',
+        phone: '',
+        email: '',
+        address: '',
+      });
+    }
     setIsFormOpen(true);
   };
 
-  const handleOpenEdit = async (customer: Customer) => {
+  const handleOpenEdit = async (customer: Customer | MiniMartCustomer) => {
     setEditingCustomer(customer);
-    setFormData({
-      fullName: customer.fullName,
-      phone: customer.phone,
-      email: customer.email || '',
-      adhaarNumber: customer.adhaarNumber,
-      address: customer.address || '',
-    });
+    if (activeTab === 'hotel') {
+      const hotelCustomer = customer as Customer;
+      setFormData({
+        fullName: hotelCustomer.fullName,
+        phone: hotelCustomer.phone,
+        email: hotelCustomer.email || '',
+        adhaarNumber: hotelCustomer.adhaarNumber,
+        address: hotelCustomer.address || '',
+      });
+      
+      // Fetch customer's bookings for rating (only for hotel customers)
+      try {
+        const allBookings = await hotel.bookings.getHistory();
+        const customerBookingsList = allBookings.filter(
+          (booking) =>
+            (typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId) === customer._id
+        );
+        setRatingModalBookings(customerBookingsList);
+      } catch (error) {
+        console.error('Failed to fetch bookings:', error);
+      }
+    } else {
+      const minimartCustomer = customer as MiniMartCustomer;
+      setFormData({
+        fullName: minimartCustomer.fullName,
+        phone: minimartCustomer.phone,
+        email: minimartCustomer.email || '',
+        address: minimartCustomer.address || '',
+      });
+    }
     setIsFormOpen(true);
     setShowAddRating(false);
-    
-    // Fetch customer's bookings for rating
-    try {
-      const allBookings = await hotel.bookings.getHistory();
-      const customerBookingsList = allBookings.filter(
-        (booking) =>
-          (typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId) === customer._id
-      );
-      setRatingModalBookings(customerBookingsList);
-    } catch (error) {
-      console.error('Failed to fetch bookings:', error);
-    }
   };
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setEditingCustomer(null);
     setShowAddRating(false);
-    setFormData({
-      fullName: '',
-      phone: '',
-      email: '',
-      adhaarNumber: '',
-      address: '',
-    });
+    if (activeTab === 'hotel') {
+      setFormData({
+        fullName: '',
+        phone: '',
+        email: '',
+        adhaarNumber: '',
+        address: '',
+      });
+    } else {
+      setFormData({
+        fullName: '',
+        phone: '',
+        email: '',
+        address: '',
+      });
+    }
     setNewRating({
       bookingId: '',
       stars: 5,
@@ -124,7 +153,7 @@ export function CustomersPage() {
   };
 
   const handleAddRating = async () => {
-    if (!editingCustomer) return;
+    if (!editingCustomer || activeTab !== 'hotel') return;
 
     if (!newRating.bookingId) {
       showToast.error('Please select a booking');
@@ -138,16 +167,12 @@ export function CustomersPage() {
 
     try {
       setAddingRating(true);
-      
-      // Add rating via the booking endpoint
       await hotel.bookings.addStayRating(newRating.bookingId, {
         stars: newRating.stars,
         notes: newRating.notes || undefined,
       });
 
       showToast.success('Rating added successfully');
-      
-      // Reset form
       setNewRating({
         bookingId: '',
         stars: 5,
@@ -157,15 +182,11 @@ export function CustomersPage() {
       });
       setShowAddRating(false);
       
-      // Refresh customer data
       const updatedCustomer = await hotel.customers.getById(editingCustomer._id);
       setEditingCustomer(updatedCustomer);
-      
-      // Refresh customers list
-      await fetchCustomers();
+      await fetchHotelCustomers();
     } catch (error: any) {
       showToast.error(error?.response?.data?.message || 'Failed to add rating');
-      console.error('Error adding rating:', error);
     } finally {
       setAddingRating(false);
     }
@@ -199,41 +220,63 @@ export function CustomersPage() {
       return;
     }
 
-    if (!formData.adhaarNumber.trim()) {
-      showToast.error('Aadhaar number is required');
-      return;
-    }
-
-    if (!validateAadhaar(formData.adhaarNumber)) {
-      showToast.error('Aadhaar number must be exactly 12 digits');
-      return;
-    }
-
-    try {
-      if (editingCustomer) {
-        await hotel.customers.update(editingCustomer._id, formData);
-        showToast.success('Customer updated successfully');
-      } else {
-        await hotel.customers.create(formData);
-        showToast.success('Customer created successfully');
+    if (activeTab === 'hotel') {
+      const hotelFormData = formData as CreateCustomerDTO;
+      if (!hotelFormData.adhaarNumber.trim()) {
+        showToast.error('Aadhaar number is required');
+        return;
       }
-      handleCloseForm();
-      fetchCustomers();
-    } catch (error: any) {
-      const message = error.response?.data?.message || error.message || 'Failed to save customer';
-      showToast.error(message);
+      if (!validateAadhaar(hotelFormData.adhaarNumber)) {
+        showToast.error('Aadhaar number must be exactly 12 digits');
+        return;
+      }
+
+      try {
+        if (editingCustomer) {
+          await hotel.customers.update(editingCustomer._id, hotelFormData);
+          showToast.success('Customer updated successfully');
+        } else {
+          await hotel.customers.create(hotelFormData);
+          showToast.success('Customer created successfully');
+        }
+        handleCloseForm();
+        await fetchHotelCustomers();
+      } catch (error: any) {
+        const message = error.response?.data?.message || error.message || 'Failed to save customer';
+        showToast.error(message);
+      }
+    } else {
+      const minimartFormData = formData as CreateMiniMartCustomerDTO;
+      try {
+        if (editingCustomer) {
+          await minimart.customers.update(editingCustomer._id, minimartFormData);
+          showToast.success('Customer updated successfully');
+        } else {
+          await minimart.customers.create(minimartFormData);
+          showToast.success('Customer created successfully');
+        }
+        handleCloseForm();
+        await fetchMiniMartCustomers();
+      } catch (error: any) {
+        const message = error.response?.data?.message || error.message || 'Failed to save customer';
+        showToast.error(message);
+      }
     }
   };
 
-  const handleDelete = async (customer: Customer) => {
+  const handleDelete = async (customer: Customer | MiniMartCustomer) => {
     if (!window.confirm(`Are you sure you want to delete ${customer.fullName}?`)) {
       return;
     }
 
     try {
-      await hotel.customers.delete(customer._id);
+      if (activeTab === 'hotel') {
+        await hotel.customers.delete(customer._id);
+      } else {
+        await minimart.customers.delete(customer._id);
+      }
       showToast.success('Customer deleted successfully');
-      fetchCustomers();
+      await fetchCustomers();
     } catch (error: any) {
       const message = error.response?.data?.message || error.message || 'Failed to delete customer';
       showToast.error(message);
@@ -267,39 +310,38 @@ export function CustomersPage() {
     );
   };
 
-  const getInvoiceStatus = (customer: Customer): { status: 'pending' | 'sent' | 'failed' | 'resent' | null; sentVia: 'whatsapp' | 'email' | null; sentAt: string | null } => {
-    const bookings = customerBookings.get(customer._id) || [];
-    // Get the most recent booking with invoice communication
-    const bookingWithInvoice = bookings
-      .filter((b) => b.invoiceCommunication)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    
-    if (bookingWithInvoice?.invoiceCommunication) {
-      return {
-        status: bookingWithInvoice.invoiceCommunication.status,
-        sentVia: bookingWithInvoice.invoiceCommunication.sentVia,
-        sentAt: bookingWithInvoice.invoiceCommunication.sentAt,
-      };
+  const handleOpenWhatsApp = (phone: string) => {
+    if (!phone || phone.startsWith('TEMP-')) {
+      showToast.error('Valid phone number required for WhatsApp');
+      return;
     }
-    return { status: null, sentVia: null, sentAt: null };
+    const cleanedPhone = phone.replace(/[^0-9]/g, '');
+    const countryCode = cleanedPhone.startsWith('91') ? '' : '91';
+    const waLink = `https://wa.me/${countryCode}${cleanedPhone}`;
+    window.open(waLink, '_blank');
   };
 
-  const filteredCustomers = customers.filter((customer) => {
+  const filteredHotelCustomers = hotelCustomers.filter((customer) => {
     const query = searchQuery.toLowerCase();
-    const matchesSearch =
+    return (
       customer.fullName.toLowerCase().includes(query) ||
       customer.phone.includes(query) ||
       customer.adhaarNumber.includes(query) ||
-      (customer.email && customer.email.toLowerCase().includes(query));
-    
-    if (!matchesSearch) return false;
-    
-    // Filter by source
-    if (sourceFilter === 'all') return true;
-    const source = customer.source || 'hotel';
-    if (sourceFilter === 'both') return source === 'both';
-    return source === sourceFilter;
+      (customer.email && customer.email.toLowerCase().includes(query))
+    );
   });
+
+  const filteredMiniMartCustomers = minimartCustomers.filter((customer) => {
+    const query = searchQuery.toLowerCase();
+    return (
+      customer.fullName.toLowerCase().includes(query) ||
+      customer.phone.includes(query) ||
+      (customer.email && customer.email.toLowerCase().includes(query))
+    );
+  });
+
+  const currentCustomers = activeTab === 'hotel' ? filteredHotelCustomers : filteredMiniMartCustomers;
+  const isHotelTab = activeTab === 'hotel';
 
   return (
     <div className="space-y-6">
@@ -307,7 +349,7 @@ export function CustomersPage() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white">Customers</h1>
-          <p className="text-sm text-slate-400 mt-1">Manage hotel customers</p>
+          <p className="text-sm text-slate-400 mt-1">Manage customers</p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <button
@@ -328,30 +370,40 @@ export function CustomersPage() {
         </div>
       </div>
 
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, phone, Aadhaar, or email..."
-            className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-          />
-        </div>
-        <div className="sm:w-48">
-          <select
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value as 'all' | 'hotel' | 'minimart' | 'both')}
-            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-          >
-            <option value="all">All Sources</option>
-            <option value="hotel">Hotel Only</option>
-            <option value="minimart">MiniMart Only</option>
-            <option value="both">Both</option>
-          </select>
-        </div>
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-slate-800">
+        <button
+          onClick={() => setActiveTab('hotel')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'hotel'
+              ? 'text-emerald-400 border-b-2 border-emerald-400'
+              : 'text-slate-400 hover:text-slate-300'
+          }`}
+        >
+          Hotel Customers
+        </button>
+        <button
+          onClick={() => setActiveTab('minimart')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'minimart'
+              ? 'text-emerald-400 border-b-2 border-emerald-400'
+              : 'text-slate-400 hover:text-slate-300'
+          }`}
+        >
+          MiniMart Customers
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={`Search ${isHotelTab ? 'hotel' : 'MiniMart'} customers...`}
+          className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+        />
       </div>
 
       {/* Customers List */}
@@ -362,7 +414,7 @@ export function CustomersPage() {
             <p className="text-slate-400">Loading customers...</p>
           </div>
         </div>
-      ) : filteredCustomers.length === 0 ? (
+      ) : currentCustomers.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
           <div className="flex flex-col items-center justify-center text-slate-400">
             <Users className="w-12 h-12 mb-4 opacity-50" />
@@ -379,15 +431,17 @@ export function CustomersPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Name</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Phone</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Email</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Aadhaar</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Source</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Invoice Status</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Rating</th>
+                  {isHotelTab && (
+                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Aadhaar</th>
+                  )}
+                  {isHotelTab && (
+                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Rating</th>
+                  )}
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredCustomers.map((customer) => (
+                {currentCustomers.map((customer) => (
                   <tr
                     key={customer._id}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
@@ -399,8 +453,14 @@ export function CustomersPage() {
                         </div>
                         <div>
                           <button
-                            onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
-                            className="font-medium text-white text-sm hover:text-emerald-400 transition-colors text-left"
+                            onClick={() => {
+                              if (isHotelTab) {
+                                navigate(`/admin/hotel/customers/${customer._id}`);
+                              }
+                            }}
+                            className={`font-medium text-white text-sm hover:text-emerald-400 transition-colors text-left ${
+                              !isHotelTab ? 'cursor-default' : ''
+                            }`}
                           >
                             {customer.fullName}
                           </button>
@@ -416,65 +476,36 @@ export function CustomersPage() {
                     <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell">
                       <span className="text-slate-300 text-sm">{customer.email || '—'}</span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
-                      <span className="text-slate-300 text-sm font-mono">{customer.adhaarNumber}</span>
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
-                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                        customer.source === 'hotel' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
-                        customer.source === 'minimart' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' :
-                        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      }`}>
-                        {customer.source === 'hotel' ? 'Hotel' : customer.source === 'minimart' ? 'MiniMart' : 'Both'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
-                      {(() => {
-                        const invoiceStatus = getInvoiceStatus(customer);
-                        if (!invoiceStatus.status) {
-                          return <span className="text-slate-500 text-xs">—</span>;
-                        }
-                        const statusColors = {
-                          pending: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-                          sent: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-                          resent: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-                          failed: 'bg-red-500/20 text-red-400 border-red-500/30',
-                        };
-                        const statusLabels = {
-                          pending: '🟡 Invoice Pending',
-                          sent: invoiceStatus.sentVia === 'whatsapp' ? '🟢 Sent (WhatsApp)' : '🟢 Sent (Email)',
-                          resent: '🔵 Resent',
-                          failed: '🔴 Failed',
-                        };
-                        const tooltip = invoiceStatus.sentAt
-                          ? `Sent via ${invoiceStatus.sentVia === 'whatsapp' ? 'WhatsApp' : 'Email'} on ${new Date(invoiceStatus.sentAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                          : '';
-                        return (
-                          <div className="group relative">
-                            <span className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-help ${statusColors[invoiceStatus.status]}`}>
-                              {statusLabels[invoiceStatus.status]}
-                            </span>
-                            {tooltip && (
-                              <div className="absolute left-0 bottom-full mb-2 px-2 py-1 bg-slate-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 border border-slate-700">
-                                {tooltip}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
-                      {renderStars(calculateAverageRating(customer))}
-                    </td>
+                    {isHotelTab && (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
+                        <span className="text-slate-300 text-sm font-mono">{(customer as Customer).adhaarNumber}</span>
+                      </td>
+                    )}
+                    {isHotelTab && (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                        {renderStars(calculateAverageRating(customer as Customer))}
+                      </td>
+                    )}
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
                       <div className="flex items-center justify-end gap-1 sm:gap-2">
-                        <button
-                          onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
-                          className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-blue-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-                          title="View Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
+                        {customer.phone && !customer.phone.startsWith('TEMP-') && (
+                          <button
+                            onClick={() => handleOpenWhatsApp(customer.phone)}
+                            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            title="Open WhatsApp"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </button>
+                        )}
+                        {isHotelTab && (
+                          <button
+                            onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
+                            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-blue-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        )}
                         <button
                           onClick={() => handleOpenEdit(customer)}
                           className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
@@ -535,28 +566,30 @@ export function CustomersPage() {
                 <label className="block text-sm font-medium text-slate-300 mb-2">Email</label>
                 <input
                   type="email"
-                  value={formData.email}
+                  value={formData.email || ''}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Enter email (optional)"
                   className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Aadhaar Number *</label>
-                <input
-                  type="text"
-                  value={formData.adhaarNumber}
-                  onChange={(e) => setFormData({ ...formData, adhaarNumber: e.target.value })}
-                  placeholder="Enter 12-digit Aadhaar number"
-                  maxLength={12}
-                  className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
-                  required
-                />
-              </div>
+              {isHotelTab && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">Aadhaar Number *</label>
+                  <input
+                    type="text"
+                    value={(formData as CreateCustomerDTO).adhaarNumber || ''}
+                    onChange={(e) => setFormData({ ...formData, adhaarNumber: e.target.value } as CreateCustomerDTO)}
+                    placeholder="Enter 12-digit Aadhaar number"
+                    maxLength={12}
+                    className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
+                    required
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">Address</label>
                 <textarea
-                  value={formData.address}
+                  value={formData.address || ''}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="Enter address (optional)"
                   rows={3}
@@ -564,8 +597,8 @@ export function CustomersPage() {
                 />
               </div>
 
-              {/* Rating Information (shown only when editing) */}
-              {editingCustomer && (
+              {/* Rating Information (shown only when editing hotel customer) */}
+              {editingCustomer && isHotelTab && (
                 <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
@@ -671,57 +704,39 @@ export function CustomersPage() {
                   )}
 
                   {/* Rating Summary */}
-                  {editingCustomer.customerData?.ratings && editingCustomer.customerData.ratings.length > 0 ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-400">Average Rating:</span>
-                        <div className="flex items-center gap-1">
-                          {renderStars(calculateAverageRating(editingCustomer))}
+                  {(() => {
+                    if (!editingCustomer || !isHotelTab) return null;
+                    const hotelCustomer = editingCustomer as Customer;
+                    const customerData = hotelCustomer.customerData;
+                    const ratings = customerData?.ratings;
+                    
+                    if (!ratings || ratings.length === 0) {
+                      return <p className="text-sm text-slate-500 text-center py-2">No ratings yet. Add one above.</p>;
+                    }
+                    
+                    return (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-400">Average Rating:</span>
+                          <div className="flex items-center gap-1">
+                            {renderStars(calculateAverageRating(hotelCustomer))}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-400">Total Stays:</span>
+                          <span className="text-sm text-white font-medium">
+                            {customerData?.stays || ratings.length || 0}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-400">Total Spent:</span>
+                          <span className="text-sm text-white font-medium">
+                            ₹{(customerData?.totalSpent?.toLocaleString('en-IN') || '0')}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-400">Total Stays:</span>
-                        <span className="text-sm text-white font-medium">
-                          {editingCustomer.customerData.stays || editingCustomer.customerData.ratings.length}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-400">Total Spent:</span>
-                        <span className="text-sm text-white font-medium">
-                          ₹{editingCustomer.customerData.totalSpent?.toLocaleString('en-IN') || '0'}
-                        </span>
-                      </div>
-                      <div className="pt-2 border-t border-slate-700">
-                        <p className="text-xs text-slate-500 mb-2">Recent Ratings:</p>
-                        <div className="space-y-1 max-h-32 overflow-y-auto">
-                          {editingCustomer.customerData.ratings.slice(-3).reverse().map((rating, index) => (
-                            <div key={index} className="flex items-center justify-between text-xs">
-                              <div className="flex items-center gap-1">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                  <Star
-                                    key={star}
-                                    className={`w-3 h-3 ${
-                                      star <= rating.stars
-                                        ? 'fill-yellow-400 text-yellow-400'
-                                        : 'fill-slate-600 text-slate-600'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              <span className="text-slate-400">
-                                {new Date(rating.ratedAt).toLocaleDateString('en-IN', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                })}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-500 text-center py-2">No ratings yet. Add one above.</p>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
 
@@ -749,4 +764,3 @@ export function CustomersPage() {
 }
 
 export default CustomersPage;
-

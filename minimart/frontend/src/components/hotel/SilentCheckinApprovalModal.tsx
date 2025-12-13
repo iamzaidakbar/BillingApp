@@ -15,6 +15,10 @@ interface SilentCheckinRequest {
   reason: string;
   createdAt: string;
   status: 'pending' | 'approved' | 'rejected';
+  aadhaarImages?: {
+    frontUrl?: string;
+    backUrl?: string;
+  };
 }
 
 interface SilentCheckinApprovalModalProps {

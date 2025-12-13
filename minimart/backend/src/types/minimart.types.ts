@@ -1,0 +1,67 @@
+import { Document, Types } from 'mongoose';
+
+// ============================================
+// MiniMart Customer Types
+// ============================================
+
+export interface IMiniMartCustomer {
+  fullName: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  totalOrders?: number;
+  totalSpent?: number;
+}
+
+export interface IMiniMartCustomerDocument extends IMiniMartCustomer, Document {
+  _id: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateMiniMartCustomerDTO {
+  fullName: string;
+  phone: string;
+  email?: string;
+  address?: string;
+}
+
+export interface UpdateMiniMartCustomerDTO {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+}
+
+// ============================================
+// Invoice Types
+// ============================================
+
+export interface IInvoice {
+  invoiceNumber: string;
+  type: 'hotel' | 'minimart';
+  customerName: string;
+  customerPhone?: string;
+  totalAmount: number;
+  status: 'pending' | 'sent';
+  referenceId: Types.ObjectId; // bookingId or posSaleId
+  createdAt: Date;
+}
+
+export interface IInvoiceDocument extends IInvoice, Document {
+  _id: Types.ObjectId;
+  updatedAt: Date;
+}
+
+export interface CreateInvoiceDTO {
+  invoiceNumber: string;
+  type: 'hotel' | 'minimart';
+  customerName: string;
+  customerPhone?: string;
+  totalAmount: number;
+  referenceId: string;
+}
+
+export interface UpdateInvoiceStatusDTO {
+  status: 'pending' | 'sent';
+}

@@ -35,6 +35,36 @@ export const customerService = {
   },
 
   /**
+   * Get customer by name (case-insensitive, primary search method)
+   */
+  async getByName(name: string): Promise<ICustomerDocument | null> {
+    const normalizedName = name.trim();
+    return Customer.findOne({ 
+      fullName: { $regex: new RegExp(`^${normalizedName}$`, 'i') }
+    }).lean() as unknown as Promise<ICustomerDocument | null>;
+  },
+
+  /**
+   * Find customer by name or phone (name takes priority)
+   */
+  async findByNameOrPhone(name: string, phone?: string): Promise<ICustomerDocument | null> {
+    const normalizedName = name.trim();
+    
+    // First try by name (primary)
+    let customer = await Customer.findOne({ 
+      fullName: { $regex: new RegExp(`^${normalizedName}$`, 'i') }
+    }).lean();
+    
+    // If not found and phone provided, try by phone (secondary)
+    if (!customer && phone) {
+      const normalizedPhone = normalizePhone(phone);
+      customer = await Customer.findOne({ phone: normalizedPhone }).lean();
+    }
+    
+    return customer as unknown as ICustomerDocument | null;
+  },
+
+  /**
    * Create a new customer
    */
   async create(data: CreateCustomerDTO): Promise<ICustomerDocument> {

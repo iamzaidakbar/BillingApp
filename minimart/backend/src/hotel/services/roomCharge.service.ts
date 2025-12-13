@@ -126,11 +126,14 @@ export const roomChargeService = {
     )
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
-      .lean() as unknown as Promise<IBookingDocument>;
+      .lean() as unknown as IBookingDocument & { customerId: any; roomId: any };
 
     if (!updatedBooking) {
       throw new Error('Failed to update booking');
     }
+
+    // Note: We no longer update customer source since Hotel and MiniMart customers are separate
+    // Room charges are just added to the booking, but don't affect customer categorization
 
     return updatedBooking;
   },

@@ -10,6 +10,8 @@ import reportRoutes from '../reports/report.routes';
 import hotelRoutes from '../hotel/routes';
 import notificationRoutes from './notification.routes';
 import favoritesRoutes from './favorites.routes';
+import minimartCustomerRoutes from './minimart-customer.routes';
+import invoiceRoutes from './invoice.routes';
 
 const router = Router();
 
@@ -51,5 +53,11 @@ router.use('/notifications', authMiddleware, notificationRoutes);
 
 // User favorites routes - protected
 router.use('/user/favorites', favoritesRoutes);
+
+// MiniMart customer routes - protected
+router.use('/minimart/customers', authMiddleware, minimartCustomerRoutes);
+
+// Invoice routes - protected
+router.use('/invoices', authMiddleware, invoiceRoutes);
 
 export default router;

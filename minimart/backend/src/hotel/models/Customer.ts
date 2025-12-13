@@ -74,21 +74,6 @@ const CustomerSchema = new Schema<ICustomerDocument>(
         default: 0,
       },
     },
-    source: {
-      type: String,
-      enum: ['hotel', 'minimart', 'both'],
-      default: 'hotel',
-    },
-    totalHotelStays: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-    totalMiniMartOrders: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
   },
   {
     timestamps: true,
@@ -99,22 +84,32 @@ const CustomerSchema = new Schema<ICustomerDocument>(
 CustomerSchema.pre('save', function (next) {
   // Normalize Aadhaar and phone
   if (this.isModified('adhaarNumber')) {
-    this.adhaarNumber = normalizeAadhaar(this.adhaarNumber);
-    
-    // Validate Aadhaar format
-    const aadhaarValidation = validateAadhaar(this.adhaarNumber);
-    if (!aadhaarValidation.valid) {
-      return next(new Error(aadhaarValidation.message));
+    // Skip validation for temporary POS customer Aadhaar numbers
+    if (this.adhaarNumber && this.adhaarNumber.startsWith('TEMP-')) {
+      // Keep as-is for temporary values
+    } else {
+      this.adhaarNumber = normalizeAadhaar(this.adhaarNumber);
+      
+      // Validate Aadhaar format
+      const aadhaarValidation = validateAadhaar(this.adhaarNumber);
+      if (!aadhaarValidation.valid) {
+        return next(new Error(aadhaarValidation.message));
+      }
     }
   }
 
   if (this.isModified('phone')) {
-    this.phone = normalizePhone(this.phone);
-    
-    // Validate phone format
-    const phoneValidation = validatePhone(this.phone);
-    if (!phoneValidation.valid) {
-      return next(new Error(phoneValidation.message));
+    // Skip validation for temporary POS customer phone numbers
+    if (this.phone && this.phone.startsWith('TEMP-')) {
+      // Keep as-is for temporary values
+    } else {
+      this.phone = normalizePhone(this.phone);
+      
+      // Validate phone format
+      const phoneValidation = validatePhone(this.phone);
+      if (!phoneValidation.valid) {
+        return next(new Error(phoneValidation.message));
+      }
     }
   }
 

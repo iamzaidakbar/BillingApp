@@ -26,9 +26,6 @@ export interface ICustomer {
   adhaarNumber: string;
   address?: string;
   customerData?: ICustomerData;
-  source?: 'hotel' | 'minimart' | 'both';
-  totalHotelStays?: number;
-  totalMiniMartOrders?: number;
 }
 
 export interface ICustomerDocument extends ICustomer, Document {

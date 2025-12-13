@@ -546,6 +546,28 @@ export const bookingService = {
       });
     }
 
+    // Create invoice record
+    try {
+      const Invoice = (await import('../../models/Invoice')).default;
+      const customer = await Customer.findById(booking.customerId).lean();
+      
+      // Generate invoice number from booking
+      const invoiceNumber = `HOTEL-${booking._id.toString().slice(-8).toUpperCase()}-${Date.now().toString().slice(-6)}`;
+      
+      await Invoice.create({
+        invoiceNumber,
+        type: 'hotel',
+        customerName: customer?.fullName || 'Guest',
+        customerPhone: customer?.phone,
+        totalAmount: finalTotalAmount,
+        status: 'pending',
+        referenceId: booking._id,
+      });
+    } catch (error) {
+      // Don't fail checkout if invoice creation fails
+      console.error('[CHECKOUT] Failed to create invoice:', error);
+    }
+
     return updatedBooking;
   },
 
