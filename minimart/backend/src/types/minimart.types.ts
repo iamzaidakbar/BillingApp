@@ -65,3 +65,24 @@ export interface CreateInvoiceDTO {
 export interface UpdateInvoiceStatusDTO {
   status: 'pending' | 'sent';
 }
+
+// ============================================
+// Purchase Types
+// ============================================
+
+export interface IPurchase {
+  saleId: Types.ObjectId;
+  customerId?: Types.ObjectId;
+  customerName: string;
+  customerPhone?: string;
+  invoiceNumber: string;
+  totalAmount: number;
+  paymentStatus: 'paid' | 'partial' | 'unpaid';
+  paymentMethod: 'CASH' | 'UPI' | 'CARD' | 'WALLET' | 'OTHER';
+  createdAt: Date;
+}
+
+export interface IPurchaseDocument extends IPurchase, Document {
+  _id: Types.ObjectId;
+  updatedAt: Date;
+}

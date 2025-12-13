@@ -30,6 +30,7 @@ const SilentCheckinFormPage = lazy(() => import('./pages/silent-checkin/SilentCh
 const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckinRequestsPage'));
 const AuditLogsPage = lazy(() => import('./pages/hotel/AuditLogsPage'));
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
+const PurchasesPage = lazy(() => import('./pages/minimart/PurchasesPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -158,6 +159,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <InvoicesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="minimart/purchases"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <PurchasesPage />
                 </Suspense>
               }
             />

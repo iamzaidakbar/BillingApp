@@ -175,6 +175,7 @@ export const saleService = {
     }
 
     // Create or update MiniMart customer (separate from Hotel customers)
+    let customerId: string | undefined;
     if (data.customerName && data.customerName.trim()) {
       try {
         const minimartCustomerService = (await import('./minimart-customer.service')).default;
@@ -184,12 +185,13 @@ export const saleService = {
         let customer = await minimartCustomerService.findByNameOrPhone(normalizedName, data.customerPhone);
         
         if (customer) {
+          customerId = customer._id.toString();
           // Update existing MiniMart customer
-          await minimartCustomerService.incrementOrder(customer._id.toString(), total);
+          await minimartCustomerService.incrementOrder(customerId, total);
           
           // Update phone if provided and different
           if (data.customerPhone && customer.phone !== data.customerPhone) {
-            await minimartCustomerService.update(customer._id.toString(), { phone: data.customerPhone });
+            await minimartCustomerService.update(customerId, { phone: data.customerPhone });
           }
         } else {
           // Create new MiniMart customer
@@ -200,13 +202,23 @@ export const saleService = {
             phone: tempPhone,
           });
           
+          customerId = newCustomer._id.toString();
           // Increment order count and total spent
-          await minimartCustomerService.incrementOrder(newCustomer._id.toString(), total);
+          await minimartCustomerService.incrementOrder(customerId, total);
         }
       } catch (error) {
         // Don't fail the sale if customer creation fails
         console.error('[SALE] Failed to create/update MiniMart customer:', error);
       }
+    }
+
+    // Create purchase record
+    try {
+      const purchaseService = (await import('./purchase.service')).default;
+      await purchaseService.createFromSale(savedSale, customerId);
+    } catch (error) {
+      // Don't fail sale if purchase creation fails
+      console.error('[SALE] Failed to create purchase:', error);
     }
 
     // Deduct stock levels using bulk operation

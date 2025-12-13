@@ -1,7 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { StayReport } from '../types/hotel';
 import { Notification } from '../types/notification';
-import { MiniMartCustomer, CreateMiniMartCustomerDTO, UpdateMiniMartCustomerDTO, Invoice, UpdateInvoiceStatusDTO } from '../types/minimart';
+import { MiniMartCustomer, CreateMiniMartCustomerDTO, UpdateMiniMartCustomerDTO, Invoice, UpdateInvoiceStatusDTO, Purchase } from '../types/minimart';
 
 // Auto-switch between LOCAL and PRODUCTION backend
 const BASE_URL =
@@ -543,6 +543,20 @@ export const minimart = {
     },
     delete: async (id: string): Promise<MiniMartCustomer> => {
       const response = await api.delete<ApiResponse<MiniMartCustomer>>(`/minimart/customers/${id}`);
+      return response.data.data;
+    },
+  },
+  purchases: {
+    getAll: async (): Promise<Purchase[]> => {
+      const response = await api.get<ApiResponse<Purchase[]>>('/minimart/purchases');
+      return response.data.data;
+    },
+    getById: async (id: string): Promise<Purchase> => {
+      const response = await api.get<ApiResponse<Purchase>>(`/minimart/purchases/${id}`);
+      return response.data.data;
+    },
+    getByCustomerId: async (customerId: string): Promise<Purchase[]> => {
+      const response = await api.get<ApiResponse<Purchase[]>>(`/minimart/purchases/customer/${customerId}`);
       return response.data.data;
     },
   },

@@ -5,6 +5,7 @@ import {
   FolderTree,
   Package,
   ShoppingCart,
+  ShoppingBag,
   BarChart3,
   Store,
   Receipt,
@@ -32,6 +33,7 @@ const minimartItems: SidebarItem[] = [
   { to: '/admin/pos', icon: ShoppingCart, label: 'POS' },
   { to: '/admin/items', icon: Package, label: 'Inventory' },
   { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
+  { to: '/admin/minimart/purchases', icon: ShoppingBag, label: 'Purchases' },
   { to: '/admin/invoices', icon: FileCheck, label: 'Invoices' },
   { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
 ];
