@@ -11,6 +11,10 @@ export interface ISilentCheckinRequestDocument extends mongoose.Document {
   createdAt: Date;
   status: 'pending' | 'approved' | 'rejected';
   tempData?: Record<string, any>;
+  aadhaarImages?: {
+    frontUrl?: string;
+    backUrl?: string;
+  };
 }
 
 const SilentCheckinRequestSchema = new Schema<ISilentCheckinRequestDocument>(
@@ -57,6 +61,16 @@ const SilentCheckinRequestSchema = new Schema<ISilentCheckinRequestDocument>(
     tempData: {
       type: Schema.Types.Mixed,
       default: {},
+    },
+    aadhaarImages: {
+      frontUrl: {
+        type: String,
+        trim: true,
+      },
+      backUrl: {
+        type: String,
+        trim: true,
+      },
     },
   },
   {

@@ -54,6 +54,7 @@ export interface CreateSaleDTO {
   payments?: PaymentDTO[]; // New split payments array
   discount?: number;
   customerName: string;
+  customerPhone?: string; // Optional phone number for customer creation
 }
 
 // Response type

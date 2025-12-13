@@ -157,6 +157,44 @@ export const saleService = {
     // Save the sale
     const savedSale = await sale.save();
 
+    // Create or update customer for MiniMart
+    if (data.customerName && data.customerName.trim() && data.customerPhone) {
+      try {
+        const Customer = (await import('../hotel/models/Customer')).default;
+        const { normalizePhone } = await import('../hotel/utils/validators');
+        const normalizedPhone = normalizePhone(data.customerPhone);
+        
+        if (normalizedPhone) {
+          // Try to find existing customer by phone
+          const customer = await Customer.findOne({ phone: normalizedPhone }).lean();
+          
+          if (customer) {
+            // Update existing customer
+            const currentSource = customer.source || 'hotel';
+            const newSource = currentSource === 'hotel' ? 'both' : currentSource === 'both' ? 'both' : 'minimart';
+            
+            await Customer.findByIdAndUpdate(customer._id, {
+              $inc: { totalMiniMartOrders: 1 },
+              $set: { source: newSource },
+            });
+          } else {
+            // Create new MiniMart customer (without Aadhaar - will be added later if needed)
+            await Customer.create({
+              fullName: data.customerName.trim(),
+              phone: normalizedPhone,
+              adhaarNumber: `TEMP-${Date.now()}`, // Temporary, should be updated later
+              source: 'minimart',
+              totalMiniMartOrders: 1,
+              totalHotelStays: 0,
+            });
+          }
+        }
+      } catch (error) {
+        // Don't fail the sale if customer creation fails
+        console.error('[SALE] Failed to create/update customer:', error);
+      }
+    }
+
     // Deduct stock levels using bulk operation
     const stockUpdates = data.items.map(saleItem => ({
       id: saleItem.itemId,

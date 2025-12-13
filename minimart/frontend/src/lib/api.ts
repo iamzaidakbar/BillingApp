@@ -297,6 +297,10 @@ const hotelApi = {
       const response = await api.get<ApiResponse<import('../types/hotel').InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
       return response.data.data;
     },
+    send: async (bookingId: string, method: 'whatsapp' | 'email'): Promise<{ waLink?: string }> => {
+      const response = await api.post<ApiResponse<{ waLink?: string }>>(`/hotel/invoices/${bookingId}/send`, { method });
+      return response.data.data;
+    },
   },
 
   // Stay Reports
@@ -340,7 +344,7 @@ const hotelApi = {
       const response = await api.get<ApiResponse<{ token: string; url: string }>>('/hotel/silent-checkin/generate-token');
       return response.data.data;
     },
-    createRequest: async (data: {
+    createRequest: async (data: FormData | {
       guestName: string;
       phone: string;
       aadhaar: string;
@@ -349,7 +353,13 @@ const hotelApi = {
       noOfGuests: number;
       reason: string;
     }): Promise<any> => {
-      const response = await api.post<ApiResponse<any>>('/hotel/silent-checkin/request', data);
+      const config: AxiosRequestConfig = {};
+      if (data instanceof FormData) {
+        config.headers = {
+          'Content-Type': 'multipart/form-data',
+        };
+      }
+      const response = await api.post<ApiResponse<any>>('/hotel/silent-checkin/request', data, config);
       return response.data.data;
     },
     getPending: async (): Promise<any[]> => {

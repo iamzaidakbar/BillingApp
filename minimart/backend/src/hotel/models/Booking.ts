@@ -181,6 +181,22 @@ const BookingSchema = new Schema<IBookingDocument>(
       default: 0,
       min: [0, 'MiniMart total cannot be negative'],
     },
+    invoiceCommunication: {
+      status: {
+        type: String,
+        enum: ['pending', 'sent', 'failed', 'resent'],
+        default: 'pending',
+      },
+      sentVia: {
+        type: String,
+        enum: ['whatsapp', 'email', null],
+        default: null,
+      },
+      sentAt: {
+        type: Date,
+        default: null,
+      },
+    },
   },
   {
     timestamps: true,

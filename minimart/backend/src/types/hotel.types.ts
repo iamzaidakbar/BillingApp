@@ -26,6 +26,9 @@ export interface ICustomer {
   adhaarNumber: string;
   address?: string;
   customerData?: ICustomerData;
+  source?: 'hotel' | 'minimart' | 'both';
+  totalHotelStays?: number;
+  totalMiniMartOrders?: number;
 }
 
 export interface ICustomerDocument extends ICustomer, Document {
@@ -139,6 +142,11 @@ export interface IBooking {
   balanceDue: number;
   roomCharges: IRoomCharge[];
   miniMartTotal: number;
+  invoiceCommunication?: {
+    status: 'pending' | 'sent' | 'failed' | 'resent';
+    sentVia: 'whatsapp' | 'email' | null;
+    sentAt: Date | null;
+  };
 }
 
 export interface IBookingDocument extends IBooking, Document {
@@ -216,6 +224,10 @@ export interface ISilentCheckinRequest {
   reason: string;
   status?: 'pending' | 'approved' | 'rejected';
   tempData?: Record<string, any>;
+  aadhaarImages?: {
+    frontUrl?: string;
+    backUrl?: string;
+  };
 }
 
 export interface CreateSilentCheckinRequestDTO {

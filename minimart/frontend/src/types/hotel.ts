@@ -23,6 +23,9 @@ export interface Customer {
   adhaarNumber: string;
   address?: string;
   customerData?: CustomerData;
+  source?: 'hotel' | 'minimart' | 'both';
+  totalHotelStays?: number;
+  totalMiniMartOrders?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -125,6 +128,11 @@ export interface Booking {
   balanceDue: number;
   roomCharges?: RoomCharge[];
   miniMartTotal?: number;
+  invoiceCommunication?: {
+    status: 'pending' | 'sent' | 'failed' | 'resent';
+    sentVia: 'whatsapp' | 'email' | null;
+    sentAt: string | null;
+  };
   createdAt: string;
   updatedAt: string;
 }

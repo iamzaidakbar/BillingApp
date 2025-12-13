@@ -23,7 +23,22 @@ const silentCheckinController = {
    */
   async createRequest(req: Request, res: Response): Promise<void> {
     try {
-      const request = await silentCheckinService.createRequest(req.body);
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      
+      // Extract file paths
+      const aadhaarImages: { frontUrl?: string; backUrl?: string } = {};
+      if (files?.aadhaarFront?.[0]) {
+        // Store relative path from uploads directory
+        aadhaarImages.frontUrl = `/uploads/aadhaar/${files.aadhaarFront[0].filename}`;
+      }
+      if (files?.aadhaarBack?.[0]) {
+        aadhaarImages.backUrl = `/uploads/aadhaar/${files.aadhaarBack[0].filename}`;
+      }
+
+      const request = await silentCheckinService.createRequest({
+        ...req.body,
+        aadhaarImages: Object.keys(aadhaarImages).length > 0 ? aadhaarImages : undefined,
+      });
       res.status(201).json({
         success: true,
         data: request,

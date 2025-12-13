@@ -74,6 +74,21 @@ const CustomerSchema = new Schema<ICustomerDocument>(
         default: 0,
       },
     },
+    source: {
+      type: String,
+      enum: ['hotel', 'minimart', 'both'],
+      default: 'hotel',
+    },
+    totalHotelStays: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalMiniMartOrders: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

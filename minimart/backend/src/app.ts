@@ -48,6 +48,7 @@ app.use(generalRateLimiter);
 app.use(cors(corsOptions));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '10kb' })); // Limit body size for security
+app.use(express.static('uploads')); // Serve uploaded files
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // ============================================

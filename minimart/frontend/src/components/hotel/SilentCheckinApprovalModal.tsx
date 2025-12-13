@@ -32,6 +32,7 @@ export function SilentCheckinApprovalModal({
 }: SilentCheckinApprovalModalProps) {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
+  const [aadhaarVerified, setAadhaarVerified] = useState(false);
   const [formData, setFormData] = useState({
     roomId: '',
     expectedCheckOutAt: '',
@@ -179,6 +180,47 @@ export function SilentCheckinApprovalModal({
               </div>
             </div>
           </div>
+
+          {/* Aadhaar Images Display */}
+          {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) && (
+            <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <h3 className="text-sm font-medium text-slate-300 mb-3">Aadhaar Verification</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                {request.aadhaarImages.frontUrl && (
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">Front Photo</p>
+                    <img
+                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api'}${request.aadhaarImages.frontUrl}`}
+                      alt="Aadhaar Front"
+                      className="w-full rounded-lg border border-slate-700 max-h-64 object-contain bg-slate-900"
+                    />
+                  </div>
+                )}
+                {request.aadhaarImages.backUrl && (
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">Back Photo</p>
+                    <img
+                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api'}${request.aadhaarImages.backUrl}`}
+                      alt="Aadhaar Back"
+                      className="w-full rounded-lg border border-slate-700 max-h-64 object-contain bg-slate-900"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-700">
+                <input
+                  type="checkbox"
+                  id="aadhaarVerified"
+                  checked={aadhaarVerified}
+                  onChange={(e) => setAadhaarVerified(e.target.checked)}
+                  className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-emerald-500/50"
+                />
+                <label htmlFor="aadhaarVerified" className="text-sm text-slate-300 cursor-pointer">
+                  Aadhaar visually verified (matches entered number: {request.aadhaar})
+                </label>
+              </div>
+            </div>
+          )}
 
           {/* Booking Details */}
           <div>

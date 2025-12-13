@@ -30,7 +30,7 @@ export const silentCheckinService = {
   /**
    * Create a new silent check-in request
    */
-  async createRequest(data: CreateSilentCheckinRequestDTO): Promise<any> {
+  async createRequest(data: CreateSilentCheckinRequestDTO & { aadhaarImages?: { frontUrl?: string; backUrl?: string } }): Promise<any> {
     // Normalize phone and aadhaar
     const normalizedPhone = normalizePhone(data.phone);
     const normalizedAadhaar = normalizeAadhaar(data.aadhaar);
@@ -44,6 +44,7 @@ export const silentCheckinService = {
       noOfGuests: data.noOfGuests,
       reason: data.reason,
       status: 'pending',
+      aadhaarImages: data.aadhaarImages,
     });
 
     return request.save();

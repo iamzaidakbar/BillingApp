@@ -10,10 +10,12 @@ export function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'hotel' | 'minimart' | 'both'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [customerBookings, setCustomerBookings] = useState<Map<string, Booking[]>>(new Map());
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [showAddRating, setShowAddRating] = useState(false);
-  const [customerBookings, setCustomerBookings] = useState<Booking[]>([]);
+  const [ratingModalBookings, setRatingModalBookings] = useState<Booking[]>([]);
   const [newRating, setNewRating] = useState({
     bookingId: '',
     stars: 5,
@@ -36,6 +38,22 @@ export function CustomersPage() {
       setLoading(true);
       const data = await hotel.customers.list();
       setCustomers(data);
+      
+      // Fetch bookings for invoice status
+      try {
+        const allBookings = await hotel.bookings.getAll();
+        const bookingsMap = new Map<string, Booking[]>();
+        allBookings.forEach((booking) => {
+          const customerId = typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId;
+          if (!bookingsMap.has(customerId)) {
+            bookingsMap.set(customerId, []);
+          }
+          bookingsMap.get(customerId)!.push(booking);
+        });
+        setCustomerBookings(bookingsMap);
+      } catch (error) {
+        console.error('Failed to fetch bookings for invoice status:', error);
+      }
     } catch (error) {
       console.error('Failed to fetch customers:', error);
       showToast.error('Failed to load customers');
@@ -79,7 +97,7 @@ export function CustomersPage() {
         (booking) =>
           (typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId) === customer._id
       );
-      setCustomerBookings(customerBookingsList);
+      setRatingModalBookings(customerBookingsList);
     } catch (error) {
       console.error('Failed to fetch bookings:', error);
     }
@@ -249,14 +267,38 @@ export function CustomersPage() {
     );
   };
 
+  const getInvoiceStatus = (customer: Customer): { status: 'pending' | 'sent' | 'failed' | 'resent' | null; sentVia: 'whatsapp' | 'email' | null; sentAt: string | null } => {
+    const bookings = customerBookings.get(customer._id) || [];
+    // Get the most recent booking with invoice communication
+    const bookingWithInvoice = bookings
+      .filter((b) => b.invoiceCommunication)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+    
+    if (bookingWithInvoice?.invoiceCommunication) {
+      return {
+        status: bookingWithInvoice.invoiceCommunication.status,
+        sentVia: bookingWithInvoice.invoiceCommunication.sentVia,
+        sentAt: bookingWithInvoice.invoiceCommunication.sentAt,
+      };
+    }
+    return { status: null, sentVia: null, sentAt: null };
+  };
+
   const filteredCustomers = customers.filter((customer) => {
     const query = searchQuery.toLowerCase();
-    return (
+    const matchesSearch =
       customer.fullName.toLowerCase().includes(query) ||
       customer.phone.includes(query) ||
       customer.adhaarNumber.includes(query) ||
-      (customer.email && customer.email.toLowerCase().includes(query))
-    );
+      (customer.email && customer.email.toLowerCase().includes(query));
+    
+    if (!matchesSearch) return false;
+    
+    // Filter by source
+    if (sourceFilter === 'all') return true;
+    const source = customer.source || 'hotel';
+    if (sourceFilter === 'both') return source === 'both';
+    return source === sourceFilter;
   });
 
   return (
@@ -286,16 +328,30 @@ export function CustomersPage() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by name, phone, Aadhaar, or email..."
-          className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-        />
+      {/* Search and Filters */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, phone, Aadhaar, or email..."
+            className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+          />
+        </div>
+        <div className="sm:w-48">
+          <select
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value as 'all' | 'hotel' | 'minimart' | 'both')}
+            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+          >
+            <option value="all">All Sources</option>
+            <option value="hotel">Hotel Only</option>
+            <option value="minimart">MiniMart Only</option>
+            <option value="both">Both</option>
+          </select>
+        </div>
       </div>
 
       {/* Customers List */}
@@ -324,6 +380,8 @@ export function CustomersPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Phone</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Email</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Aadhaar</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Source</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Invoice Status</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Rating</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
                 </tr>
@@ -360,6 +418,50 @@ export function CustomersPage() {
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
                       <span className="text-slate-300 text-sm font-mono">{customer.adhaarNumber}</span>
+                    </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        customer.source === 'hotel' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
+                        customer.source === 'minimart' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' :
+                        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      }`}>
+                        {customer.source === 'hotel' ? 'Hotel' : customer.source === 'minimart' ? 'MiniMart' : 'Both'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      {(() => {
+                        const invoiceStatus = getInvoiceStatus(customer);
+                        if (!invoiceStatus.status) {
+                          return <span className="text-slate-500 text-xs">—</span>;
+                        }
+                        const statusColors = {
+                          pending: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+                          sent: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+                          resent: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+                          failed: 'bg-red-500/20 text-red-400 border-red-500/30',
+                        };
+                        const statusLabels = {
+                          pending: '🟡 Invoice Pending',
+                          sent: invoiceStatus.sentVia === 'whatsapp' ? '🟢 Sent (WhatsApp)' : '🟢 Sent (Email)',
+                          resent: '🔵 Resent',
+                          failed: '🔴 Failed',
+                        };
+                        const tooltip = invoiceStatus.sentAt
+                          ? `Sent via ${invoiceStatus.sentVia === 'whatsapp' ? 'WhatsApp' : 'Email'} on ${new Date(invoiceStatus.sentAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                          : '';
+                        return (
+                          <div className="group relative">
+                            <span className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-help ${statusColors[invoiceStatus.status]}`}>
+                              {statusLabels[invoiceStatus.status]}
+                            </span>
+                            {tooltip && (
+                              <div className="absolute left-0 bottom-full mb-2 px-2 py-1 bg-slate-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 border border-slate-700">
+                                {tooltip}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
                       {renderStars(calculateAverageRating(customer))}
@@ -487,7 +589,7 @@ export function CustomersPage() {
                         <select
                           value={newRating.bookingId}
                           onChange={(e) => {
-                            const booking = customerBookings.find((b) => b._id === e.target.value);
+                            const booking = ratingModalBookings.find((b) => b._id === e.target.value);
                             const room = booking && typeof booking.roomId === 'object' ? booking.roomId : null;
                             const checkIn = booking ? new Date(booking.checkInDate) : null;
                             const checkOut = booking?.checkOutDate ? new Date(booking.checkOutDate) : new Date();
@@ -504,7 +606,7 @@ export function CustomersPage() {
                           required
                         >
                           <option value="">Select a booking...</option>
-                          {customerBookings.map((booking) => {
+                          {ratingModalBookings.map((booking) => {
                             const room = typeof booking.roomId === 'object' ? booking.roomId : null;
                             const checkIn = new Date(booking.checkInDate).toLocaleDateString('en-IN');
                             const checkOut = booking.checkOutDate 

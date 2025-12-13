@@ -18,10 +18,56 @@ export function SilentCheckinFormPage() {
     reason: '',
   });
   const [guestsInput, setGuestsInput] = useState('1');
+  const [aadhaarFront, setAadhaarFront] = useState<File | null>(null);
+  const [aadhaarBack, setAadhaarBack] = useState<File | null>(null);
+  const [previewFront, setPreviewFront] = useState<string | null>(null);
+  const [previewBack, setPreviewBack] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleFileChange = (type: 'front' | 'back', file: File | null) => {
+    if (!file) {
+      if (type === 'front') {
+        setAadhaarFront(null);
+        setPreviewFront(null);
+      } else {
+        setAadhaarBack(null);
+        setPreviewBack(null);
+      }
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload an image file (JPG, PNG)');
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File size must be less than 5MB');
+      return;
+    }
+
+    if (type === 'front') {
+      setAadhaarFront(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewFront(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setAadhaarBack(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewBack(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+    setError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +75,19 @@ export function SilentCheckinFormPage() {
     setSubmitting(true);
 
     try {
-      await hotel.silentCheckin.createRequest(formData);
+      // Create FormData for file upload
+      const formDataToSend = new FormData();
+      formDataToSend.append('guestName', formData.guestName);
+      formDataToSend.append('phone', formData.phone);
+      formDataToSend.append('aadhaar', formData.aadhaar);
+      if (formData.address) formDataToSend.append('address', formData.address);
+      if (formData.gender) formDataToSend.append('gender', formData.gender);
+      formDataToSend.append('noOfGuests', formData.noOfGuests.toString());
+      formDataToSend.append('reason', formData.reason);
+      if (aadhaarFront) formDataToSend.append('aadhaarFront', aadhaarFront);
+      if (aadhaarBack) formDataToSend.append('aadhaarBack', aadhaarBack);
+
+      await hotel.silentCheckin.createRequest(formDataToSend);
       setSubmitted(true);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Failed to submit check-in request');
@@ -109,6 +167,43 @@ export function SilentCheckinFormPage() {
                 className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                 placeholder="Enter 12-digit Aadhaar number"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Aadhaar Front Photo *</label>
+              <div className="space-y-2">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={(e) => handleFileChange('front', e.target.files?.[0] || null)}
+                  required
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-white hover:file:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+                {previewFront && (
+                  <div className="mt-2">
+                    <img src={previewFront} alt="Aadhaar Front Preview" className="max-w-full h-auto max-h-48 rounded-lg border border-slate-700" />
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Max size: 5MB (JPG, PNG only)</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Aadhaar Back Photo (Optional)</label>
+              <div className="space-y-2">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={(e) => handleFileChange('back', e.target.files?.[0] || null)}
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-white hover:file:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+                {previewBack && (
+                  <div className="mt-2">
+                    <img src={previewBack} alt="Aadhaar Back Preview" className="max-w-full h-auto max-h-48 rounded-lg border border-slate-700" />
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Max size: 5MB (JPG, PNG only)</p>
             </div>
 
             <div>

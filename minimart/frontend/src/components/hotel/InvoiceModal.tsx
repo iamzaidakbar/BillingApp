@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { X, Printer, Download, Send, Loader2 } from 'lucide-react';
+import { X, Printer, Download, Send, Loader2, MessageCircle, Mail } from 'lucide-react';
 import { InvoiceData } from '../../types/hotel';
 import { downloadHotelInvoicePDF } from '../../utils/hotelInvoicePDF';
-import { generateHotelInvoiceWhatsAppUrl } from '../../utils/hotelInvoiceWhatsApp';
+import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
 
 interface InvoiceModalProps {
@@ -13,7 +13,8 @@ interface InvoiceModalProps {
 
 export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceModalProps) {
   const [generatingPDF, setGeneratingPDF] = useState(false);
-  const [whatsappPhone, setWhatsappPhone] = useState(customerPhone || '');
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   if (!invoiceData) {
     return null;
@@ -55,19 +56,34 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
     }
   };
 
-  const handleSendWhatsApp = () => {
-    if (!whatsappPhone.trim()) {
-      showToast.error('Please enter a phone number');
-      return;
-    }
-
+  const handleSendWhatsApp = async () => {
     try {
-      const url = generateHotelInvoiceWhatsAppUrl(whatsappPhone, invoiceData);
-      window.open(url, '_blank');
-      showToast.success('Opening WhatsApp...');
-    } catch (error) {
-      console.error('Error opening WhatsApp:', error);
-      showToast.error('Failed to open WhatsApp. Please try again.');
+      setSendingWhatsApp(true);
+      const { waLink } = await hotel.invoice.send(invoiceData.booking.bookingId, 'whatsapp');
+      if (waLink) {
+        window.open(waLink, '_blank');
+        showToast.success('Opening WhatsApp...');
+      } else {
+        showToast.error('Failed to generate WhatsApp link');
+      }
+    } catch (error: any) {
+      console.error('Error sending via WhatsApp:', error);
+      showToast.error(error?.response?.data?.message || 'Failed to send via WhatsApp. Please try again.');
+    } finally {
+      setSendingWhatsApp(false);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    try {
+      setSendingEmail(true);
+      await hotel.invoice.send(invoiceData.booking.bookingId, 'email');
+      showToast.success('Invoice sent via email successfully!');
+    } catch (error: any) {
+      console.error('Error sending via email:', error);
+      showToast.error(error?.response?.data?.message || 'Failed to send via email. Please try again.');
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -285,22 +301,30 @@ export function InvoiceModal({ invoiceData, customerPhone, onClose }: InvoiceMod
               )}
               PDF
             </button>
-            <div className="flex-1 flex items-center gap-2">
-              <input
-                type="text"
-                value={whatsappPhone}
-                onChange={(e) => setWhatsappPhone(e.target.value)}
-                placeholder="Phone number"
-                className="flex-1 px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-              />
-              <button
-                onClick={handleSendWhatsApp}
-                className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
-              >
-                <Send className="w-4 h-4" />
-                WhatsApp
-              </button>
-            </div>
+            <button
+              onClick={handleSendWhatsApp}
+              disabled={sendingWhatsApp}
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+            >
+              {sendingWhatsApp ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <MessageCircle className="w-4 h-4" />
+              )}
+              WhatsApp
+            </button>
+            <button
+              onClick={handleSendEmail}
+              disabled={sendingEmail}
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+            >
+              {sendingEmail ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Mail className="w-4 h-4" />
+              )}
+              Email
+            </button>
           </div>
         </div>
       </div>
