@@ -154,8 +154,8 @@ export async function processPaymentReminders(): Promise<void> {
 
     for (const booking of bookings) {
       try {
-        const ledger = booking.ledger || [];
-        const balanceAfter = ledgerHelper.calculateBalanceFromLedger(ledger);
+        // Use simple financial model: balanceDue directly from booking
+        const balanceAfter = booking.balanceDue || 0;
 
         // Only create reminder if balance > 0
         if (balanceAfter > 0) {

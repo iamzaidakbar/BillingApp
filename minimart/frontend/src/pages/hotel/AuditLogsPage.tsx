@@ -8,16 +8,16 @@ interface AuditLog {
   actionType: string;
   entityType: string;
   entityId: string;
-  bookingId: {
+  bookingId: string | {
     _id: string;
-  };
+  } | null;
   before: Record<string, any>;
   after: Record<string, any>;
   reason: string;
-  performedBy: {
+  performedBy: string | {
     _id: string;
     username: string;
-  };
+  } | null;
   performedAt: string;
   ipAddress?: string;
 }
@@ -323,10 +323,12 @@ export function AuditLogsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-300 text-sm font-mono">
-                        {log.bookingId && typeof log.bookingId === 'object' && log.bookingId._id
-                          ? log.bookingId._id.slice(-8)
-                          : typeof log.bookingId === 'string'
-                          ? log.bookingId.slice(-8)
+                        {log.bookingId
+                          ? typeof log.bookingId === 'object' && log.bookingId._id
+                            ? log.bookingId._id.slice(-8)
+                            : typeof log.bookingId === 'string'
+                            ? log.bookingId.slice(-8)
+                            : 'N/A'
                           : 'N/A'}
                       </td>
                       <td className="px-4 py-3 text-slate-300 text-sm capitalize">

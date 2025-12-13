@@ -6,7 +6,6 @@ import { CreateSilentCheckinRequestDTO, ApproveSilentCheckinRequestDTO } from '.
 import { Types } from 'mongoose';
 import customerService from './customer.service';
 import bookingService from './booking.service';
-import ledgerHelper from '../utils/ledger.helper';
 import { validateAadhaar, normalizeAadhaar, normalizePhone } from '../utils/validators';
 
 export const silentCheckinService = {

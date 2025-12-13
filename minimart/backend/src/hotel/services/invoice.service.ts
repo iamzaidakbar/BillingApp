@@ -1,6 +1,5 @@
 import Booking from '../models/Booking';
 import { IBookingDocument } from '../../types/hotel.types';
-import ledgerHelper from '../utils/ledger.helper';
 
 export interface InvoiceData {
   hotelInfo: {
@@ -51,20 +50,12 @@ export interface InvoiceData {
   }>;
   totals: {
     roomTotal: number;
-    miniMartTotal: number;
+    posCharges: number;
+    extraCharges: number;
     grandTotal: number;
   };
-  ledger: {
-    entries: Array<{
-      date: Date;
-      type: 'charge' | 'payment' | 'refund';
-      description: string;
-      amount: number;
-      method?: string;
-      balanceAfter: number;
-    }>;
-    totalCharges: number;
-    totalPayments: number;
+  payments: {
+    totalPaid: number;
     balanceDue: number;
   };
 }
@@ -112,19 +103,16 @@ export const invoiceService = {
     }));
 
     // Totals
-    const roomTotal = numberOfNights * booking.roomId.pricePerNight;
-    const miniMartTotal = booking.miniMartTotal || 0;
-    const grandTotal = roomTotal + miniMartTotal;
+    // Use simple financial model
+    const roomTotal = booking.baseRoomCharge || 0;
+    const posCharges = booking.posCharges || 0;
+    const extraCharges = booking.extraCharges || 0;
+    const grandTotal = booking.totalAmount || 0;
 
-    // Calculate ledger summary
-    const ledger = booking.ledger || [];
-    const totalCharges = ledger
-      .filter((entry: any) => entry.type === 'charge')
-      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
-    const totalPayments = ledger
-      .filter((entry: any) => entry.type === 'payment')
-      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
-    const balanceDue = ledgerHelper.calculateBalanceFromLedger(ledger);
+    // Calculate summary from simple financial model
+    const totalCharges = roomTotal + posCharges + extraCharges;
+    const totalPaid = booking.amountPaid || 0;
+    const balanceDue = booking.balanceDue || 0;
 
     return {
       hotelInfo: {
@@ -160,20 +148,12 @@ export const invoiceService = {
       miniMartCharges,
       totals: {
         roomTotal,
-        miniMartTotal,
+        posCharges,
+        extraCharges,
         grandTotal,
       },
-      ledger: {
-        entries: ledger.map((entry: any) => ({
-          date: new Date(entry.date),
-          type: entry.type,
-          description: entry.description,
-          amount: entry.amount,
-          method: entry.method,
-          balanceAfter: entry.balanceAfter,
-        })),
-        totalCharges,
-        totalPayments,
+      payments: {
+        totalPaid,
         balanceDue,
       },
     };

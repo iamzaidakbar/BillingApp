@@ -45,8 +45,8 @@ export const bookingService = {
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
-      const miniMartTotal = booking.miniMartTotal || 0;
-      const grandTotal = roomTotal + miniMartTotal;
+      const posCharges = booking.posCharges || 0;
+      const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
@@ -56,7 +56,7 @@ export const bookingService = {
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
-          miniMartTotal,
+          posCharges,
           grandTotal,
           nights,
           totalPaid,
@@ -111,8 +111,8 @@ export const bookingService = {
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
-      const miniMartTotal = booking.miniMartTotal || 0;
-      const grandTotal = roomTotal + miniMartTotal;
+      const posCharges = booking.posCharges || 0;
+      const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
@@ -122,7 +122,7 @@ export const bookingService = {
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
-          miniMartTotal,
+          posCharges,
           grandTotal,
           nights,
           totalPaid,
@@ -167,8 +167,8 @@ export const bookingService = {
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
-      const miniMartTotal = booking.miniMartTotal || 0;
-      const grandTotal = roomTotal + miniMartTotal;
+      const posCharges = booking.posCharges || 0;
+      const grandTotal = roomTotal + posCharges;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
       // Explicitly preserve customerId and roomId to ensure populated data is not lost
@@ -178,7 +178,7 @@ export const bookingService = {
         roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
-          miniMartTotal,
+          posCharges,
           grandTotal,
           nights,
           totalPaid,
@@ -288,7 +288,6 @@ export const bookingService = {
       amountPaid: 0,
       balanceDue: baseRoomCharge, // totalAmount - amountPaid
       roomCharges: [],
-      miniMartTotal: 0, // Keep for backward compatibility
     });
 
     const savedBooking = await booking.save();
@@ -443,17 +442,8 @@ export const bookingService = {
       await customerService.updateTotalSpent(customerId.toString());
     }
 
-    // Calculate room charges total from ledger for report
-    const reportLedger = updatedBooking.ledger || [];
-    const roomChargesFromLedger = reportLedger
-      .filter((entry: any) => entry.type === 'charge' && entry.description.includes('Nightly Room Charge'))
-      .reduce((sum: number, entry: any) => sum + entry.amount, 0);
-
-    const refundsFromLedger = reportLedger
-      .filter((entry: any) => entry.type === 'refund')
-      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
-
-    const roomTotalForReport = roomChargesFromLedger - refundsFromLedger;
+    // Calculate room charges total from baseRoomCharge for report
+    const roomTotalForReport = updatedBooking.baseRoomCharge || 0;
 
     // Check for payment pending notification
     if (updatedBooking.paymentStatus !== 'paid') {
@@ -481,7 +471,7 @@ export const bookingService = {
         reasonForVisit: booking.reasonForVisit,
         numberOfGuests: booking.numberOfGuests,
         roomTotal: roomTotalForReport,
-        miniMartTotal: miniMartTotal,
+        miniMartTotal: updatedBooking.posCharges || 0,
         grandTotal: finalTotalAmount,
       });
     }

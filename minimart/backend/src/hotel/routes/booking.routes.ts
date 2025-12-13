@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import bookingController from '../controllers/booking.controller';
 import roomChargeController from '../controllers/roomCharge.controller';
-import checkoutAdjustmentController from '../controllers/checkoutAdjustment.controller';
 import { authMiddleware } from '../../middleware/auth';
 import { validateObjectId } from '../../middleware/validateObjectId';
 
@@ -20,13 +19,6 @@ router.post('/checkin', bookingController.checkIn);
  * @access  Protected (JWT)
  */
 router.post('/checkout', bookingController.checkOut);
-
-/**
- * @route   POST /api/hotel/bookings/checkout/manual-adjustment
- * @desc    Apply manual adjustment during checkout (discount or adjustment)
- * @access  Protected (JWT, Admin only)
- */
-router.post('/checkout/manual-adjustment', authMiddleware, checkoutAdjustmentController.applyManualAdjustment);
 
 /**
  * @route   GET /api/hotel/bookings/active

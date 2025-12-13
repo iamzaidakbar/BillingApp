@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, LogOut, ShoppingCart, User, Bed, IndianRupee, Download, Printer, CreditCard, AlertTriangle, Edit } from 'lucide-react';
+import { X, LogOut, ShoppingCart, User, Bed, Download, Printer, CreditCard } from 'lucide-react';
 import { Booking } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
@@ -75,24 +75,12 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [recordingPayment, setRecordingPayment] = useState(false);
-  const [totalPaid, setTotalPaid] = useState(0);
 
   useEffect(() => {
     if (booking) {
       fetchInvoiceData();
-      fetchPayments();
     }
   }, [booking]);
-
-  const fetchPayments = async () => {
-    if (!booking) return;
-    try {
-      const data = await hotel.payments.getByBookingId(booking._id);
-      setTotalPaid(data.totalPaid);
-    } catch (error) {
-      console.error('Failed to fetch payments:', error);
-    }
-  };
 
   const fetchInvoiceData = async () => {
     if (!booking) return;
@@ -234,7 +222,6 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
       setPaymentNotes('');
       
       // Refresh data
-      await fetchPayments();
       await fetchInvoiceData();
       if (onUpdate) onUpdate();
       
@@ -268,11 +255,9 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
               className={`px-3 py-1 rounded text-xs font-medium ${
                 status === 'active'
                   ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                  : status === 'upcoming'
-                  ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                  : status === 'overdue'
-                  ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                  : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'
+                  : status === 'completed'
+                  ? 'bg-gray-500/20 text-gray-400 border border-gray-500/30'
+                  : 'bg-red-500/20 text-red-400 border border-red-500/30'
               }`}
             >
               {status.toUpperCase()}
@@ -400,6 +385,45 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
                   }`}
                 >
                   {booking.paymentStatus.toUpperCase()}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Charges Summary */}
+          <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+            <h4 className="font-semibold text-white mb-4">Charges Summary</h4>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Room Charges:</span>
+                <span className="text-white">{formatPrice(baseRoomCharge)}</span>
+              </div>
+              {extraCharges !== 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Extra Charges:</span>
+                  <span className={`${extraCharges >= 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                    {extraCharges >= 0 ? '+' : ''}{formatPrice(extraCharges)}
+                  </span>
+                </div>
+              )}
+              {posCharges > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">POS Charges:</span>
+                  <span className="text-white">{formatPrice(posCharges)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold text-lg pt-2 border-t border-slate-700">
+                <span className="text-slate-300">Total Amount:</span>
+                <span className="text-emerald-400">{formatPrice(totalAmount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Amount Paid:</span>
+                <span className="text-blue-400">{formatPrice(amountPaid)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-lg pt-2 border-t border-slate-700">
+                <span className="text-slate-300">Balance Due:</span>
+                <span className={`${balanceDue > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                  {formatPrice(balanceDue)}
                 </span>
               </div>
             </div>

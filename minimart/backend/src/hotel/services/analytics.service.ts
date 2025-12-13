@@ -129,9 +129,7 @@ export const analyticsService = {
 
     // Pending payments count
     const pendingPaymentsCount = allBookings.filter((b) => {
-      if (!b.ledger || b.ledger.length === 0) return b.paymentStatus !== 'paid';
-      const lastEntry = b.ledger[b.ledger.length - 1];
-      return lastEntry.balanceAfter > 0;
+      return b.paymentStatus !== 'paid' && (b.balanceDue || 0) > 0;
     }).length;
 
     // MiniMart vs Room revenue
@@ -148,7 +146,7 @@ export const analyticsService = {
 
     const miniMartRevenueTotal = allBookings
       .filter((b) => b.checkOutDate)
-      .reduce((sum, b) => sum + (b.miniMartTotal || 0), 0);
+      .reduce((sum, b) => sum + (b.posCharges || 0), 0);
 
     return {
       occupancyTrend,
