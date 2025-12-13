@@ -338,32 +338,49 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
                 <p className="text-white">{formatPrice(room?.pricePerNight || 0)}</p>
               </div>
               <div>
-                <p className="text-slate-400 mb-1">Check-In</p>
+                <p className="text-slate-400 mb-1">Check-In At</p>
                 <p className="text-white">{formatDate(booking.checkInDate)}</p>
               </div>
+              {booking.expectedCheckOutAt ? (
+                <div>
+                  <p className="text-slate-400 mb-1">Expected Check-Out At</p>
+                  <p className="text-white">{formatDate(booking.expectedCheckOutAt)}</p>
+                </div>
+              ) : null}
               {booking.checkOutDate ? (
                 <div>
-                  <p className="text-slate-400 mb-1">Check-Out</p>
+                  <p className="text-slate-400 mb-1">Actual Check-Out At</p>
                   <p className="text-white">{formatDate(booking.checkOutDate)}</p>
                 </div>
-              ) : (
+              ) : null}
+              {booking.intendedNights !== undefined && (
                 <div>
-                  <p className="text-slate-400 mb-1">Status</p>
-                  <p className="text-white">Active (No checkout date)</p>
+                  <p className="text-slate-400 mb-1">Intended Nights</p>
+                  <p className="text-white">{booking.intendedNights} night{booking.intendedNights !== 1 ? 's' : ''}</p>
                 </div>
               )}
-              <div>
-                <p className="text-slate-400 mb-1">Nights</p>
-                <p className="text-white">
-                  {invoiceData?.booking.numberOfNights ||
-                    (booking.checkOutDate
-                      ? Math.ceil(
-                          (new Date(booking.checkOutDate).getTime() - new Date(booking.checkInDate).getTime()) /
-                            (1000 * 60 * 60 * 24)
-                        )
-                      : 1)}
-                </p>
-              </div>
+              {booking.nightsCharged !== undefined && (
+                <div>
+                  <p className="text-slate-400 mb-1">Nights Charged So Far</p>
+                  <p className="text-white">
+                    {booking.nightsCharged} / {booking.intendedNights || 'N/A'} night{booking.nightsCharged !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              )}
+              {!booking.intendedNights && (
+                <div>
+                  <p className="text-slate-400 mb-1">Nights</p>
+                  <p className="text-white">
+                    {invoiceData?.booking.numberOfNights ||
+                      (booking.checkOutDate
+                        ? Math.ceil(
+                            (new Date(booking.checkOutDate).getTime() - new Date(booking.checkInDate).getTime()) /
+                              (1000 * 60 * 60 * 24)
+                          )
+                        : 1)}
+                  </p>
+                </div>
+              )}
               <div>
                 <p className="text-slate-400 mb-1">Guests</p>
                 <p className="text-white">{booking.numberOfGuests}</p>

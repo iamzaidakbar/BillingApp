@@ -8,7 +8,8 @@ export type NotificationType =
   | 'payment_pending'
   | 'high_sale'
   | 'booking_created'
-  | 'booking_completed';
+  | 'booking_completed'
+  | 'nightly_charge';
 
 export type NotificationSeverity = 'info' | 'warning' | 'danger';
 
@@ -48,6 +49,7 @@ const NotificationSchema = new Schema<INotificationDocument>(
           'high_sale',
           'booking_created',
           'booking_completed',
+          'nightly_charge',
         ],
         message: 'Invalid notification type',
       },

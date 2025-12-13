@@ -125,6 +125,9 @@ export interface IBooking {
   customerId: Types.ObjectId;
   roomId: Types.ObjectId;
   checkInDate: Date;
+  expectedCheckOutAt: Date;
+  intendedNights: number;
+  nightsCharged: number;
   checkOutDate?: Date;
   reasonForVisit?: string;
   numberOfGuests: number;
@@ -149,6 +152,7 @@ export interface CheckInDTO {
   customerId?: string; // Optional if creating new customer
   customerData?: CreateCustomerDTO; // Create customer if customerId not provided
   roomId: string;
+  expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   reasonForVisit?: string;
   numberOfGuests: number;
   idProofType: IdProofType;
@@ -227,8 +231,7 @@ export interface CreateSilentCheckinRequestDTO {
 
 export interface ApproveSilentCheckinRequestDTO {
   roomId: string;
-  checkInDate?: Date | string;
-  checkOutDate?: Date | string;
+  expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   pricePerNight?: number;
   notes?: string;
 }

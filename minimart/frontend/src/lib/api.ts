@@ -352,8 +352,7 @@ const hotelApi = {
     },
     approve: async (id: string, data: {
       roomId: string;
-      checkInDate?: Date | string;
-      checkOutDate?: Date | string;
+      expectedCheckOutAt: Date | string;
       pricePerNight?: number;
       notes?: string;
     }): Promise<any> => {

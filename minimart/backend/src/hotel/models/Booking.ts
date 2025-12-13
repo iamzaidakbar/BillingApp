@@ -20,6 +20,22 @@ const BookingSchema = new Schema<IBookingDocument>(
       required: [true, 'Check-in date is required'],
       default: Date.now,
     },
+    expectedCheckOutAt: {
+      type: Date,
+      required: [true, 'Expected check-out date is required'],
+    },
+    intendedNights: {
+      type: Number,
+      required: true,
+      min: [1, 'Intended nights must be at least 1'],
+      default: 1,
+    },
+    nightsCharged: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'Nights charged cannot be negative'],
+    },
     checkOutDate: {
       type: Date,
       default: null,

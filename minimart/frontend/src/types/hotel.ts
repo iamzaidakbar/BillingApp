@@ -112,6 +112,9 @@ export interface Booking {
   customerId: Customer | string;
   roomId: Room | string;
   checkInDate: string;
+  expectedCheckOutAt?: string;
+  intendedNights?: number;
+  nightsCharged?: number;
   checkOutDate?: string;
   reasonForVisit?: string;
   numberOfGuests: number;
@@ -132,6 +135,7 @@ export interface CheckInDTO {
   customerId?: string;
   customerData?: CreateCustomerDTO;
   roomId: string;
+  expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   reasonForVisit?: string;
   numberOfGuests: number;
   idProofType: IdProofType;

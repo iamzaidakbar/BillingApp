@@ -203,20 +203,40 @@ export const bookingService = {
       throw new Error('Room is already occupied');
     }
 
-    // Calculate initial room charge (1 night at check-in, will be updated at checkout)
-    const initialRoomTotal = room.pricePerNight;
+    // Validate and process expected checkout date
+    if (!data.expectedCheckOutAt) {
+      throw new Error('Expected check-out date is required');
+    }
 
-    // Create booking
+    const checkInDate = new Date();
+    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string' 
+      ? new Date(data.expectedCheckOutAt) 
+      : data.expectedCheckOutAt;
+
+    // Validate expected checkout is after check-in
+    if (expectedCheckOutAt <= checkInDate) {
+      throw new Error('Expected check-out date must be after check-in date');
+    }
+
+    // Calculate intended nights (difference in nights, minimum 1)
+    const diffTime = expectedCheckOutAt.getTime() - checkInDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const intendedNights = Math.max(1, diffDays);
+
+    // Create booking WITHOUT initial room charge (charges happen via nightly cron)
     const booking = new Booking({
       customerId,
       roomId: data.roomId,
-      checkInDate: new Date(),
+      checkInDate,
+      expectedCheckOutAt,
+      intendedNights,
+      nightsCharged: 0, // No charges at check-in
       reasonForVisit: data.reasonForVisit,
       numberOfGuests: data.numberOfGuests,
       idProofType: data.idProofType,
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
-      totalAmount: initialRoomTotal,
+      totalAmount: 0, // Will be updated by nightly charges
       roomCharges: [],
       miniMartTotal: 0,
       ledger: [],
@@ -224,8 +244,7 @@ export const bookingService = {
 
     const savedBooking = await booking.save();
 
-    // Add initial room charge to ledger (1 night)
-    await ledgerHelper.initializeLedgerWithRoomCharge(savedBooking._id.toString(), initialRoomTotal, 1);
+    // DO NOT add initial room charge - charges happen via nightly cron only
 
     // Update room status to occupied
     await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });
@@ -264,67 +283,101 @@ export const bookingService = {
       throw new Error('Check-out date cannot be before check-in date');
     }
 
-    // Calculate number of nights (rounded up)
-    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const nights = Math.max(1, diffDays); // At least 1 night
+    // Get current booking to check ledger and nightsCharged
+    const currentBooking = await Booking.findById(data.bookingId);
+    if (!currentBooking) {
+      throw new Error('Booking not found');
+    }
 
-    // Calculate total amount
+    // Calculate actual nights stayed
+    const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    const actualNights = Math.max(1, diffDays); // At least 1 night
+
+    // Get room details
     const roomId = (booking.roomId as any)?._id || booking.roomId;
     const room = await Room.findById(roomId);
     if (!room) {
       throw new Error('Room not found');
     }
 
-    // Calculate room stay total
-    const roomStayTotal = nights * room.pricePerNight;
-    
-    // Get existing miniMartTotal from booking
-    const miniMartTotal = booking.miniMartTotal || 0;
-    
-    // Total amount = room stay + miniMart charges
-    const totalAmount = roomStayTotal + miniMartTotal;
+    const nightsCharged = currentBooking.nightsCharged || 0;
+    const pricePerNight = room.pricePerNight;
 
-    // Get current booking to check ledger
-    const currentBooking = await Booking.findById(data.bookingId);
-    if (!currentBooking) {
-      throw new Error('Booking not found');
-    }
+    // CHECKOUT ADJUSTMENT LOGIC
+    // If nightsCharged < actualNights: Charge remaining nights
+    // If nightsCharged > actualNights: Add refund/adjustment
+    // If nightsCharged === actualNights: No adjustment needed
 
-    // Check if room charge already exists in ledger
-    const hasRoomCharge = currentBooking.ledger?.some((entry: any) => 
-      entry.type === 'charge' && entry.description.includes('Room Charge')
-    );
+    if (nightsCharged < actualNights) {
+      // Guest stayed longer than charged - charge remaining nights
+      const nightsNeeded = actualNights - nightsCharged;
+      const additionalCharge = nightsNeeded * pricePerNight;
 
-    // If no room charge in ledger or nights changed, update/add room charge
-    if (!hasRoomCharge || nights > 1) {
-      // Calculate difference if updating
-      const existingRoomCharge = currentBooking.ledger?.find((entry: any) => 
-        entry.type === 'charge' && entry.description.includes('Room Charge')
-      );
-      
-      if (existingRoomCharge) {
-        // Update existing room charge
-        const oldAmount = existingRoomCharge.amount;
-        const difference = roomStayTotal - oldAmount;
-        if (difference !== 0) {
-          await ledgerHelper.addLedgerEntry(data.bookingId, {
-            date: new Date(),
-            type: 'charge',
-            description: `Room Charge Adjustment (${nights} ${nights === 1 ? 'night' : 'nights'})`,
-            amount: difference,
-          });
-        }
-      } else {
-        // Add new room charge
-        await ledgerHelper.initializeLedgerWithRoomCharge(data.bookingId, roomStayTotal, nights);
+      for (let i = 0; i < nightsNeeded; i++) {
+        const nightNumber = nightsCharged + i + 1;
+        await ledgerHelper.addLedgerEntry(data.bookingId, {
+          date: new Date(),
+          type: 'charge',
+          description: `Nightly Room Charge (Night ${nightNumber} of ${actualNights}) - Checkout Adjustment`,
+          amount: pricePerNight,
+        });
       }
+
+      // Update nightsCharged and totalAmount
+      await Booking.findByIdAndUpdate(data.bookingId, {
+        $inc: {
+          nightsCharged: nightsNeeded,
+          totalAmount: additionalCharge,
+        },
+      });
+
+      console.log(`[CHECKOUT] Added ${nightsNeeded} additional night(s) charge for booking ${data.bookingId}`);
+    } else if (nightsCharged > actualNights) {
+      // Guest left early - add refund/adjustment
+      const nightsOvercharged = nightsCharged - actualNights;
+      const refundAmount = nightsOvercharged * pricePerNight;
+
+      await ledgerHelper.addLedgerEntry(data.bookingId, {
+        date: new Date(),
+        type: 'refund',
+        description: `Early Checkout Adjustment - Refund for ${nightsOvercharged} unused night(s)`,
+        amount: -refundAmount, // Negative amount for refund
+      });
+
+      // Update nightsCharged and totalAmount
+      await Booking.findByIdAndUpdate(data.bookingId, {
+        $set: { nightsCharged: actualNights },
+        $inc: { totalAmount: -refundAmount },
+      });
+
+      console.log(`[CHECKOUT] Added refund of ₹${refundAmount} for ${nightsOvercharged} unused night(s) for booking ${data.bookingId}`);
     }
+
+    // Get updated booking to calculate final total
+    const updatedBookingForTotal = await Booking.findById(data.bookingId);
+    if (!updatedBookingForTotal) {
+      throw new Error('Booking not found after adjustment');
+    }
+
+    // Calculate final total (room charges from ledger + miniMart)
+    const bookingLedger = updatedBookingForTotal.ledger || [];
+    const roomChargesTotal = bookingLedger
+      .filter((entry: any) => entry.type === 'charge' && entry.description.includes('Nightly Room Charge'))
+      .reduce((sum: number, entry: any) => sum + entry.amount, 0);
+    
+    const refundsTotal = bookingLedger
+      .filter((entry: any) => entry.type === 'refund')
+      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
+
+    const miniMartTotal = updatedBookingForTotal.miniMartTotal || 0;
+    const finalTotalAmount = roomChargesTotal - refundsTotal + miniMartTotal;
 
     // Prepare update data
     const updateData: any = {
       checkOutDate,
-      totalAmount, // This now includes both room stay and miniMartTotal
+      totalAmount: finalTotalAmount, // Final total after all adjustments
+      nightsCharged: actualNights, // Ensure nightsCharged matches actual nights
     };
 
     // Add stay rating if provided
@@ -371,11 +424,23 @@ export const bookingService = {
       await customerService.updateTotalSpent(customerId.toString());
     }
 
+    // Calculate room charges total from ledger for report
+    const reportLedger = updatedBooking.ledger || [];
+    const roomChargesFromLedger = reportLedger
+      .filter((entry: any) => entry.type === 'charge' && entry.description.includes('Nightly Room Charge'))
+      .reduce((sum: number, entry: any) => sum + entry.amount, 0);
+    
+    const refundsFromLedger = reportLedger
+      .filter((entry: any) => entry.type === 'refund')
+      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
+
+    const roomTotalForReport = roomChargesFromLedger - refundsFromLedger;
+
     // Check for payment pending notification
     if (updatedBooking.paymentStatus !== 'paid') {
       await createNotification(
         'payment_pending',
-        `Payment pending for booking of room ${room.roomNumber}. Total: ₹${totalAmount.toLocaleString()}.`,
+        `Payment pending for booking of room ${room.roomNumber}. Total: ₹${finalTotalAmount.toLocaleString()}.`,
         'danger',
         { bookingId: booking._id.toString(), roomId: roomId.toString() }
       );
@@ -393,12 +458,12 @@ export const bookingService = {
         adhaarNumber: customer.adhaarNumber,
         checkInDate: checkInDate,
         checkOutDate: checkOutDate,
-        numberOfNights: nights,
+        numberOfNights: actualNights,
         reasonForVisit: booking.reasonForVisit,
         numberOfGuests: booking.numberOfGuests,
-        roomTotal: roomStayTotal,
+        roomTotal: roomTotalForReport,
         miniMartTotal: miniMartTotal,
-        grandTotal: totalAmount,
+        grandTotal: finalTotalAmount,
       });
     }
 

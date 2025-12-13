@@ -34,11 +34,23 @@ export function SilentCheckinApprovalModal({
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     roomId: '',
-    checkInDate: new Date().toISOString().split('T')[0],
-    checkOutDate: '',
+    expectedCheckOutAt: '',
     pricePerNight: 0,
     notes: '',
   });
+
+  // Calculate intended nights
+  const calculateIntendedNights = (): number => {
+    if (!formData.expectedCheckOutAt) return 0;
+    const checkIn = new Date();
+    const checkOut = new Date(formData.expectedCheckOutAt);
+    if (checkOut <= checkIn) return 0;
+    const diffTime = checkOut.getTime() - checkIn.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(1, diffDays);
+  };
+
+  const intendedNights = calculateIntendedNights();
 
   useEffect(() => {
     if (isOpen) {
@@ -82,12 +94,23 @@ export function SilentCheckinApprovalModal({
       return;
     }
 
+    if (!formData.expectedCheckOutAt) {
+      showToast.error('Expected check-out date is required');
+      return;
+    }
+
+    const checkOutDate = new Date(formData.expectedCheckOutAt);
+    const checkInDate = new Date();
+    if (checkOutDate <= checkInDate) {
+      showToast.error('Expected check-out date must be after check-in date');
+      return;
+    }
+
     try {
       setLoading(true);
       await hotel.silentCheckin.approve(request._id, {
         roomId: formData.roomId,
-        checkInDate: formData.checkInDate ? new Date(formData.checkInDate) : undefined,
-        checkOutDate: formData.checkOutDate ? new Date(formData.checkOutDate) : undefined,
+        expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         pricePerNight: formData.pricePerNight || undefined,
         notes: formData.notes || undefined,
       });
@@ -175,29 +198,26 @@ export function SilentCheckinApprovalModal({
             </select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Check-In Date *</label>
-              <input
-                type="date"
-                value={formData.checkInDate}
-                onChange={(e) => setFormData({ ...formData, checkInDate: e.target.value })}
-                required
-                min={new Date().toISOString().split('T')[0]}
-                className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Check-Out Date</label>
-              <input
-                type="date"
-                value={formData.checkOutDate}
-                onChange={(e) => setFormData({ ...formData, checkOutDate: e.target.value })}
-                min={formData.checkInDate}
-                className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Expected Check-Out Date & Time *</label>
+            <input
+              type="datetime-local"
+              value={formData.expectedCheckOutAt}
+              onChange={(e) => setFormData({ ...formData, expectedCheckOutAt: e.target.value })}
+              min={new Date().toISOString().slice(0, 16)}
+              required
+              className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+            {formData.expectedCheckOutAt && intendedNights > 0 && (
+              <p className="mt-2 text-sm text-emerald-400">
+                Staying for {intendedNights} night{intendedNights !== 1 ? 's' : ''}
+              </p>
+            )}
+            {formData.expectedCheckOutAt && intendedNights === 0 && (
+              <p className="mt-2 text-sm text-red-400">
+                Check-out date must be after check-in date
+              </p>
+            )}
           </div>
 
           <div>

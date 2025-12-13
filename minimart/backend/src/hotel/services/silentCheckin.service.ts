@@ -101,36 +101,40 @@ export const silentCheckinService = {
       });
     }
 
-    // Calculate check-in and check-out dates
-    const checkInDate = data.checkInDate 
-      ? (typeof data.checkInDate === 'string' ? new Date(data.checkInDate) : data.checkInDate)
-      : new Date();
-    
-    const checkOutDate = data.checkOutDate
-      ? (typeof data.checkOutDate === 'string' ? new Date(data.checkOutDate) : data.checkOutDate)
-      : null;
+    // Validate and process expected checkout date
+    if (!data.expectedCheckOutAt) {
+      throw new Error('Expected check-out date is required');
+    }
 
-    // Calculate nights
-    const nights = checkOutDate 
-      ? Math.ceil((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24))
-      : 1;
+    const checkInDate = new Date();
+    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string' 
+      ? new Date(data.expectedCheckOutAt) 
+      : data.expectedCheckOutAt;
 
-    // Use provided price or room's default price
-    const pricePerNight = data.pricePerNight || room.pricePerNight;
-    const initialRoomTotal = nights * pricePerNight;
+    // Validate expected checkout is after check-in
+    if (expectedCheckOutAt <= checkInDate) {
+      throw new Error('Expected check-out date must be after check-in date');
+    }
 
-    // Create booking
+    // Calculate intended nights (difference in nights, minimum 1)
+    const diffTime = expectedCheckOutAt.getTime() - checkInDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const intendedNights = Math.max(1, diffDays);
+
+    // Create booking WITHOUT initial room charge (charges happen via nightly cron)
     const booking = new Booking({
       customerId: customer._id,
       roomId: data.roomId,
       checkInDate,
-      checkOutDate,
+      expectedCheckOutAt,
+      intendedNights,
+      nightsCharged: 0, // No charges at check-in
       reasonForVisit: request.reason,
       numberOfGuests: request.noOfGuests,
       idProofType: 'adhaar',
       idProofNumber: request.aadhaar,
       paymentStatus: 'unpaid',
-      totalAmount: initialRoomTotal,
+      totalAmount: 0, // Will be updated by nightly charges
       roomCharges: [],
       miniMartTotal: 0,
       ledger: [],
@@ -138,8 +142,7 @@ export const silentCheckinService = {
 
     const savedBooking = await booking.save();
 
-    // Add initial room charge to ledger
-    await ledgerHelper.initializeLedgerWithRoomCharge(savedBooking._id.toString(), initialRoomTotal, nights);
+    // DO NOT add initial room charge - charges happen via nightly cron only
 
     // Update room status to occupied
     await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });

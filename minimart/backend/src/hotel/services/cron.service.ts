@@ -7,17 +7,21 @@ import createNotification from '../../utils/createNotification';
 /**
  * Nightly Room Charge Generator
  * Runs every day at 00:00 (midnight)
+ * 
+ * CORRECT BILLING RULE:
+ * - Charges ONLY per actual night stayed
+ * - NEVER charges more than intendedNights
+ * - NEVER charges twice for the same night
+ * - Charges only when night boundary is crossed
  */
 export async function processNightlyCharges(): Promise<void> {
   try {
     console.log('[CRON] Starting nightly room charge processing...');
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    // Find all active bookings (checkInDate <= today < checkOutDate OR checkOutDate is null)
+    
+    // Find all active bookings (checkOutDate is null)
     const activeBookings = await Booking.find({
       checkOutDate: null, // Only active bookings
-      checkInDate: { $lte: today }, // Check-in date is today or in the past
     })
       .populate('roomId')
       .populate('customerId', 'fullName')
@@ -27,6 +31,12 @@ export async function processNightlyCharges(): Promise<void> {
 
     for (const booking of activeBookings) {
       try {
+        // Skip if booking doesn't have required fields (old bookings)
+        if (!booking.expectedCheckOutAt || !booking.intendedNights || booking.nightsCharged === undefined) {
+          console.warn(`[CRON] Skipping booking ${booking._id} - missing expectedCheckOutAt/intendedNights/nightsCharged`);
+          continue;
+        }
+
         const room = booking.roomId;
         const customer = booking.customerId;
         
@@ -35,35 +45,81 @@ export async function processNightlyCharges(): Promise<void> {
           continue;
         }
 
+        const checkInDate = new Date(booking.checkInDate);
+        const expectedCheckOutAt = new Date(booking.expectedCheckOutAt);
+        const nightsCharged = booking.nightsCharged || 0;
+        const intendedNights = booking.intendedNights || 1;
         const roomPricePerNight = room.pricePerNight;
         const bookingId = booking._id.toString();
 
-        // Add nightly charge to ledger
-        await ledgerHelper.addLedgerEntry(bookingId, {
-          date: now,
-          type: 'charge',
-          description: 'Nightly Room Charge',
-          amount: roomPricePerNight,
-        });
+        // SAFETY CHECK 1: Don't charge if already charged all intended nights
+        if (nightsCharged >= intendedNights) {
+          console.log(`[CRON] Skipping booking ${bookingId} - already charged all ${intendedNights} nights`);
+          continue;
+        }
 
-        // Update booking totalAmount
-        const currentBalance = ledgerHelper.calculateBalanceFromLedger(booking.ledger || []);
-        await Booking.findByIdAndUpdate(bookingId, {
-          $inc: { totalAmount: roomPricePerNight },
-        });
+        // SAFETY CHECK 2: Don't charge if past expected checkout
+        if (now >= expectedCheckOutAt) {
+          console.log(`[CRON] Skipping booking ${bookingId} - past expected checkout date`);
+          continue;
+        }
 
-        // Create notification
-        await createNotification(
-          'payment_pending',
-          `Nightly charge ₹${roomPricePerNight.toLocaleString()} added for Room ${room.roomNumber} (Booking ID: ${bookingId.slice(-8)}).`,
-          'info',
-          {
-            bookingId,
-            roomId: room._id.toString(),
-          }
-        );
+        // Calculate how many nights have actually passed since check-in
+        // A "night" is an overnight stay (check-in day → next day)
+        const diffTime = now.getTime() - checkInDate.getTime();
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        const nightsPassed = Math.max(0, diffDays);
 
-        console.log(`[CRON] Added nightly charge for booking ${bookingId}`);
+        // SAFETY CHECK 3: Only charge if we've crossed at least one night boundary
+        if (nightsPassed <= 0) {
+          console.log(`[CRON] Skipping booking ${bookingId} - no nights have passed yet`);
+          continue;
+        }
+
+        // Calculate how many nights should be charged (up to intendedNights)
+        const nightsToCharge = Math.min(nightsPassed, intendedNights);
+        const nightsNeeded = nightsToCharge - nightsCharged;
+
+        // SAFETY CHECK 4: Only charge if there are nights that need charging
+        if (nightsNeeded <= 0) {
+          console.log(`[CRON] Skipping booking ${bookingId} - all passed nights already charged (${nightsCharged}/${nightsPassed})`);
+          continue;
+        }
+
+        // Charge for the nights that have passed but haven't been charged yet
+        // Charge each night individually to track properly
+        for (let i = 0; i < nightsNeeded; i++) {
+          const nightNumber = nightsCharged + i + 1;
+          
+          // Add nightly charge to ledger
+          await ledgerHelper.addLedgerEntry(bookingId, {
+            date: now,
+            type: 'charge',
+            description: `Nightly Room Charge (Night ${nightNumber} of ${intendedNights})`,
+            amount: roomPricePerNight,
+          });
+
+          // Update booking: increment nightsCharged and totalAmount
+          await Booking.findByIdAndUpdate(bookingId, {
+            $inc: { 
+              nightsCharged: 1,
+              totalAmount: roomPricePerNight,
+            },
+          });
+
+          // Create notification
+          await createNotification(
+            'nightly_charge',
+            `Nightly charge ₹${roomPricePerNight.toLocaleString()} added for Room ${room.roomNumber} (Night ${nightNumber}/${intendedNights}). Guest: ${customer?.fullName || 'N/A'}.`,
+            'info',
+            {
+              bookingId,
+              roomId: room._id.toString(),
+            }
+          );
+
+          console.log(`[CRON] Added nightly charge for booking ${bookingId} - Night ${nightNumber}/${intendedNights}`);
+        }
       } catch (error) {
         console.error(`[CRON] Error processing booking ${booking._id}:`, error);
       }
