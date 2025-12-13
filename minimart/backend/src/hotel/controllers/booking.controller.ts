@@ -401,6 +401,135 @@ export const bookingController = {
       });
     }
   },
+
+  /**
+   * POST /api/hotel/bookings/:id/cancel
+   * Cancel a booking (Admin only)
+   */
+  async cancelBooking(req: Request, res: Response): Promise<void> {
+    try {
+      const authReq = req as any;
+      if (!authReq.admin) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'Admin authentication required',
+        });
+        return;
+      }
+
+      const { id } = req.params;
+      const { reason } = req.body;
+
+      if (!reason || reason.trim().length < 5) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Cancellation reason is required and must be at least 5 characters',
+        });
+        return;
+      }
+
+      const booking = await bookingService.cancelBooking(
+        id,
+        reason.trim(),
+        authReq.admin.adminId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: booking,
+        message: 'Booking cancelled successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to cancel booking';
+      const statusCode = message.includes('not found') ? 404 : message.includes('already') || message.includes('Cannot') ? 400 : 500;
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
+   * PUT /api/hotel/bookings/:id/edit
+   * Edit booking (Admin only)
+   */
+  async editBooking(req: Request, res: Response): Promise<void> {
+    try {
+      const authReq = req as any;
+      if (!authReq.admin) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'Admin authentication required',
+        });
+        return;
+      }
+
+      const { id } = req.params;
+      const { pricePerNight, nights, extraCharges } = req.body;
+
+      // Validate that at least one field is provided
+      if (pricePerNight === undefined && nights === undefined && extraCharges === undefined) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'At least one field must be provided: pricePerNight, nights, or extraCharges',
+        });
+        return;
+      }
+
+      // Validate values
+      if (pricePerNight !== undefined && (typeof pricePerNight !== 'number' || pricePerNight < 0)) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'pricePerNight must be a non-negative number',
+        });
+        return;
+      }
+
+      if (nights !== undefined && (typeof nights !== 'number' || nights < 1)) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'nights must be at least 1',
+        });
+        return;
+      }
+
+      if (extraCharges !== undefined && typeof extraCharges !== 'number') {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'extraCharges must be a number',
+        });
+        return;
+      }
+
+      const booking = await bookingService.editBooking(id, {
+        pricePerNight,
+        nights,
+        extraCharges,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: booking,
+        message: 'Booking updated successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to edit booking';
+      const statusCode = message.includes('not found') ? 404 : 500;
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 404 ? 'Not Found' : 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default bookingController;

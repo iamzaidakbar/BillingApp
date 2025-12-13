@@ -1,5 +1,5 @@
 import axios, { AxiosRequestConfig } from 'axios';
-import { StayReport, TimelineRoom } from '../types/hotel';
+import { StayReport } from '../types/hotel';
 import { Notification } from '../types/notification';
 
 // Auto-switch between LOCAL and PRODUCTION backend
@@ -245,6 +245,14 @@ const hotelApi = {
       const response = await api.post<ApiResponse<{ booking: Booking }>>(`/hotel/bookings/${id}/rate-stay`, data);
       return response.data.data.booking;
     },
+    cancel: async (id: string, reason: string): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>(`/hotel/bookings/${id}/cancel`, { reason });
+      return response.data.data;
+    },
+    edit: async (id: string, data: { pricePerNight?: number; nights?: number; extraCharges?: number }): Promise<Booking> => {
+      const response = await api.put<ApiResponse<Booking>>(`/hotel/bookings/${id}/edit`, data);
+      return response.data.data;
+    },
     generateInvoice: async (id: string): Promise<any> => {
       const response = await api.get<ApiResponse<any>>(`/hotel/bookings/${id}/invoice`);
       return response.data.data;
@@ -304,13 +312,6 @@ const hotelApi = {
     },
   },
 
-  // Timeline
-  timeline: {
-    get: async (): Promise<TimelineRoom[]> => {
-      const response = await api.get<ApiResponse<TimelineRoom[]>>('/hotel/reports/timeline');
-      return response.data.data;
-    },
-  },
 
   // Reports Summary
   reports: {
@@ -361,6 +362,65 @@ const hotelApi = {
     },
     reject: async (id: string): Promise<void> => {
       await api.post<ApiResponse<void>>(`/hotel/silent-checkin/${id}/reject`);
+    },
+  },
+
+  // Manual Overrides (Admin Only) - Only ledger and room rate allowed
+  override: {
+    ledger: async (data: {
+      bookingId: string;
+      ledgerEntryId: string;
+      newAmount: number;
+      reason: string;
+    }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/override/ledger', data);
+      return response.data.data;
+    },
+    roomRate: async (data: {
+      bookingId: string;
+      newPricePerNight: number;
+      reason: string;
+    }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/override/room-rate', data);
+      return response.data.data;
+    },
+  },
+
+  // Checkout Manual Adjustment (Admin Only, Checkout Only)
+  checkoutAdjustment: {
+    apply: async (data: {
+      bookingId: string;
+      adjustmentType: 'discount' | 'adjustment';
+      value: number;
+      mode: 'flat' | 'percentage';
+      direction?: 'increase' | 'decrease';
+      reason: string;
+    }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/checkout/manual-adjustment', data);
+      return response.data.data;
+    },
+  },
+
+  // Audit Logs (Admin Only)
+  auditLogs: {
+    getAll: async (params?: {
+      startDate?: string;
+      endDate?: string;
+      actionType?: string;
+      bookingId?: string;
+      performedBy?: string;
+      page?: number;
+      limit?: number;
+    }): Promise<{ auditLogs: any[]; pagination: any }> => {
+      const response = await api.get<ApiResponse<{ auditLogs: any[]; pagination: any }>>('/hotel/audit-logs', { params });
+      return {
+        auditLogs: response.data.data?.auditLogs || response.data.data || [],
+        pagination: response.data.data?.pagination || {},
+      };
+    },
+    getById: async (id: string): Promise<any> => {
+      const response = await api.get<ApiResponse<any>>(`/hotel/audit-logs/${id}`);
+      return response.data.data;
     },
   },
 

@@ -2,7 +2,6 @@ import HotelPayment from '../models/HotelPayment';
 import Booking from '../models/Booking';
 import Room from '../models/Room';
 import { IHotelPaymentDocument, CreateHotelPaymentDTO, PaymentStatus } from '../../types/hotel.types';
-import ledgerHelper from '../utils/ledger.helper';
 import customerService from './customer.service';
 
 export const paymentService = {
@@ -34,36 +33,31 @@ export const paymentService = {
     const payment = new HotelPayment(data);
     const savedPayment = await payment.save();
 
-    // Add payment to ledger
-    await ledgerHelper.addPaymentToLedger(
-      data.bookingId,
-      data.amount,
-      data.method,
-      undefined // notes can be added later if needed
-    );
-
-    // Get updated booking to check balance
-    const updatedBooking = await Booking.findById(data.bookingId);
-    if (!updatedBooking) {
+    // Get current booking to calculate new totals
+    const currentBooking = await Booking.findById(data.bookingId);
+    if (!currentBooking) {
       throw new Error('Booking not found after payment');
     }
 
-    // Calculate balance from ledger
-    const currentBalance = ledgerHelper.calculateBalanceFromLedger(updatedBooking.ledger || []);
+    // Update booking using simple financial model
+    const newAmountPaid = (currentBooking.amountPaid || 0) + data.amount;
+    const newBalanceDue = currentBooking.totalAmount - newAmountPaid;
 
-    // Update payment status based on balance
+    // Calculate payment status
     let paymentStatus: PaymentStatus = 'unpaid';
-    if (currentBalance <= 0) {
+    if (newAmountPaid >= currentBooking.totalAmount && newAmountPaid > 0) {
       paymentStatus = 'paid';
-    } else {
-      // Check if any payments were made
-      const hasPayments = updatedBooking.ledger?.some((entry: any) => entry.type === 'payment');
-      paymentStatus = hasPayments ? 'partial' : 'unpaid';
+    } else if (newAmountPaid > 0) {
+      paymentStatus = 'partial';
     }
 
-    // Update booking payment status
+    // Update booking
     await Booking.findByIdAndUpdate(data.bookingId, {
-      $set: { paymentStatus },
+      $set: {
+        amountPaid: newAmountPaid,
+        balanceDue: Math.max(0, newBalanceDue),
+        paymentStatus,
+      },
     });
 
     // Update customer's totalSpent if booking is completed

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { X, LogOut, ShoppingCart, User, Bed, IndianRupee, Download, Printer, CreditCard } from 'lucide-react';
-import { Booking, TimelineBooking } from '../../types/hotel';
+import { X, LogOut, ShoppingCart, User, Bed, IndianRupee, Download, Printer, CreditCard, AlertTriangle, Edit } from 'lucide-react';
+import { Booking } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
 import showToast from '../../lib/toast';
@@ -8,7 +8,6 @@ import { downloadHotelInvoicePDF, getHotelInvoicePDFAsDataURL } from '../../util
 
 interface BookingDetailModalProps {
   booking: Booking | null;
-  timelineBooking?: TimelineBooking | null;
   onClose: () => void;
   onUpdate?: () => void;
 }
@@ -67,7 +66,7 @@ interface InvoiceData {
   };
 }
 
-export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate }: BookingDetailModalProps) {
+export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetailModalProps) {
   const navigate = useNavigate();
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
   const [loadingInvoice, setLoadingInvoice] = useState(false);
@@ -146,22 +145,19 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
     return `**** **** ${aadhaar.slice(-4)}`;
   };
 
-  const getStatusBadge = () => {
-    if (!timelineBooking) {
-      return booking.checkOutDate ? 'completed' : 'active';
-    }
-    return timelineBooking.status;
-  };
+  const status = booking.cancelledAt ? 'cancelled' : booking.checkOutDate ? 'completed' : 'active';
+  const isActive = !booking.checkOutDate && !booking.cancelledAt;
 
-  const status = getStatusBadge();
-  const isActive = !booking.checkOutDate && (status === 'active' || status === 'upcoming');
-
-  // Calculate totals
-  const miniMartTotal = invoiceData?.totals.miniMartTotal || booking.miniMartTotal || 0;
-  const roomTotal = invoiceData?.totals.roomTotal || 
-    (invoiceData?.booking.numberOfNights || 1) * (room?.pricePerNight || 0);
-  const grandTotal = invoiceData?.totals.grandTotal || roomTotal + miniMartTotal;
-  const remainingBalance = grandTotal - totalPaid;
+  // Calculate totals using simple financial model: baseRoomCharge + extraCharges + posCharges
+  const baseRoomCharge = booking.baseRoomCharge || 0;
+  const extraCharges = booking.extraCharges || 0;
+  const posCharges = booking.posCharges || 0;
+  const totalAmount = booking.totalAmount || 0;
+  const amountPaid = booking.amountPaid || 0;
+  const balanceDue = booking.balanceDue || 0;
+  
+  // Keep miniMartTotal for backward compatibility with old bookings
+  const miniMartTotal = booking.miniMartTotal || posCharges;
 
   const handleCheckout = () => {
     navigate(`/admin/hotel/checkout?bookingId=${booking._id}`);
@@ -213,7 +209,7 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
   };
 
   const handleRecordPayment = () => {
-    setPaymentAmount(remainingBalance > 0 ? remainingBalance : grandTotal);
+    setPaymentAmount(balanceDue > 0 ? balanceDue : totalAmount);
     setShowPaymentModal(true);
   };
 
@@ -292,6 +288,7 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
+
           {/* Guest Information */}
           <div className="bg-slate-800/50 rounded-xl p-4">
             <div className="flex items-center gap-3 mb-4">
@@ -459,162 +456,8 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
             </div>
           )}
 
-          {/* Invoice Summary & Totals */}
-          <div className="bg-slate-800/50 rounded-xl p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <IndianRupee className="w-5 h-5 text-amber-400" />
-              <h4 className="font-semibold text-white">Invoice Summary</h4>
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Room Total</span>
-                <span className="text-white font-medium">
-                  {formatPrice(
-                    invoiceData?.totals.roomTotal ||
-                      (invoiceData?.booking.numberOfNights || 1) * (room?.pricePerNight || 0)
-                  )}
-                </span>
-              </div>
-              {hasMiniMartCharges && (
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Desi Zaika Total</span>
-                  <span className="text-white">{formatPrice(miniMartTotal)}</span>
-                </div>
-              )}
-              <div className="pt-2 border-t border-slate-700 flex justify-between">
-                <span className="text-white font-semibold">Grand Total</span>
-                <span className="text-white font-bold text-lg">
-                  {formatPrice(
-                    invoiceData?.totals.grandTotal ||
-                      booking.totalAmount ||
-                      (invoiceData?.totals.roomTotal || (invoiceData?.booking.numberOfNights || 1) * (room?.pricePerNight || 0)) +
-                        miniMartTotal
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Payment Ledger */}
-        {booking.ledger && booking.ledger.length > 0 && (
-          <div className="bg-slate-800/50 p-4 border border-slate-700">
-            <div className="flex items-center gap-3 mb-4">
-              <CreditCard className="w-5 h-5 text-purple-400" />
-              <h4 className="font-semibold text-white">Payment Ledger</h4>
-            </div>
-            <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-slate-900">
-                  <tr className="border-b border-slate-700">
-                    <th className="text-left px-3 py-2 text-slate-400 font-medium text-xs">Date</th>
-                    <th className="text-left px-3 py-2 text-slate-400 font-medium text-xs">Type</th>
-                    <th className="text-left px-3 py-2 text-slate-400 font-medium text-xs">Description</th>
-                    <th className="text-right px-3 py-2 text-slate-400 font-medium text-xs">Amount</th>
-                    <th className="text-right px-3 py-2 text-slate-400 font-medium text-xs">Balance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {booking.ledger.map((entry, idx) => (
-                    <tr key={idx} className="border-b border-slate-700/50 hover:bg-slate-800/30">
-                      <td className="px-3 py-2 text-slate-300 text-xs">
-                        {new Date(entry.date).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
-                            entry.type === 'charge'
-                              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                              : entry.type === 'payment'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                          }`}
-                        >
-                          {entry.type.toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-slate-300 text-xs">{entry.description}</td>
-                      <td className="px-3 py-2 text-right">
-                        <span
-                          className={`text-xs font-medium ${
-                            entry.amount >= 0 ? 'text-blue-400' : 'text-emerald-400'
-                          }`}
-                        >
-                          {entry.amount >= 0 ? '+' : ''}
-                          {formatPrice(Math.abs(entry.amount))}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        <span className="text-xs text-slate-300 font-medium">
-                          {formatPrice(entry.balanceAfter)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* Ledger Summary */}
-            <div className="mt-4 pt-4 border-t border-slate-700 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-400">Total Charges</span>
-                <span className="text-blue-400 font-medium">
-                  {formatPrice(
-                    booking.ledger
-                      .filter((e) => e.type === 'charge')
-                      .reduce((sum, e) => sum + Math.abs(e.amount), 0)
-                  )}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-400">Total Payments</span>
-                <span className="text-emerald-400 font-medium">
-                  {formatPrice(
-                    booking.ledger
-                      .filter((e) => e.type === 'payment')
-                      .reduce((sum, e) => sum + Math.abs(e.amount), 0)
-                  )}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm pt-2 border-t border-slate-700">
-                <span className="text-slate-300 font-semibold">Balance Due</span>
-                <span
-                  className={`font-bold ${
-                    remainingBalance <= 0 ? 'text-emerald-400' : 'text-amber-400'
-                  }`}
-                >
-                  {formatPrice(remainingBalance)}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Payment Summary */}
-        {totalPaid > 0 && (
-          <div className="bg-slate-800/50 p-4 border border-slate-700">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-slate-300">Total Paid</span>
-              <span className="text-lg font-semibold text-emerald-400">{formatPrice(totalPaid)}</span>
-            </div>
-            {remainingBalance > 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-400">Remaining Balance</span>
-                <span className="text-sm font-medium text-amber-400">{formatPrice(remainingBalance)}</span>
-              </div>
-            )}
-            {remainingBalance <= 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-400">Status</span>
-                <span className="text-sm font-medium text-emerald-400">Fully Paid</span>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Actions */}
         <div className="p-5 border-t border-slate-700 flex flex-col sm:flex-row gap-3 flex-shrink-0">
@@ -690,7 +533,7 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
                   placeholder="0.00"
                 />
                 <p className="text-xs text-slate-400 mt-1">
-                  Remaining balance: {formatPrice(remainingBalance)}
+                  Remaining balance: ₹{balanceDue.toLocaleString()}
                 </p>
               </div>
 
@@ -741,6 +584,7 @@ export function BookingDetailModal({ booking, timelineBooking, onClose, onUpdate
           </div>
         </div>
       )}
+
     </div>
   );
 }

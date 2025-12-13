@@ -7,7 +7,6 @@ import { IBookingDocument, CheckInDTO, CheckOutDTO } from '../../types/hotel.typ
 import { Types } from 'mongoose';
 import customerService from './customer.service';
 import createNotification from '../../utils/createNotification';
-import ledgerHelper from '../utils/ledger.helper';
 
 export const bookingService = {
   /**
@@ -15,8 +14,16 @@ export const bookingService = {
    */
   async getAll(): Promise<IBookingDocument[]> {
     const bookings = await Booking.find()
-      .populate('customerId', 'fullName phone email adhaarNumber')
-      .populate('roomId', 'roomNumber type pricePerNight')
+      .populate({
+        path: 'customerId',
+        select: 'fullName phone email adhaarNumber',
+        model: 'Customer',
+      })
+      .populate({
+        path: 'roomId',
+        select: 'roomNumber type pricePerNight',
+        model: 'Room',
+      })
       .sort({ createdAt: -1 })
       .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
 
@@ -35,15 +42,18 @@ export const bookingService = {
       const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
       const diffTime = checkOutDate.getTime() - checkInDate.getTime();
       const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-      
+
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
       const miniMartTotal = booking.miniMartTotal || 0;
       const grandTotal = roomTotal + miniMartTotal;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        customerId: booking.customerId, // Explicitly preserve populated customer
+        roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
           miniMartTotal,
@@ -70,8 +80,16 @@ export const bookingService = {
    */
   async getActive(): Promise<IBookingDocument[]> {
     const bookings = await Booking.find({ checkOutDate: null })
-      .populate('customerId', 'fullName phone email adhaarNumber')
-      .populate('roomId', 'roomNumber type pricePerNight')
+      .populate({
+        path: 'customerId',
+        select: 'fullName phone email adhaarNumber',
+        model: 'Customer',
+      })
+      .populate({
+        path: 'roomId',
+        select: 'roomNumber type pricePerNight',
+        model: 'Room',
+      })
       .sort({ checkInDate: -1 })
       .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
 
@@ -90,15 +108,18 @@ export const bookingService = {
       const now = new Date();
       const diffTime = now.getTime() - checkInDate.getTime();
       const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-      
+
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
       const miniMartTotal = booking.miniMartTotal || 0;
       const grandTotal = roomTotal + miniMartTotal;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        customerId: booking.customerId, // Explicitly preserve populated customer
+        roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
           miniMartTotal,
@@ -115,8 +136,16 @@ export const bookingService = {
    */
   async getHistory(): Promise<IBookingDocument[]> {
     const bookings = await Booking.find({ checkOutDate: { $ne: null } })
-      .populate('customerId', 'fullName phone email adhaarNumber')
-      .populate('roomId', 'roomNumber type pricePerNight')
+      .populate({
+        path: 'customerId',
+        select: 'fullName phone email adhaarNumber',
+        model: 'Customer',
+      })
+      .populate({
+        path: 'roomId',
+        select: 'roomNumber type pricePerNight',
+        model: 'Room',
+      })
       .sort({ checkOutDate: -1 })
       .lean() as unknown as (IBookingDocument & { roomId: any; customerId: any })[];
 
@@ -135,15 +164,18 @@ export const bookingService = {
       const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
       const diffTime = checkOutDate.getTime() - checkInDate.getTime();
       const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-      
+
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
       const miniMartTotal = booking.miniMartTotal || 0;
       const grandTotal = roomTotal + miniMartTotal;
       const totalPaid = paymentMap.get(booking._id.toString()) || 0;
 
+      // Explicitly preserve customerId and roomId to ensure populated data is not lost
       return {
         ...booking,
+        customerId: booking.customerId, // Explicitly preserve populated customer
+        roomId: booking.roomId, // Explicitly preserve populated room
         _calculatedTotals: {
           roomTotal,
           miniMartTotal,
@@ -171,12 +203,22 @@ export const bookingService = {
       customerId = customer._id;
     } else if (data.customerData) {
       // Create new customer or find existing by Aadhaar
-      const existing = await customerService.getByAadhaar(data.customerData.adhaarNumber);
-      if (existing) {
-        customerId = existing._id;
-      } else {
-        const newCustomer = await customerService.create(data.customerData);
-        customerId = newCustomer._id;
+      try {
+        const existing = await customerService.getByAadhaar(data.customerData.adhaarNumber);
+        if (existing) {
+          customerId = existing._id;
+        } else {
+          // Create new customer - this will throw if validation fails or duplicate exists
+          const newCustomer = await customerService.create(data.customerData);
+          if (!newCustomer || !newCustomer._id) {
+            throw new Error('Failed to create customer - customer was not saved');
+          }
+          customerId = newCustomer._id;
+        }
+      } catch (error) {
+        // Re-throw with more context
+        const message = error instanceof Error ? error.message : 'Failed to create or find customer';
+        throw new Error(`Customer creation failed: ${message}`);
       }
     } else {
       throw new Error('Either customerId or customerData must be provided');
@@ -209,8 +251,8 @@ export const bookingService = {
     }
 
     const checkInDate = new Date();
-    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string' 
-      ? new Date(data.expectedCheckOutAt) 
+    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string'
+      ? new Date(data.expectedCheckOutAt)
       : data.expectedCheckOutAt;
 
     // Validate expected checkout is after check-in
@@ -223,7 +265,10 @@ export const bookingService = {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     const intendedNights = Math.max(1, diffDays);
 
-    // Create booking WITHOUT initial room charge (charges happen via nightly cron)
+    // Calculate initial base room charge
+    const baseRoomCharge = intendedNights * room.pricePerNight;
+
+    // Create booking with simple financial model
     const booking = new Booking({
       customerId,
       roomId: data.roomId,
@@ -236,10 +281,14 @@ export const bookingService = {
       idProofType: data.idProofType,
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
-      totalAmount: 0, // Will be updated by nightly charges
+      baseRoomCharge,
+      extraCharges: 0,
+      posCharges: 0,
+      totalAmount: baseRoomCharge, // baseRoomCharge + extraCharges + posCharges
+      amountPaid: 0,
+      balanceDue: baseRoomCharge, // totalAmount - amountPaid
       roomCharges: [],
-      miniMartTotal: 0,
-      ledger: [],
+      miniMartTotal: 0, // Keep for backward compatibility
     });
 
     const savedBooking = await booking.save();
@@ -273,7 +322,7 @@ export const bookingService = {
     }
 
     // Convert checkOutDate to Date object if it's a string
-    const checkOutDate = data.checkOutDate 
+    const checkOutDate = data.checkOutDate
       ? (typeof data.checkOutDate === 'string' ? new Date(data.checkOutDate) : data.checkOutDate)
       : new Date();
     const checkInDate = new Date(booking.checkInDate);
@@ -309,74 +358,44 @@ export const bookingService = {
     // If nightsCharged > actualNights: Add refund/adjustment
     // If nightsCharged === actualNights: No adjustment needed
 
+    // Get current booking financial state
+    const currentBaseRoomCharge = currentBooking.baseRoomCharge || 0;
+    const currentExtraCharges = currentBooking.extraCharges || 0;
+    const currentPosCharges = currentBooking.posCharges || 0;
+    const currentAmountPaid = currentBooking.amountPaid || 0;
+
+    // Calculate correct baseRoomCharge based on actual nights
+    const correctBaseRoomCharge = actualNights * pricePerNight;
+    
+    // Adjust baseRoomCharge if needed
+    let newBaseRoomCharge = currentBaseRoomCharge;
     if (nightsCharged < actualNights) {
-      // Guest stayed longer than charged - charge remaining nights
+      // Guest stayed longer - add remaining nights
       const nightsNeeded = actualNights - nightsCharged;
       const additionalCharge = nightsNeeded * pricePerNight;
-
-      for (let i = 0; i < nightsNeeded; i++) {
-        const nightNumber = nightsCharged + i + 1;
-        await ledgerHelper.addLedgerEntry(data.bookingId, {
-          date: new Date(),
-          type: 'charge',
-          description: `Nightly Room Charge (Night ${nightNumber} of ${actualNights}) - Checkout Adjustment`,
-          amount: pricePerNight,
-        });
-      }
-
-      // Update nightsCharged and totalAmount
-      await Booking.findByIdAndUpdate(data.bookingId, {
-        $inc: {
-          nightsCharged: nightsNeeded,
-          totalAmount: additionalCharge,
-        },
-      });
-
+      newBaseRoomCharge = currentBaseRoomCharge + additionalCharge;
       console.log(`[CHECKOUT] Added ${nightsNeeded} additional night(s) charge for booking ${data.bookingId}`);
     } else if (nightsCharged > actualNights) {
-      // Guest left early - add refund/adjustment
+      // Guest left early - reduce baseRoomCharge
       const nightsOvercharged = nightsCharged - actualNights;
       const refundAmount = nightsOvercharged * pricePerNight;
-
-      await ledgerHelper.addLedgerEntry(data.bookingId, {
-        date: new Date(),
-        type: 'refund',
-        description: `Early Checkout Adjustment - Refund for ${nightsOvercharged} unused night(s)`,
-        amount: -refundAmount, // Negative amount for refund
-      });
-
-      // Update nightsCharged and totalAmount
-      await Booking.findByIdAndUpdate(data.bookingId, {
-        $set: { nightsCharged: actualNights },
-        $inc: { totalAmount: -refundAmount },
-      });
-
-      console.log(`[CHECKOUT] Added refund of ₹${refundAmount} for ${nightsOvercharged} unused night(s) for booking ${data.bookingId}`);
+      newBaseRoomCharge = currentBaseRoomCharge - refundAmount;
+      console.log(`[CHECKOUT] Adjusted baseRoomCharge by -₹${refundAmount} for ${nightsOvercharged} unused night(s) for booking ${data.bookingId}`);
+    } else {
+      // Nights match - ensure baseRoomCharge is correct
+      newBaseRoomCharge = correctBaseRoomCharge;
     }
 
-    // Get updated booking to calculate final total
-    const updatedBookingForTotal = await Booking.findById(data.bookingId);
-    if (!updatedBookingForTotal) {
-      throw new Error('Booking not found after adjustment');
-    }
+    // Calculate final totals using simple financial model: baseRoomCharge + extraCharges + posCharges
+    const finalTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    const finalBalanceDue = finalTotalAmount - currentAmountPaid;
 
-    // Calculate final total (room charges from ledger + miniMart)
-    const bookingLedger = updatedBookingForTotal.ledger || [];
-    const roomChargesTotal = bookingLedger
-      .filter((entry: any) => entry.type === 'charge' && entry.description.includes('Nightly Room Charge'))
-      .reduce((sum: number, entry: any) => sum + entry.amount, 0);
-    
-    const refundsTotal = bookingLedger
-      .filter((entry: any) => entry.type === 'refund')
-      .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
-
-    const miniMartTotal = updatedBookingForTotal.miniMartTotal || 0;
-    const finalTotalAmount = roomChargesTotal - refundsTotal + miniMartTotal;
-
-    // Prepare update data
+    // Prepare update data using simple financial model
     const updateData: any = {
       checkOutDate,
-      totalAmount: finalTotalAmount, // Final total after all adjustments
+      baseRoomCharge: newBaseRoomCharge,
+      totalAmount: finalTotalAmount,
+      balanceDue: finalBalanceDue,
       nightsCharged: actualNights, // Ensure nightsCharged matches actual nights
     };
 
@@ -417,8 +436,8 @@ export const bookingService = {
     );
 
     // Update customer's totalSpent
-    const customerId = typeof updatedBooking.customerId === 'object' 
-      ? updatedBooking.customerId._id 
+    const customerId = typeof updatedBooking.customerId === 'object'
+      ? updatedBooking.customerId._id
       : updatedBooking.customerId;
     if (customerId) {
       await customerService.updateTotalSpent(customerId.toString());
@@ -429,7 +448,7 @@ export const bookingService = {
     const roomChargesFromLedger = reportLedger
       .filter((entry: any) => entry.type === 'charge' && entry.description.includes('Nightly Room Charge'))
       .reduce((sum: number, entry: any) => sum + entry.amount, 0);
-    
+
     const refundsFromLedger = reportLedger
       .filter((entry: any) => entry.type === 'refund')
       .reduce((sum: number, entry: any) => sum + Math.abs(entry.amount), 0);
@@ -496,7 +515,7 @@ export const bookingService = {
 
     // Check for overlapping bookings on the same room
     const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
-    
+
     // Find active bookings (no checkout date) that overlap (only if newCheckOut is provided)
     const activeOverlapping = newCheckOut ? await Booking.findOne({
       _id: { $ne: data.bookingId },
@@ -536,12 +555,31 @@ export const bookingService = {
     const updateData: any = {
       checkInDate: newCheckIn,
     };
-    
+
     // Only update checkOutDate if booking already had one (preserve active status)
     if (booking.checkOutDate) {
       updateData.checkOutDate = newCheckOut;
     }
     // If booking was active (no checkout), keep checkOutDate as null
+
+    // Update expectedCheckOutAt if newCheckOut is provided
+    if (newCheckOut) {
+      // Recalculate intendedNights based on new dates
+      const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const intendedNights = Math.max(1, diffDays);
+      updateData.expectedCheckOutAt = newCheckOut;
+      updateData.intendedNights = intendedNights;
+    } else {
+      // If no newCheckOut, preserve existing expectedCheckOutAt or set based on checkIn
+      // For old bookings without expectedCheckOutAt, calculate from checkIn + 1 day
+      if (!booking.expectedCheckOutAt) {
+        const defaultCheckOut = new Date(newCheckIn);
+        defaultCheckOut.setDate(defaultCheckOut.getDate() + 1);
+        updateData.expectedCheckOutAt = defaultCheckOut;
+        updateData.intendedNights = 1;
+      }
+    }
 
     // Update booking
     const updatedBooking = await Booking.findByIdAndUpdate(
@@ -549,7 +587,7 @@ export const bookingService = {
       {
         $set: updateData,
       },
-      { new: true, runValidators: true }
+      { new: true, runValidators: false } // Disable validators to allow old bookings without expectedCheckOutAt
     )
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
@@ -598,15 +636,22 @@ export const bookingService = {
       throw new Error('Cannot extend stay - room is already booked');
     }
 
+    // Calculate new nights and update expectedCheckOutAt
+    const diffTime = newCheckOut.getTime() - checkIn.getTime();
+    const intendedNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const nights = Math.max(1, intendedNights);
+
     // Update booking
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
         $set: {
           checkOutDate: newCheckOut,
+          expectedCheckOutAt: newCheckOut, // Update expected checkout as well
+          intendedNights: nights, // Recalculate intended nights
         },
       },
-      { new: true, runValidators: true }
+      { new: true, runValidators: false } // Disable validators to allow old bookings without expectedCheckOutAt
     )
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
@@ -632,8 +677,8 @@ export const bookingService = {
       throw new Error('Booking not found');
     }
 
-    const customerId = typeof booking.customerId === 'object' 
-      ? booking.customerId._id 
+    const customerId = typeof booking.customerId === 'object'
+      ? booking.customerId._id
       : booking.customerId;
 
     if (!customerId) {
@@ -654,8 +699,8 @@ export const bookingService = {
     const stayDuration = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     // Get room number
-    const roomNumber = typeof booking.roomId === 'object' 
-      ? booking.roomId.roomNumber 
+    const roomNumber = typeof booking.roomId === 'object'
+      ? booking.roomId.roomNumber
       : 'N/A';
 
     // Update booking with rating
@@ -720,6 +765,155 @@ export const bookingService = {
     await customerService.updateTotalSpent(customerId.toString());
 
     await customer.save();
+
+    return updatedBooking;
+  },
+
+  /**
+   * Cancel a booking
+   * Only ACTIVE or UPCOMING bookings can be cancelled
+   */
+  async cancelBooking(bookingId: string, reason: string, performedBy: string): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId)
+      .populate('roomId')
+      .populate('customerId')
+      .lean() as any;
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    // Only allow cancellation of active bookings (not checked out, not already cancelled)
+    if (booking.checkOutDate) {
+      throw new Error('Cannot cancel a booking that has already been checked out');
+    }
+
+    if (booking.cancelledAt) {
+      throw new Error('Booking is already cancelled');
+    }
+
+    // Update booking
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        $set: {
+          cancelledAt: new Date(),
+          cancellationReason: reason,
+        },
+      },
+      { new: true, runValidators: false }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to cancel booking');
+    }
+
+    // Update room status to available if it was occupied
+    const room = booking.roomId as any;
+    if (room && room.status === 'occupied') {
+      await Room.findByIdAndUpdate(booking.roomId, { status: 'available' });
+    }
+
+    // Create audit log
+    const AuditLog = (await import('../../models/AuditLog')).default;
+    await AuditLog.create({
+      actionType: 'STATUS_CHANGE',
+      entityType: 'booking',
+      entityId: new Types.ObjectId(bookingId),
+      bookingId: new Types.ObjectId(bookingId),
+      before: {
+        status: 'active',
+        checkOutDate: booking.checkOutDate,
+      },
+      after: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancellationReason: reason,
+      },
+      reason: `Booking cancelled: ${reason}`,
+      performedBy: new Types.ObjectId(performedBy),
+      performedAt: new Date(),
+    });
+
+    return updatedBooking;
+  },
+
+  /**
+   * Edit booking - update room price, nights, or extra charges
+   * Admin only
+   */
+  async editBooking(
+    bookingId: string,
+    updates: {
+      pricePerNight?: number;
+      nights?: number;
+      extraCharges?: number;
+    }
+  ): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId)
+      .populate('roomId')
+      .lean() as any;
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    // Get current values
+    const room = booking.roomId as any;
+    const currentPricePerNight = updates.pricePerNight ?? room?.pricePerNight ?? 0;
+    const currentNights = updates.nights ?? booking.intendedNights ?? 1;
+    const currentExtraCharges = updates.extraCharges ?? booking.extraCharges ?? 0;
+    const currentPosCharges = booking.posCharges || 0;
+
+    // Calculate new base room charge
+    const newBaseRoomCharge = currentNights * currentPricePerNight;
+
+    // Calculate new total amount: baseRoomCharge + extraCharges + posCharges
+    const newTotalAmount = Math.max(0, newBaseRoomCharge + currentExtraCharges + currentPosCharges);
+
+    // Calculate new balance due
+    const currentAmountPaid = booking.amountPaid || 0;
+    const newBalanceDue = Math.max(0, newTotalAmount - currentAmountPaid);
+
+    // Update payment status based on balance
+    let newPaymentStatus: 'unpaid' | 'partial' | 'paid' = 'unpaid';
+    if (currentAmountPaid >= newTotalAmount && currentAmountPaid > 0) {
+      newPaymentStatus = 'paid';
+    } else if (currentAmountPaid > 0) {
+      newPaymentStatus = 'partial';
+    }
+
+    // Update booking
+    const updateData: any = {
+      baseRoomCharge: newBaseRoomCharge,
+      extraCharges: currentExtraCharges,
+      totalAmount: newTotalAmount,
+      balanceDue: newBalanceDue,
+      paymentStatus: newPaymentStatus,
+      intendedNights: currentNights,
+    };
+
+    // Update expected checkout date if nights changed
+    if (updates.nights && booking.checkInDate) {
+      const checkInDate = new Date(booking.checkInDate);
+      updateData.expectedCheckOutAt = new Date(checkInDate.getTime() + updates.nights * 24 * 60 * 60 * 1000);
+    }
+
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      { $set: updateData },
+      { new: true, runValidators: false }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
 
     return updatedBooking;
   },

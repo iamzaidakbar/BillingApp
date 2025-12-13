@@ -15,11 +15,11 @@ const pageTitles: Record<string, string> = {
   '/admin/hotel/checkin': 'Check-In',
   '/admin/hotel/checkout': 'Check-Out',
   '/admin/hotel/bookings': 'Bookings',
-  '/admin/hotel/timeline': 'Timeline View',
   '/admin/hotel/reports/stays': 'Stay Reports',
   '/admin/hotel/reports': 'Hotel Reports',
   '/admin/hotel/analytics-v2': 'Analytics Dashboard V2',
   '/admin/hotel/silent-checkin/requests': 'Silent Check-In Requests',
+  '/admin/hotel/audit-logs': 'Audit Logs',
   '/admin/notifications': 'Notifications',
 };
 

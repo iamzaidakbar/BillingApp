@@ -57,14 +57,22 @@ export const customerService = {
       phone: normalizePhone(data.phone),
     };
 
-    // Check for duplicate Aadhaar
+    // Check for duplicate Aadhaar (double-check to prevent race conditions)
     const existing = await Customer.findOne({ adhaarNumber: normalizedData.adhaarNumber });
     if (existing) {
-      throw new Error('Customer with this Aadhaar number already exists');
+      // Return existing customer instead of throwing error (idempotent behavior)
+      return existing as ICustomerDocument;
     }
 
     const customer = new Customer(normalizedData);
-    return customer.save();
+    const savedCustomer = await customer.save();
+    
+    // Verify customer was saved
+    if (!savedCustomer || !savedCustomer._id) {
+      throw new Error('Failed to save customer to database');
+    }
+    
+    return savedCustomer;
   },
 
   /**

@@ -3,7 +3,6 @@ import Item from '../../models/Item';
 import itemService from '../../services/item.service';
 import { AddRoomChargeDTO } from '../../types/hotel.types';
 import { IBookingDocument } from '../../types/hotel.types';
-import ledgerHelper from '../utils/ledger.helper';
 
 export const roomChargeService = {
   /**
@@ -87,14 +86,40 @@ export const roomChargeService = {
       date: new Date(),
     };
 
-    // Update booking
+    // Get current booking to calculate new totals
+    const currentBooking = await Booking.findById(data.bookingId);
+    if (!currentBooking) {
+      throw new Error('Booking not found');
+    }
+
+    // ADD to posCharges (don't overwrite)
+    const newPosCharges = (currentBooking.posCharges || 0) + data.total;
+    
+    // Recalculate totalAmount: baseRoomCharge + extraCharges + posCharges
+    const newTotalAmount = (currentBooking.baseRoomCharge || 0) + (currentBooking.extraCharges || 0) + newPosCharges;
+    
+    // Recalculate balanceDue
+    const newBalanceDue = newTotalAmount - (currentBooking.amountPaid || 0);
+
+    // Update payment status
+    let paymentStatus: 'unpaid' | 'partial' | 'paid' = 'unpaid';
+    if (currentBooking.amountPaid >= newTotalAmount && currentBooking.amountPaid > 0) {
+      paymentStatus = 'paid';
+    } else if (currentBooking.amountPaid > 0) {
+      paymentStatus = 'partial';
+    }
+
+    // Update booking using simple financial model
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
         $push: { roomCharges: roomCharge },
-        $inc: {
-          miniMartTotal: data.total,
-          totalAmount: data.total,
+        $set: {
+          posCharges: newPosCharges,
+          miniMartTotal: newPosCharges, // Keep for backward compatibility
+          totalAmount: newTotalAmount,
+          balanceDue: Math.max(0, newBalanceDue),
+          paymentStatus,
         },
       },
       { new: true, runValidators: true }
@@ -106,9 +131,6 @@ export const roomChargeService = {
     if (!updatedBooking) {
       throw new Error('Failed to update booking');
     }
-
-    // Add MiniMart charge to ledger
-    await ledgerHelper.addMiniMartChargeToLedger(data.bookingId, data.total);
 
     return updatedBooking;
   },

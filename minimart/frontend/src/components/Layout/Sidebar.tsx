@@ -15,6 +15,7 @@ import {
   Calendar,
   Star,
   QrCode,
+  FileText,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -38,12 +39,12 @@ const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/rooms', icon: Bed, label: 'Rooms' },
   { to: '/admin/hotel/checkin', icon: LogIn, label: 'Check-In' },
   { to: '/admin/hotel/checkout', icon: LogOut, label: 'Check-Out' },
-  { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings List' },
-  { to: '/admin/hotel/timeline', icon: Calendar, label: 'Timeline View' },
+  { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings' },
   { to: '/admin/hotel/silent-checkin/requests', icon: QrCode, label: 'Silent Check-In' },
   { to: '/admin/hotel/reports/stays', icon: Receipt, label: 'Stay Reports' },
   { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
   { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },
+  { to: '/admin/hotel/audit-logs', icon: FileText, label: 'Audit Logs' },
 ];
 
 // Combine all items for easy access

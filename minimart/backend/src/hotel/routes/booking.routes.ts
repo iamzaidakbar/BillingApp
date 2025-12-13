@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import bookingController from '../controllers/booking.controller';
 import roomChargeController from '../controllers/roomCharge.controller';
+import checkoutAdjustmentController from '../controllers/checkoutAdjustment.controller';
+import { authMiddleware } from '../../middleware/auth';
 import { validateObjectId } from '../../middleware/validateObjectId';
 
 const router = Router();
@@ -18,6 +20,13 @@ router.post('/checkin', bookingController.checkIn);
  * @access  Protected (JWT)
  */
 router.post('/checkout', bookingController.checkOut);
+
+/**
+ * @route   POST /api/hotel/bookings/checkout/manual-adjustment
+ * @desc    Apply manual adjustment during checkout (discount or adjustment)
+ * @access  Protected (JWT, Admin only)
+ */
+router.post('/checkout/manual-adjustment', authMiddleware, checkoutAdjustmentController.applyManualAdjustment);
 
 /**
  * @route   GET /api/hotel/bookings/active
@@ -81,6 +90,20 @@ router.post('/:id/add-payment', validateObjectId('id'), bookingController.addPay
  * @access  Protected (JWT)
  */
 router.post('/:id/rate-stay', validateObjectId('id'), bookingController.rateStay);
+
+/**
+ * @route   POST /api/hotel/bookings/:id/cancel
+ * @desc    Cancel a booking (Admin only)
+ * @access  Protected (JWT, Admin only)
+ */
+router.post('/:id/cancel', authMiddleware, validateObjectId('id'), bookingController.cancelBooking);
+
+/**
+ * @route   PUT /api/hotel/bookings/:id/edit
+ * @desc    Edit booking (Admin only)
+ * @access  Protected (JWT, Admin only)
+ */
+router.put('/:id/edit', authMiddleware, validateObjectId('id'), bookingController.editBooking);
 
 export default router;
 

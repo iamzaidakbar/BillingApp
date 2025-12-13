@@ -11,6 +11,7 @@ export interface TimelineBooking {
   status: 'active' | 'upcoming' | 'completed' | 'overdue' | 'maintenance';
   reasonForVisit?: string;
   color: string;
+  hasManualOverride?: boolean;
 }
 
 export interface TimelineRoom {
@@ -107,6 +108,7 @@ export const timelineService = {
             status,
             reasonForVisit: booking.reasonForVisit,
             color,
+            hasManualOverride: booking.hasManualOverride || false,
           };
         })
         .sort((a, b) => a.checkInDate.getTime() - b.checkInDate.getTime());

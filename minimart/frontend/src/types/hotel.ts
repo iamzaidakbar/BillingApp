@@ -91,16 +91,6 @@ export interface RoomCharge {
   date: string;
 }
 
-export interface LedgerEntry {
-  _id?: string;
-  date: string;
-  type: 'charge' | 'payment' | 'refund';
-  description: string;
-  amount: number;
-  method?: 'cash' | 'upi' | 'card' | 'online';
-  balanceAfter: number;
-}
-
 export interface StayRating {
   stars: number;
   notes?: string;
@@ -116,6 +106,8 @@ export interface Booking {
   intendedNights?: number;
   nightsCharged?: number;
   checkOutDate?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
   reasonForVisit?: string;
   numberOfGuests: number;
   idProofType: IdProofType;
@@ -123,10 +115,14 @@ export interface Booking {
   aadhaarVerified?: boolean;
   stayRating?: StayRating;
   paymentStatus: PaymentStatus;
+  baseRoomCharge: number;
+  extraCharges: number;
+  posCharges: number;
   totalAmount: number;
+  amountPaid: number;
+  balanceDue: number;
   roomCharges?: RoomCharge[];
   miniMartTotal?: number;
-  ledger?: LedgerEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -182,25 +178,6 @@ export interface StayReport {
   createdAt: string;
 }
 
-export interface TimelineBooking {
-  bookingId: string;
-  customerName: string;
-  checkInDate: string;
-  checkOutDate: string | null;
-  nights: number;
-  status: 'active' | 'upcoming' | 'completed' | 'overdue' | 'maintenance';
-  reasonForVisit?: string;
-  color: string;
-}
-
-export interface TimelineRoom {
-  roomId: string;
-  roomNumber: string;
-  type: string;
-  status: string;
-  occupantName?: string;
-  bookings: TimelineBooking[];
-}
 
 export interface InvoiceData {
   hotelInfo: {

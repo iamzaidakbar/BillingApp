@@ -148,13 +148,24 @@ export function CheckOutPage() {
   });
 
   const selectedRoom = selectedBooking && (typeof selectedBooking.roomId === 'object' && selectedBooking.roomId !== null) ? selectedBooking.roomId : null;
-  const nights = selectedBooking ? calculateNights(selectedBooking.checkInDate) : 0;
-  const roomStayTotal = selectedRoom ? nights * selectedRoom.pricePerNight : 0;
-  const miniMartTotal = selectedBooking?.miniMartTotal || 0;
-  const roomCharges = selectedBooking?.roomCharges || [];
-  const totalAmount = roomStayTotal + miniMartTotal; // Combined total
+  
+  // Use simple financial model with fallback for old bookings
+  let totalAmount = selectedBooking?.totalAmount || 0;
+  
+  // Fallback: Calculate from simple fields if totalAmount is 0 (for old bookings)
+  if (totalAmount === 0 && selectedBooking) {
+    totalAmount = (selectedBooking.baseRoomCharge || 0) + (selectedBooking.extraCharges || 0) + (selectedBooking.posCharges || selectedBooking.miniMartTotal || 0);
+    
+    // If still 0, calculate from room and nights (legacy bookings)
+    if (totalAmount === 0 && selectedRoom && selectedBooking.checkInDate) {
+      const nights = selectedBooking.intendedNights || calculateNights(selectedBooking.checkInDate);
+      totalAmount = nights * selectedRoom.pricePerNight + (selectedBooking.posCharges || selectedBooking.miniMartTotal || 0);
+    }
+  }
+  
+  const amountPaid = selectedBooking?.amountPaid || 0;
   const newPaymentsTotal = payments.reduce((sum, p) => sum + p.amount, 0);
-  const remainingBalance = totalAmount - totalPaid - newPaymentsTotal;
+  const remainingBalance = totalAmount - amountPaid - newPaymentsTotal;
 
   return (
     <div className="space-y-6">
@@ -227,7 +238,7 @@ export function CheckOutPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Nights:</span>
-                  <span className="text-white font-medium">{nights}</span>
+                  <span className="text-white font-medium">{selectedBooking.intendedNights || 1}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Price per night:</span>
@@ -235,17 +246,17 @@ export function CheckOutPage() {
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-800">
                   <span className="text-slate-300">Room Stay Total:</span>
-                  <span className="text-white font-medium">₹{roomStayTotal.toLocaleString()}</span>
+                  <span className="text-white font-medium">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
                 </div>
               </div>
             </div>
 
             {/* Room Charges (POS Sales) */}
-            {roomCharges.length > 0 && (
+            {selectedBooking.roomCharges && selectedBooking.roomCharges.length > 0 && (
               <div>
                 <h3 className="text-lg font-semibold text-white mb-4">Room Charges (MiniMart)</h3>
                 <div className="space-y-3 max-h-[300px] overflow-y-auto">
-                  {roomCharges.map((charge, index) => (
+                  {selectedBooking.roomCharges.map((charge: any, index: number) => (
                     <div key={index} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
                       <div className="flex items-center justify-between mb-2">
                         <div>
@@ -257,7 +268,7 @@ export function CheckOutPage() {
                         <span className="text-emerald-400 font-semibold">₹{charge.total.toLocaleString()}</span>
                       </div>
                       <div className="mt-2 space-y-1">
-                        {charge.items.map((item, itemIndex) => (
+                        {charge.items.map((item: any, itemIndex: number) => (
                           <div key={itemIndex} className="flex justify-between text-sm text-slate-300">
                             <span>{item.name} x {item.qty}</span>
                             <span>₹{item.total.toLocaleString()}</span>
@@ -270,27 +281,36 @@ export function CheckOutPage() {
                 <div className="mt-3 p-3 bg-slate-800 rounded-lg">
                   <div className="flex justify-between">
                     <span className="text-slate-300">MiniMart Total:</span>
-                    <span className="text-emerald-400 font-semibold">₹{miniMartTotal.toLocaleString()}</span>
+                    <span className="text-emerald-400 font-semibold">₹{(selectedBooking.miniMartTotal || 0).toLocaleString()}</span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Final Total */}
+            {/* Charges Summary */}
             <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-              <div className="space-y-2">
+              <h3 className="text-lg font-semibold text-white mb-4">Charges Summary</h3>
+              <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Room Stay:</span>
-                  <span className="text-white">₹{roomStayTotal.toLocaleString()}</span>
+                  <span className="text-slate-400">Room Charges:</span>
+                  <span className="text-white font-medium">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
                 </div>
-                {miniMartTotal > 0 && (
+                {(selectedBooking.extraCharges || 0) !== 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-400">MiniMart Charges:</span>
-                    <span className="text-white">₹{miniMartTotal.toLocaleString()}</span>
+                    <span className="text-slate-400">Extra Charges:</span>
+                    <span className={`font-medium ${selectedBooking.extraCharges >= 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                      {selectedBooking.extraCharges >= 0 ? '+' : ''}₹{Math.abs(selectedBooking.extraCharges || 0).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+                {(selectedBooking.posCharges || selectedBooking.miniMartTotal || 0) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-400">POS Charges:</span>
+                    <span className="text-white font-medium">₹{(selectedBooking.posCharges || selectedBooking.miniMartTotal || 0).toLocaleString()}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-slate-700">
-                  <span className="text-slate-300">Total Amount:</span>
+                  <span className="text-slate-300">Total Payable:</span>
                   <span className="text-emerald-400">₹{totalAmount.toLocaleString()}</span>
                 </div>
               </div>
@@ -372,6 +392,7 @@ export function CheckOutPage() {
               </div>
             </div>
 
+
             <button
               onClick={handleCheckOut}
               disabled={loading || remainingBalance > 0}
@@ -413,6 +434,7 @@ export function CheckOutPage() {
           }}
         />
       )}
+
     </div>
   );
 }

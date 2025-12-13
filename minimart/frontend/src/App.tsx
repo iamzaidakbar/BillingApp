@@ -24,11 +24,11 @@ const HotelReportsPage = lazy(() => import('./pages/hotel/HotelReportsPage'));
 // NotificationsPage is used in routes below
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const StayReportsPage = lazy(() => import('./pages/hotel/StayReportsPage'));
-const TimelineViewPage = lazy(() => import('./pages/hotel/TimelineViewPage'));
 const AnalyticsV2Page = lazy(() => import('./pages/hotel/AnalyticsV2Page'));
 const CustomerDetailPage = lazy(() => import('./pages/hotel/CustomerDetailPage'));
 const SilentCheckinFormPage = lazy(() => import('./pages/silent-checkin/SilentCheckinFormPage'));
 const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckinRequestsPage'));
+const AuditLogsPage = lazy(() => import('./pages/hotel/AuditLogsPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -210,14 +210,6 @@ function App() {
               }
             />
             <Route
-              path="hotel/timeline"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <TimelineViewPage />
-                </Suspense>
-              }
-            />
-            <Route
               path="hotel/reports/stays"
               element={
                 <Suspense fallback={<PageLoader />}>
@@ -246,6 +238,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <SilentCheckinRequestsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/audit-logs"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AuditLogsPage />
                 </Suspense>
               }
             />

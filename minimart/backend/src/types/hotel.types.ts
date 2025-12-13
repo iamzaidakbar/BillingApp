@@ -105,15 +105,6 @@ export interface IRoomCharge {
   date: Date;
 }
 
-export interface ILedgerEntry {
-  _id?: Types.ObjectId;
-  date: Date;
-  type: 'charge' | 'payment' | 'refund';
-  description: string;
-  amount: number; // positive for charge, negative for payment/refund
-  method?: 'cash' | 'upi' | 'card' | 'online';
-  balanceAfter: number;
-}
 
 export interface IStayRating {
   stars: number;
@@ -129,6 +120,8 @@ export interface IBooking {
   intendedNights: number;
   nightsCharged: number;
   checkOutDate?: Date;
+  cancelledAt?: Date;
+  cancellationReason?: string;
   reasonForVisit?: string;
   numberOfGuests: number;
   idProofType: IdProofType;
@@ -136,10 +129,14 @@ export interface IBooking {
   aadhaarVerified?: boolean;
   stayRating?: IStayRating;
   paymentStatus: PaymentStatus;
+  baseRoomCharge: number;
+  extraCharges: number;
+  posCharges: number;
   totalAmount: number;
+  amountPaid: number;
+  balanceDue: number;
   roomCharges: IRoomCharge[];
   miniMartTotal: number;
-  ledger: ILedgerEntry[];
 }
 
 export interface IBookingDocument extends IBooking, Document {

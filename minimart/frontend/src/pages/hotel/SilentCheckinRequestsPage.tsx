@@ -65,8 +65,8 @@ export function SilentCheckinRequestsPage() {
     setShowApprovalModal(false);
     setSelectedRequest(null);
     fetchRequests();
-    // Refresh timeline if on timeline page
-    navigate('/admin/hotel/timeline');
+    // Navigate to bookings page
+    navigate('/admin/hotel/bookings');
   };
 
   return (

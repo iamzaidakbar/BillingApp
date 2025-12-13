@@ -1,7 +1,6 @@
 import cron from 'node-cron';
 import Booking from '../models/Booking';
 import Room from '../models/Room';
-import ledgerHelper from '../utils/ledger.helper';
 import createNotification from '../../utils/createNotification';
 
 /**
@@ -87,39 +86,42 @@ export async function processNightlyCharges(): Promise<void> {
         }
 
         // Charge for the nights that have passed but haven't been charged yet
-        // Charge each night individually to track properly
-        for (let i = 0; i < nightsNeeded; i++) {
-          const nightNumber = nightsCharged + i + 1;
-          
-          // Add nightly charge to ledger
-          await ledgerHelper.addLedgerEntry(bookingId, {
-            date: now,
-            type: 'charge',
-            description: `Nightly Room Charge (Night ${nightNumber} of ${intendedNights})`,
-            amount: roomPricePerNight,
-          });
-
-          // Update booking: increment nightsCharged and totalAmount
-          await Booking.findByIdAndUpdate(bookingId, {
-            $inc: { 
-              nightsCharged: 1,
-              totalAmount: roomPricePerNight,
-            },
-          });
-
-          // Create notification
-          await createNotification(
-            'nightly_charge',
-            `Nightly charge ₹${roomPricePerNight.toLocaleString()} added for Room ${room.roomNumber} (Night ${nightNumber}/${intendedNights}). Guest: ${customer?.fullName || 'N/A'}.`,
-            'info',
-            {
-              bookingId,
-              roomId: room._id.toString(),
-            }
-          );
-
-          console.log(`[CRON] Added nightly charge for booking ${bookingId} - Night ${nightNumber}/${intendedNights}`);
+        // Update baseRoomCharge and totalAmount using simple financial model
+        const additionalCharge = nightsNeeded * roomPricePerNight;
+        
+        // Get current booking to calculate new totals
+        const currentBooking = await Booking.findById(bookingId);
+        if (!currentBooking) {
+          console.log(`[CRON] Booking ${bookingId} not found, skipping`);
+          continue;
         }
+
+        const newBaseRoomCharge = (currentBooking.baseRoomCharge || 0) + additionalCharge;
+        const newTotalAmount = newBaseRoomCharge + (currentBooking.extraCharges || 0) + (currentBooking.posCharges || 0);
+        const newBalanceDue = newTotalAmount - (currentBooking.amountPaid || 0);
+
+        // Update booking: increment nightsCharged and update financial fields
+        await Booking.findByIdAndUpdate(bookingId, {
+          $inc: { nightsCharged: nightsNeeded },
+          $set: {
+            baseRoomCharge: newBaseRoomCharge,
+            totalAmount: newTotalAmount,
+            balanceDue: newBalanceDue,
+          },
+        });
+
+        // Create notification
+        await createNotification(
+          'nightly_charge',
+          `Nightly charge ₹${additionalCharge.toLocaleString()} added for Room ${room.roomNumber} (${nightsNeeded} night(s)). Guest: ${customer?.fullName || 'N/A'}.`,
+          'info',
+          {
+            bookingId,
+            roomId: room._id.toString(),
+          }
+        );
+
+        console.log(`[CRON] Added nightly charge for booking ${bookingId} - ${nightsNeeded} night(s), Total: ₹${newTotalAmount.toLocaleString()}`);
       } catch (error) {
         console.error(`[CRON] Error processing booking ${booking._id}:`, error);
       }

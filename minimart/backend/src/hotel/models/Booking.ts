@@ -22,7 +22,8 @@ const BookingSchema = new Schema<IBookingDocument>(
     },
     expectedCheckOutAt: {
       type: Date,
-      required: [true, 'Expected check-out date is required'],
+      // Not required for backward compatibility with old bookings
+      // But will be required for new bookings via validation in service layer
     },
     intendedNights: {
       type: Number,
@@ -38,6 +39,15 @@ const BookingSchema = new Schema<IBookingDocument>(
     },
     checkOutDate: {
       type: Date,
+      default: null,
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
       default: null,
     },
     reasonForVisit: {
@@ -89,11 +99,41 @@ const BookingSchema = new Schema<IBookingDocument>(
       },
       default: 'unpaid',
     },
+    baseRoomCharge: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'Base room charge cannot be negative'],
+    },
+    extraCharges: {
+      type: Number,
+      required: true,
+      default: 0,
+      // Can be positive or negative
+    },
+    posCharges: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'POS charges cannot be negative'],
+    },
     totalAmount: {
       type: Number,
       required: true,
       default: 0,
       min: [0, 'Total amount cannot be negative'],
+    },
+    amountPaid: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'Amount paid cannot be negative'],
+    },
+    balanceDue: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, 'Balance due cannot be negative'],
     },
     roomCharges: {
       type: [
@@ -130,42 +170,6 @@ const BookingSchema = new Schema<IBookingDocument>(
       required: true,
       default: 0,
       min: [0, 'MiniMart total cannot be negative'],
-    },
-    ledger: {
-      type: [
-        {
-          date: {
-            type: Date,
-            required: true,
-            default: Date.now,
-          },
-          type: {
-            type: String,
-            required: true,
-            enum: ['charge', 'payment', 'refund'],
-          },
-          description: {
-            type: String,
-            required: true,
-            trim: true,
-          },
-          amount: {
-            type: Number,
-            required: true,
-          },
-          method: {
-            type: String,
-            enum: ['cash', 'upi', 'card', 'online'],
-            default: null,
-          },
-          balanceAfter: {
-            type: Number,
-            required: true,
-            default: 0,
-          },
-        },
-      ],
-      default: [],
     },
   },
   {
