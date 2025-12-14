@@ -267,33 +267,6 @@ export function CheckOutPage() {
         {/* Booking Details & Payment */}
         {selectedBooking && selectedRoom ? (
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6">
-            {/* Early Checkout Button */}
-            {selectedBooking.status === 'ACTIVE' && 
-             (selectedBooking.actualNightsStayed === null || selectedBooking.actualNightsStayed === undefined) && (
-              <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-yellow-400 font-medium text-sm">⚠️ Early Checkout Available</p>
-                    <p className="text-yellow-400/70 text-xs mt-1">Adjust charges based on actual stay duration</p>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      // Refresh booking data before showing modal to ensure latest POS charges
-                      try {
-                        const refreshedBooking = await hotel.bookings.getById(selectedBooking._id);
-                        setSelectedBooking(refreshedBooking);
-                      } catch (error) {
-                        console.error('Failed to refresh booking:', error);
-                      }
-                      setShowEarlyCheckoutModal(true);
-                    }}
-                    className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 border border-yellow-500/30 rounded-lg transition-colors text-sm font-medium"
-                  >
-                    Early Checkout
-                  </button>
-                </div>
-              </div>
-            )}
             <div>
               <h3 className="text-lg font-semibold text-white mb-4">Booking Details</h3>
               <div className="space-y-3">
@@ -474,14 +447,56 @@ export function CheckOutPage() {
             </div>
 
 
-            <button
-              onClick={handleCheckOut}
-              disabled={loading || remainingBalance > 0 || (selectedBooking?.status !== 'ACTIVE')}
-              className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-5 h-5" />
-              {loading ? 'Processing...' : 'Confirm Check-Out'}
-            </button>
+            {(() => {
+              // Check if expected checkout date is NOT today
+              const isEarlyCheckout = selectedBooking?.expectedCheckOutAt 
+                ? (() => {
+                    const expectedDate = new Date(selectedBooking.expectedCheckOutAt);
+                    const today = new Date();
+                    // Compare dates (ignore time)
+                    const expectedDateOnly = new Date(expectedDate.getFullYear(), expectedDate.getMonth(), expectedDate.getDate());
+                    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                    return expectedDateOnly.getTime() !== todayOnly.getTime();
+                  })()
+                : false;
+
+              // Show Early Checkout button if checkout date is not today and early checkout hasn't been applied
+              if (isEarlyCheckout && 
+                  selectedBooking?.status === 'ACTIVE' && 
+                  (selectedBooking.actualNightsStayed === null || selectedBooking.actualNightsStayed === undefined)) {
+                return (
+                  <button
+                    onClick={async () => {
+                      // Refresh booking data before showing modal to ensure latest POS charges
+                      try {
+                        const refreshedBooking = await hotel.bookings.getById(selectedBooking._id);
+                        setSelectedBooking(refreshedBooking);
+                      } catch (error) {
+                        console.error('Failed to refresh booking:', error);
+                      }
+                      setShowEarlyCheckoutModal(true);
+                    }}
+                    disabled={processingEarlyCheckout}
+                    className="w-full px-4 py-3 bg-yellow-500 hover:bg-yellow-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-2"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    {processingEarlyCheckout ? 'Processing...' : 'Early Checkout'}
+                  </button>
+                );
+              }
+
+              // Show normal checkout button
+              return (
+                <button
+                  onClick={handleCheckOut}
+                  disabled={loading || remainingBalance > 0 || (selectedBooking?.status !== 'ACTIVE')}
+                  className="w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] flex items-center justify-center gap-2"
+                >
+                  <LogOut className="w-5 h-5" />
+                  {loading ? 'Processing...' : 'Confirm Check-Out'}
+                </button>
+              );
+            })()}
           </div>
         ) : (
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12 flex items-center justify-center">
