@@ -139,11 +139,6 @@ export interface IBooking {
   balanceDue: number;
   roomCharges: IRoomCharge[];
   miniMartTotal: number;
-  invoiceCommunication?: {
-    status: 'pending' | 'sent' | 'failed' | 'resent';
-    sentVia: 'whatsapp' | 'email' | null;
-    sentAt: Date | null;
-  };
 }
 
 export interface IBookingDocument extends IBooking, Document {

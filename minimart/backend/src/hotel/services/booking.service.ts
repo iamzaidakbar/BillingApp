@@ -361,8 +361,6 @@ export const bookingService = {
 
     const savedBooking = await booking.save();
 
-    // DO NOT add initial room charge - charges happen via nightly cron only
-
     // Update room status to occupied
     await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });
 
@@ -515,16 +513,6 @@ export const bookingService = {
     // Calculate room charges total from baseRoomCharge for report
     const roomTotalForReport = updatedBooking.baseRoomCharge || 0;
 
-    // Check for payment pending notification
-    if (updatedBooking.paymentStatus !== 'paid') {
-      await createNotification(
-        'payment_pending',
-        `Payment pending for booking of room ${room.roomNumber}. Total: ₹${finalTotalAmount.toLocaleString()}.`,
-        'danger',
-        { bookingId: booking._id.toString(), roomId: roomId.toString() }
-      );
-    }
-
     // Create stay report
     const customer = await Customer.findById(booking.customerId).lean();
     if (customer) {
@@ -560,7 +548,6 @@ export const bookingService = {
         customerName: customer?.fullName || 'Guest',
         customerPhone: customer?.phone,
         totalAmount: finalTotalAmount,
-        status: 'pending',
         referenceId: booking._id,
       });
     } catch (error) {
@@ -899,27 +886,6 @@ export const bookingService = {
     if (room && room.status === 'occupied') {
       await Room.findByIdAndUpdate(booking.roomId, { status: 'available' });
     }
-
-    // Create audit log
-    const AuditLog = (await import('../../models/AuditLog')).default;
-    await AuditLog.create({
-      actionType: 'STATUS_CHANGE',
-      entityType: 'booking',
-      entityId: new Types.ObjectId(bookingId),
-      bookingId: new Types.ObjectId(bookingId),
-      before: {
-        status: 'active',
-        checkOutDate: booking.checkOutDate,
-      },
-      after: {
-        status: 'cancelled',
-        cancelledAt: new Date(),
-        cancellationReason: reason,
-      },
-      reason: `Booking cancelled: ${reason}`,
-      performedBy: new Types.ObjectId(performedBy),
-      performedAt: new Date(),
-    });
 
     return updatedBooking;
   },

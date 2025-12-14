@@ -1,5 +1,5 @@
 import Invoice from '../models/Invoice';
-import { IInvoiceDocument, CreateInvoiceDTO, UpdateInvoiceStatusDTO } from '../types/minimart.types';
+import { IInvoiceDocument, CreateInvoiceDTO } from '../types/minimart.types';
 
 export const invoiceService = {
   /**
@@ -9,7 +9,6 @@ export const invoiceService = {
     const invoice = new Invoice({
       ...data,
       referenceId: data.referenceId,
-      status: 'pending',
     });
     return invoice.save();
   },
@@ -40,20 +39,6 @@ export const invoiceService = {
    */
   async getByType(type: 'hotel' | 'minimart'): Promise<IInvoiceDocument[]> {
     return Invoice.find({ type }).sort({ createdAt: -1 }).lean() as unknown as Promise<IInvoiceDocument[]>;
-  },
-
-  /**
-   * Get invoices by status
-   */
-  async getByStatus(status: 'pending' | 'sent'): Promise<IInvoiceDocument[]> {
-    return Invoice.find({ status }).sort({ createdAt: -1 }).lean() as unknown as Promise<IInvoiceDocument[]>;
-  },
-
-  /**
-   * Update invoice status
-   */
-  async updateStatus(id: string, data: UpdateInvoiceStatusDTO): Promise<IInvoiceDocument | null> {
-    return Invoice.findByIdAndUpdate(id, { $set: { status: data.status } }, { new: true, runValidators: true });
   },
 
   /**

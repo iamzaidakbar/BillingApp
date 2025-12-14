@@ -101,14 +101,18 @@ export function CustomersPage() {
       
       // Fetch customer's bookings for rating (only for hotel customers)
       try {
-        const allBookings = await hotel.bookings.getHistory();
-        const customerBookingsList = allBookings.filter(
-          (booking) =>
-            (typeof booking.customerId === 'object' ? booking.customerId._id : booking.customerId) === customer._id
-        );
+        const allBookings = await hotel.bookings.getAll();
+        const customerIdStr = customer._id.toString();
+        const customerBookingsList = allBookings.filter((booking) => {
+          const bookingCustomerId = typeof booking.customerId === 'object' 
+            ? booking.customerId._id?.toString() || booking.customerId._id
+            : booking.customerId?.toString() || booking.customerId;
+          return bookingCustomerId === customerIdStr || bookingCustomerId === customer._id;
+        });
         setRatingModalBookings(customerBookingsList);
       } catch (error) {
         console.error('Failed to fetch bookings:', error);
+        showToast.error('Failed to load bookings for rating');
       }
     } else {
       const minimartCustomer = customer as MiniMartCustomer;

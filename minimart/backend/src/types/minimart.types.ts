@@ -43,7 +43,6 @@ export interface IInvoice {
   customerName: string;
   customerPhone?: string;
   totalAmount: number;
-  status: 'pending' | 'sent';
   referenceId: Types.ObjectId; // bookingId or posSaleId
   createdAt: Date;
 }
@@ -60,10 +59,6 @@ export interface CreateInvoiceDTO {
   customerPhone?: string;
   totalAmount: number;
   referenceId: string;
-}
-
-export interface UpdateInvoiceStatusDTO {
-  status: 'pending' | 'sent';
 }
 
 // ============================================

@@ -125,11 +125,6 @@ export interface Booking {
   balanceDue: number;
   roomCharges?: RoomCharge[];
   miniMartTotal?: number;
-  invoiceCommunication?: {
-    status: 'pending' | 'sent' | 'failed' | 'resent';
-    sentVia: 'whatsapp' | 'email' | null;
-    sentAt: string | null;
-  };
   createdAt: string;
   updatedAt: string;
 }

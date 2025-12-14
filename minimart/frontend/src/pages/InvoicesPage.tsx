@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText, Download, Check, Eye, RefreshCw, Search } from 'lucide-react';
+import { FileText, Download, Eye, RefreshCw, Search } from 'lucide-react';
 import { invoices, hotel } from '../lib/api';
 import api from '../lib/api';
 import { Invoice } from '../types/minimart';
@@ -33,15 +33,6 @@ export function InvoicesPage() {
     fetchInvoices();
   }, []);
 
-  const handleMarkAsSent = async (invoice: Invoice) => {
-    try {
-      await invoices.updateStatus(invoice._id, { status: 'sent' });
-      showToast.success('Invoice marked as sent');
-      await fetchInvoices();
-    } catch (error: any) {
-      showToast.error(error?.response?.data?.message || 'Failed to update invoice status');
-    }
-  };
 
   const handleViewInvoice = async (invoice: Invoice) => {
     setSelectedInvoice(invoice);
@@ -91,7 +82,6 @@ export function InvoicesPage() {
     if (!matchesSearch) return false;
     
     if (typeFilter !== 'all' && invoice.type !== typeFilter) return false;
-    if (statusFilter !== 'all' && invoice.status !== statusFilter) return false;
     
     return true;
   });
@@ -137,17 +127,6 @@ export function InvoicesPage() {
             <option value="minimart">MiniMart</option>
           </select>
         </div>
-        <div className="sm:w-48">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'pending' | 'sent')}
-            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-          >
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="sent">Sent</option>
-          </select>
-        </div>
       </div>
 
       {/* Invoices List */}
@@ -176,7 +155,6 @@ export function InvoicesPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Type</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Customer Name</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Amount</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Status</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Date</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
                 </tr>
@@ -213,15 +191,6 @@ export function InvoicesPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
-                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                        invoice.status === 'sent'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-                      }`}>
-                        {invoice.status === 'sent' ? '✓ Sent' : '⏳ Pending'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
                       <span className="text-slate-300 text-sm">
                         {new Date(invoice.createdAt).toLocaleDateString('en-IN', {
                           day: '2-digit',
@@ -246,15 +215,6 @@ export function InvoicesPage() {
                         >
                           <Download className="w-4 h-4" />
                         </button>
-                        {invoice.status === 'pending' && (
-                          <button
-                            onClick={() => handleMarkAsSent(invoice)}
-                            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-                            title="Mark as Sent"
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
-                        )}
                         {invoice.customerPhone && !invoice.customerPhone.startsWith('TEMP-') && (
                           <button
                             onClick={() => handleOpenWhatsApp(invoice.customerPhone)}

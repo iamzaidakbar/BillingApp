@@ -1,7 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { StayReport } from '../types/hotel';
 import { Notification } from '../types/notification';
-import { MiniMartCustomer, CreateMiniMartCustomerDTO, UpdateMiniMartCustomerDTO, Invoice, UpdateInvoiceStatusDTO, Purchase } from '../types/minimart';
+import { MiniMartCustomer, CreateMiniMartCustomerDTO, UpdateMiniMartCustomerDTO, Invoice, Purchase } from '../types/minimart';
 
 // Auto-switch between LOCAL and PRODUCTION backend
 const BASE_URL =
@@ -298,10 +298,6 @@ const hotelApi = {
       const response = await api.get<ApiResponse<import('../types/hotel').InvoiceData>>(`/hotel/bookings/${bookingId}/invoice`);
       return response.data.data;
     },
-    send: async (bookingId: string, method: 'whatsapp' | 'email'): Promise<{ waLink?: string }> => {
-      const response = await api.post<ApiResponse<{ waLink?: string }>>(`/hotel/invoices/${bookingId}/send`, { method });
-      return response.data.data;
-    },
   },
 
   // Stay Reports
@@ -411,29 +407,6 @@ const hotelApi = {
       reason: string;
     }): Promise<Booking> => {
       const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/checkout/manual-adjustment', data);
-      return response.data.data;
-    },
-  },
-
-  // Audit Logs (Admin Only)
-  auditLogs: {
-    getAll: async (params?: {
-      startDate?: string;
-      endDate?: string;
-      actionType?: string;
-      bookingId?: string;
-      performedBy?: string;
-      page?: number;
-      limit?: number;
-    }): Promise<{ auditLogs: any[]; pagination: any }> => {
-      const response = await api.get<ApiResponse<{ auditLogs: any[]; pagination: any }>>('/hotel/audit-logs', { params });
-      return {
-        auditLogs: response.data.data?.auditLogs || response.data.data || [],
-        pagination: response.data.data?.pagination || {},
-      };
-    },
-    getById: async (id: string): Promise<any> => {
-      const response = await api.get<ApiResponse<any>>(`/hotel/audit-logs/${id}`);
       return response.data.data;
     },
   },
@@ -571,10 +544,6 @@ export const invoices = {
   },
   getById: async (id: string): Promise<Invoice> => {
     const response = await api.get<ApiResponse<Invoice>>(`/invoices/${id}`);
-    return response.data.data;
-  },
-  updateStatus: async (id: string, data: UpdateInvoiceStatusDTO): Promise<Invoice> => {
-    const response = await api.patch<ApiResponse<Invoice>>(`/invoices/${id}/status`, data);
     return response.data.data;
   },
 };

@@ -5,11 +5,9 @@ export type NotificationType =
   | 'checkout_overdue'
   | 'cleaning_required'
   | 'room_occupied'
-  | 'payment_pending'
   | 'high_sale'
   | 'booking_created'
-  | 'booking_completed'
-  | 'nightly_charge';
+  | 'booking_completed';
 
 export type NotificationSeverity = 'info' | 'warning' | 'danger';
 
@@ -45,11 +43,9 @@ const NotificationSchema = new Schema<INotificationDocument>(
           'checkout_overdue',
           'cleaning_required',
           'room_occupied',
-          'payment_pending',
           'high_sale',
           'booking_created',
           'booking_completed',
-          'nightly_charge',
         ],
         message: 'Invalid notification type',
       },

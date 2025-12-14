@@ -121,7 +121,7 @@ export const silentCheckinService = {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     const intendedNights = Math.max(1, diffDays);
 
-    // Create booking WITHOUT initial room charge (charges happen via nightly cron)
+    // Create booking
     const booking = new Booking({
       customerId: customer._id,
       roomId: data.roomId,
@@ -141,8 +141,6 @@ export const silentCheckinService = {
     });
 
     const savedBooking = await booking.save();
-
-    // DO NOT add initial room charge - charges happen via nightly cron only
 
     // Update room status to occupied
     await Room.findByIdAndUpdate(data.roomId, { status: 'occupied' });

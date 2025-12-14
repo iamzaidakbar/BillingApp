@@ -5,8 +5,6 @@ import bookingRoutes from './booking.routes';
 import paymentRoutes from './payment.routes';
 import reportRoutes from './report.routes';
 import silentCheckinRoutes from './silentCheckin.routes';
-import auditLogRoutes from './auditLog.routes';
-import invoiceRoutes from './invoice.routes';
 
 const router = Router();
 
@@ -17,8 +15,6 @@ router.use('/bookings', bookingRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/reports', reportRoutes);
 router.use('/silent-checkin', silentCheckinRoutes);
-router.use('/audit-logs', auditLogRoutes);
-router.use('/invoices', invoiceRoutes);
 
 export default router;
 

@@ -28,7 +28,6 @@ const AnalyticsV2Page = lazy(() => import('./pages/hotel/AnalyticsV2Page'));
 const CustomerDetailPage = lazy(() => import('./pages/hotel/CustomerDetailPage'));
 const SilentCheckinFormPage = lazy(() => import('./pages/silent-checkin/SilentCheckinFormPage'));
 const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckinRequestsPage'));
-const AuditLogsPage = lazy(() => import('./pages/hotel/AuditLogsPage'));
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
 const PurchasesPage = lazy(() => import('./pages/minimart/PurchasesPage'));
 
@@ -256,14 +255,6 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <SilentCheckinRequestsPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="hotel/audit-logs"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <AuditLogsPage />
                 </Suspense>
               }
             />

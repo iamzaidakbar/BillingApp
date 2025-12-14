@@ -18,11 +18,4 @@ router.get('/list', invoiceController.list);
  */
 router.get('/:id', validateObjectId('id'), invoiceController.getById);
 
-/**
- * @route   PATCH /api/invoices/:id/status
- * @desc    Update invoice status
- * @access  Protected (JWT - Admin only)
- */
-router.patch('/:id/status', validateObjectId('id'), invoiceController.updateStatus);
-
 export default router;

@@ -29,13 +29,6 @@ const InvoiceSchema = new Schema<IInvoiceDocument>(
       required: [true, 'Total amount is required'],
       min: 0,
     },
-    status: {
-      type: String,
-      required: [true, 'Status is required'],
-      enum: ['pending', 'sent'],
-      default: 'pending',
-      index: true,
-    },
     referenceId: {
       type: Schema.Types.ObjectId,
       required: [true, 'Reference ID is required'],
@@ -49,7 +42,7 @@ const InvoiceSchema = new Schema<IInvoiceDocument>(
 
 // Indexes for efficient queries
 InvoiceSchema.index({ createdAt: -1 });
-InvoiceSchema.index({ type: 1, status: 1 });
+InvoiceSchema.index({ type: 1 });
 InvoiceSchema.index({ customerName: 1 });
 
 const Invoice = mongoose.model<IInvoiceDocument>('Invoice', InvoiceSchema);
