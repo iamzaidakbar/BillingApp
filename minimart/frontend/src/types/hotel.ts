@@ -108,6 +108,7 @@ export interface Booking {
   nightsCharged?: number;
   actualNightsStayed?: number;
   checkOutDate?: string;
+  isUrgentCheckout?: boolean;
   cancelledAt?: string;
   cancellationReason?: string;
   status: BookingStatus;

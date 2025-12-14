@@ -46,6 +46,10 @@ const BookingSchema = new Schema<IBookingDocument>(
       type: Date,
       default: null,
     },
+    isUrgentCheckout: {
+      type: Boolean,
+      default: false,
+    },
     cancelledAt: {
       type: Date,
       default: null,

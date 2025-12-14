@@ -166,28 +166,18 @@ export function CheckOutPage() {
       setProcessingEarlyCheckout(true);
       const updatedBooking = await hotel.bookings.earlyCheckout(selectedBooking._id);
       
-      // Refresh bookings list first
-      const refreshedBookings = await hotel.bookings.getAll('ACTIVE');
-      setBookings(refreshedBookings);
-      
-      // Find and update selected booking from refreshed list
-      const refreshedBooking = refreshedBookings.find(b => b._id === updatedBooking._id);
-      if (refreshedBooking) {
-        setSelectedBooking(refreshedBooking);
-      } else {
-        // Fallback: use the returned booking data
-        setSelectedBooking(updatedBooking);
-      }
-      
-      // Refresh payments to get updated totals
-      if (refreshedBooking || updatedBooking) {
-        await fetchPayments();
-      }
-      
       setShowEarlyCheckoutModal(false);
-      showToast.success('Early checkout charges adjusted successfully');
+      showToast.success('Urgent checkout completed successfully! Booking marked as fully paid.');
+      
+      // Refresh bookings list (booking should no longer appear in active list)
+      await fetchActiveBookings();
+      
+      // Navigate to bookings page to see the completed booking
+      setTimeout(() => {
+        navigate('/admin/hotel/bookings');
+      }, 1000);
     } catch (error: any) {
-      const message = error.response?.data?.message || error.message || 'Failed to process early checkout';
+      const message = error.response?.data?.message || error.message || 'Failed to process urgent checkout';
       showToast.error(message);
     } finally {
       setProcessingEarlyCheckout(false);

@@ -164,6 +164,10 @@ export function BookingsPage() {
       return { label: 'Cancelled', color: 'text-red-400', bg: 'bg-red-500/20 border-red-500/30' };
     }
     if (derivedStatus === 'CHECKED_OUT' || booking.checkOutDate) {
+      // Check if it was an urgent checkout
+      if (booking.isUrgentCheckout) {
+        return { label: 'Urgent Checkout', color: 'text-yellow-400', bg: 'bg-yellow-500/20 border-yellow-500/30' };
+      }
       return { label: 'Checked Out', color: 'text-slate-400', bg: 'bg-slate-500/20 border-slate-500/30' };
     }
     return { label: 'Active', color: 'text-emerald-400', bg: 'bg-emerald-500/20 border-emerald-500/30' };

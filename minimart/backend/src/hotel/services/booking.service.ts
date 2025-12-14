@@ -635,17 +635,14 @@ export const bookingService = {
 
     // Recalculate totals with updated POS charges
     const newTotalAmount = newBaseRoomCharge + currentExtraCharges + recalculatedPosCharges;
-    const newBalanceDue = newTotalAmount - currentAmountPaid;
+    
+    // Urgent checkout: Mark as fully paid (balance = 0, amountPaid = newTotalAmount)
+    const newAmountPaid = newTotalAmount;
+    const newBalanceDue = 0;
+    const newPaymentStatus: 'paid' = 'paid';
+    const checkoutDate = new Date();
 
-    // Update payment status based on new balance
-    let newPaymentStatus: 'unpaid' | 'partial' | 'paid' = 'unpaid';
-    if (currentAmountPaid >= newTotalAmount && currentAmountPaid > 0) {
-      newPaymentStatus = 'paid';
-    } else if (currentAmountPaid > 0) {
-      newPaymentStatus = 'partial';
-    }
-
-    // Update booking with adjusted charges
+    // Update booking with adjusted charges and mark as checked out
     const updatedBooking = await Booking.findByIdAndUpdate(
       bookingId,
       {
@@ -655,8 +652,13 @@ export const bookingService = {
           posCharges: recalculatedPosCharges,
           miniMartTotal: recalculatedPosCharges, // Keep for backward compatibility
           totalAmount: newTotalAmount,
+          amountPaid: newAmountPaid,
           balanceDue: newBalanceDue,
           paymentStatus: newPaymentStatus,
+          checkOutDate: checkoutDate,
+          status: 'CHECKED_OUT',
+          isUrgentCheckout: true,
+          nightsCharged: actualNightsStayed, // Update nightsCharged to match actual
         },
       },
       { new: true, runValidators: true }
@@ -667,6 +669,17 @@ export const bookingService = {
 
     if (!updatedBooking) {
       throw new Error('Failed to update booking');
+    }
+
+    // Update room status to cleaning_required
+    await Room.findByIdAndUpdate(roomId, { status: 'cleaning' });
+
+    // Update customer's totalSpent
+    const customerId = typeof updatedBooking.customerId === 'object'
+      ? updatedBooking.customerId._id
+      : updatedBooking.customerId;
+    if (customerId) {
+      await customerService.updateTotalSpent(customerId.toString());
     }
 
     return updatedBooking;

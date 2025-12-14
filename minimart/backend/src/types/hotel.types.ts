@@ -122,6 +122,7 @@ export interface IBooking {
   nightsCharged: number;
   actualNightsStayed?: number;
   checkOutDate?: Date;
+  isUrgentCheckout?: boolean;
   cancelledAt?: Date;
   cancellationReason?: string;
   status: BookingStatus;
