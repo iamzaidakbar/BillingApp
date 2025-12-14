@@ -12,7 +12,6 @@ export function InvoicesPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'hotel' | 'minimart'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'sent'>('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [showPreview, setShowPreview] = useState(false);
 

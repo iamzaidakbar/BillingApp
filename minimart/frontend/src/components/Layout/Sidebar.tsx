@@ -16,7 +16,6 @@ import {
   Calendar,
   Star,
   QrCode,
-  FileText,
   FileCheck,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';

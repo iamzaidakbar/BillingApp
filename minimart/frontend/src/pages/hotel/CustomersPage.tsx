@@ -99,9 +99,10 @@ export function CustomersPage() {
         address: hotelCustomer.address || '',
       });
       
-      // Fetch customer's bookings for rating (only for hotel customers)
+      // Fetch customer's checked-out bookings for rating (only for hotel customers)
+      // Ratings should only be available for completed stays
       try {
-        const allBookings = await hotel.bookings.getAll();
+        const allBookings = await hotel.bookings.getHistory();
         const customerIdStr = customer._id.toString();
         const customerBookingsList = allBookings.filter((booking) => {
           const bookingCustomerId = typeof booking.customerId === 'object' 
@@ -609,13 +610,18 @@ export function CustomersPage() {
                       <Star className="w-5 h-5 text-yellow-400" />
                       <label className="block text-sm font-medium text-slate-300">Rating Information</label>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddRating(!showAddRating)}
-                      className="px-3 py-1.5 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg transition-colors"
-                    >
-                      {showAddRating ? 'Cancel' : '+ Add Rating'}
-                    </button>
+                    {ratingModalBookings.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAddRating(!showAddRating)}
+                        className="px-3 py-1.5 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg transition-colors"
+                      >
+                        {showAddRating ? 'Cancel' : '+ Add Rating'}
+                      </button>
+                    )}
+                    {ratingModalBookings.length === 0 && (
+                      <span className="text-xs text-slate-500 italic">No completed bookings available for rating</span>
+                    )}
                   </div>
 
                   {/* Add Rating Form */}
