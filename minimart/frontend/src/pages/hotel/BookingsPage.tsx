@@ -23,8 +23,12 @@ export function BookingsPage() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showExtendModal, setShowExtendModal] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [bookingToEdit, setBookingToEdit] = useState<Booking | null>(null);
+  const [bookingToExtend, setBookingToExtend] = useState<Booking | null>(null);
+  const [newCheckoutDate, setNewCheckoutDate] = useState('');
+  const [extendingCheckout, setExtendingCheckout] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -136,6 +140,46 @@ export function BookingsPage() {
     } catch (error) {
       console.error('Failed to fetch booking details:', error);
       showToast.error('Failed to load booking details');
+    }
+  };
+
+  const handleExtendClick = async (booking: Booking) => {
+    try {
+      // Fetch full booking details
+      const fullBooking = await hotel.bookings.getById(booking._id);
+      setBookingToExtend(fullBooking);
+      // Set default to current expected checkout date or tomorrow
+      const defaultDate = fullBooking.expectedCheckOutAt 
+        ? new Date(fullBooking.expectedCheckOutAt).toISOString().slice(0, 16)
+        : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+      setNewCheckoutDate(defaultDate);
+      setShowExtendModal(true);
+    } catch (error) {
+      console.error('Failed to fetch booking details:', error);
+      showToast.error('Failed to load booking details');
+    }
+  };
+
+  const handleExtendCheckout = async () => {
+    if (!bookingToExtend || !newCheckoutDate) return;
+
+    try {
+      setExtendingCheckout(true);
+      await hotel.bookings.adjustStay({
+        bookingId: bookingToExtend._id,
+        newCheckOutDate: new Date(newCheckoutDate).toISOString(),
+      });
+
+      setShowExtendModal(false);
+      setNewCheckoutDate('');
+      setBookingToExtend(null);
+      fetchBookings();
+      showToast.success('Checkout date extended successfully! Room charges updated.');
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to extend checkout date';
+      showToast.error(message);
+    } finally {
+      setExtendingCheckout(false);
     }
   };
 
@@ -328,6 +372,10 @@ export function BookingsPage() {
                   const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
                   const isCancellable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
                   const isEditable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
+                  const isExtendable = derivedStatus === 'ACTIVE' && 
+                                       !booking.cancelledAt && 
+                                       !booking.checkOutDate && 
+                                       (booking.actualNightsStayed === null || booking.actualNightsStayed === undefined);
 
                   return (
                     <tr
@@ -403,6 +451,15 @@ export function BookingsPage() {
                               <Edit className="w-4 h-4" />
                             </button>
                           )}
+                          {isExtendable && (
+                            <button
+                              onClick={() => handleExtendClick(booking)}
+                              className="p-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 hover:text-purple-300 transition-colors"
+                              title="Extend Checkout Date"
+                            >
+                              <Calendar className="w-4 h-4" />
+                            </button>
+                          )}
                           {isCancellable && (
                             <button
                               onClick={() => handleCancelClick(booking)}
@@ -465,6 +522,125 @@ export function BookingsPage() {
           }}
         />
       )}
+
+      {/* Extend Checkout Date Modal */}
+      {showExtendModal && bookingToExtend && (() => {
+        const room = typeof bookingToExtend.roomId === 'object' ? bookingToExtend.roomId : null;
+        if (!room) return null;
+
+        return (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-white mb-2">Extend Checkout Date</h2>
+                <p className="text-sm text-slate-400">Update expected checkout date and recalculate charges</p>
+              </div>
+
+              <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Room:</span>
+                  <span className="text-white">{room.roomNumber}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Guest:</span>
+                  <span className="text-white">
+                    {typeof bookingToExtend.customerId === 'object' ? bookingToExtend.customerId.fullName : 'Unknown'}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Current Expected Checkout:</span>
+                  <span className="text-white">
+                    {bookingToExtend.expectedCheckOutAt 
+                      ? new Date(bookingToExtend.expectedCheckOutAt).toLocaleString()
+                      : '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Current Booked Nights:</span>
+                  <span className="text-white">{bookingToExtend.intendedNights || 1}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Current Room Charges:</span>
+                  <span className="text-white">₹{(bookingToExtend.baseRoomCharge || 0).toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-300">
+                  New Checkout Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={newCheckoutDate}
+                  onChange={(e) => setNewCheckoutDate(e.target.value)}
+                  min={bookingToExtend.expectedCheckOutAt 
+                    ? new Date(bookingToExtend.expectedCheckOutAt).toISOString().slice(0, 16)
+                    : new Date().toISOString().slice(0, 16)}
+                  className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 min-h-[44px]"
+                />
+                {newCheckoutDate && (() => {
+                  const newDate = new Date(newCheckoutDate);
+                  const checkInDate = new Date(bookingToExtend.checkInDate);
+                  const diffTime = newDate.getTime() - checkInDate.getTime();
+                  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                  const newNights = Math.max(1, diffDays);
+                  const newRoomCharge = newNights * room.pricePerNight;
+                  const currentExtraCharges = bookingToExtend.extraCharges || 0;
+                  const currentPosCharges = bookingToExtend.posCharges || bookingToExtend.miniMartTotal || 0;
+                  const newTotalAmount = newRoomCharge + currentExtraCharges + currentPosCharges;
+                  const currentAmountPaid = bookingToExtend.amountPaid || 0;
+                  const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+                  return (
+                    <div className="mt-3 space-y-2 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                      <p className="text-sm font-medium text-slate-300 mb-2">New Charges Preview:</p>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">New Booked Nights:</span>
+                        <span className="text-emerald-400 font-medium">{newNights}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">New Room Charges:</span>
+                        <span className="text-emerald-400 font-medium">₹{newRoomCharge.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">New Total Amount:</span>
+                        <span className="text-white font-medium">₹{newTotalAmount.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm pt-2 border-t border-slate-700">
+                        <span className="text-slate-400">New Balance Due:</span>
+                        <span className={`font-medium ${newBalanceDue > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                          ₹{newBalanceDue.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setShowExtendModal(false);
+                    setNewCheckoutDate('');
+                    setBookingToExtend(null);
+                  }}
+                  disabled={extendingCheckout}
+                  className="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleExtendCheckout}
+                  disabled={extendingCheckout || !newCheckoutDate}
+                  className="flex-1 px-4 py-2.5 bg-purple-500 hover:bg-purple-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px] flex items-center justify-center gap-2"
+                >
+                  {extendingCheckout ? 'Processing...' : 'Extend Checkout'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

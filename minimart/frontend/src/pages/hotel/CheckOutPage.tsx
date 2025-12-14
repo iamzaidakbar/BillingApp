@@ -20,6 +20,9 @@ export function CheckOutPage() {
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showEarlyCheckoutModal, setShowEarlyCheckoutModal] = useState(false);
   const [processingEarlyCheckout, setProcessingEarlyCheckout] = useState(false);
+  const [showExtendModal, setShowExtendModal] = useState(false);
+  const [extendingCheckout, setExtendingCheckout] = useState(false);
+  const [newCheckoutDate, setNewCheckoutDate] = useState('');
 
   useEffect(() => {
     fetchActiveBookings();
@@ -181,6 +184,42 @@ export function CheckOutPage() {
       showToast.error(message);
     } finally {
       setProcessingEarlyCheckout(false);
+    }
+  };
+
+  const handleExtendCheckout = async () => {
+    if (!selectedBooking || !newCheckoutDate) return;
+
+    try {
+      setExtendingCheckout(true);
+      const updatedBooking = await hotel.bookings.adjustStay({
+        bookingId: selectedBooking._id,
+        newCheckOutDate: new Date(newCheckoutDate).toISOString(),
+      });
+
+      // Refresh bookings list
+      await fetchActiveBookings();
+      
+      // Update selected booking
+      const refreshedBookings = await hotel.bookings.getAll('ACTIVE');
+      const refreshedBooking = refreshedBookings.find(b => b._id === updatedBooking._id);
+      if (refreshedBooking) {
+        setSelectedBooking(refreshedBooking);
+      } else {
+        setSelectedBooking(updatedBooking);
+      }
+
+      // Refresh payments
+      await fetchPayments();
+
+      setShowExtendModal(false);
+      setNewCheckoutDate('');
+      showToast.success('Checkout date extended successfully! Room charges updated.');
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to extend checkout date';
+      showToast.error(message);
+    } finally {
+      setExtendingCheckout(false);
     }
   };
 
@@ -529,6 +568,109 @@ export function CheckOutPage() {
             navigate('/admin/hotel/bookings');
           }}
         />
+      )}
+
+      {/* Extend Checkout Date Modal */}
+      {showExtendModal && selectedBooking && selectedRoom && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
+            <div>
+              <h2 className="text-xl font-bold text-white mb-2">Extend Checkout Date</h2>
+              <p className="text-sm text-slate-400">Update expected checkout date and recalculate charges</p>
+            </div>
+
+            <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Current Expected Checkout:</span>
+                <span className="text-white">
+                  {selectedBooking.expectedCheckOutAt 
+                    ? new Date(selectedBooking.expectedCheckOutAt).toLocaleString()
+                    : '—'}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Current Booked Nights:</span>
+                <span className="text-white">{selectedBooking.intendedNights || 1}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Current Room Charges:</span>
+                <span className="text-white">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-300">
+                New Checkout Date & Time
+              </label>
+              <input
+                type="datetime-local"
+                value={newCheckoutDate}
+                onChange={(e) => setNewCheckoutDate(e.target.value)}
+                min={selectedBooking.expectedCheckOutAt 
+                  ? new Date(selectedBooking.expectedCheckOutAt).toISOString().slice(0, 16)
+                  : new Date().toISOString().slice(0, 16)}
+                className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 min-h-[44px]"
+              />
+              {newCheckoutDate && (() => {
+                const newDate = new Date(newCheckoutDate);
+                const checkInDate = new Date(selectedBooking.checkInDate);
+                const diffTime = newDate.getTime() - checkInDate.getTime();
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const newNights = Math.max(1, diffDays);
+                const newRoomCharge = newNights * selectedRoom.pricePerNight;
+                const currentExtraCharges = selectedBooking.extraCharges || 0;
+                const currentPosCharges = selectedBooking.posCharges || selectedBooking.miniMartTotal || 0;
+                const newTotalAmount = newRoomCharge + currentExtraCharges + currentPosCharges;
+                const currentAmountPaid = selectedBooking.amountPaid || 0;
+                const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+                return (
+                  <div className="mt-3 space-y-2 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                    <p className="text-sm font-medium text-slate-300 mb-2">New Charges Preview:</p>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-400">New Booked Nights:</span>
+                      <span className="text-emerald-400 font-medium">{newNights}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-400">New Room Charges:</span>
+                      <span className="text-emerald-400 font-medium">₹{newRoomCharge.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-400">New Total Amount:</span>
+                      <span className="text-white font-medium">₹{newTotalAmount.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm pt-2 border-t border-slate-700">
+                      <span className="text-slate-400">New Balance Due:</span>
+                      <span className={`font-medium ${newBalanceDue > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                        ₹{newBalanceDue.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => {
+                  setShowExtendModal(false);
+                  setNewCheckoutDate('');
+                }}
+                disabled={extendingCheckout}
+                className="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleExtendCheckout}
+                disabled={extendingCheckout || !newCheckoutDate}
+                className="flex-1 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px] flex items-center justify-center gap-2"
+              >
+                {extendingCheckout ? 'Processing...' : 'Extend Checkout'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Early Checkout Confirmation Modal */}

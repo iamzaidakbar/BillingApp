@@ -798,6 +798,8 @@ export const bookingService = {
 
   /**
    * Adjust stay (extend or reduce checkout date)
+   * Only updates expectedCheckOutAt, NOT checkOutDate (booking remains active)
+   * Recalculates room charges and financial totals
    */
   async adjustStay(data: {
     bookingId: string;
@@ -809,6 +811,16 @@ export const bookingService = {
 
     if (!booking) {
       throw new Error('Booking not found');
+    }
+
+    // Only allow adjustment for ACTIVE bookings
+    if (booking.status !== 'ACTIVE' || booking.checkOutDate) {
+      throw new Error('Can only adjust stay for active bookings');
+    }
+
+    // Cannot adjust if early checkout was already applied
+    if (booking.actualNightsStayed !== null && booking.actualNightsStayed !== undefined) {
+      throw new Error('Cannot adjust stay after early checkout has been applied');
     }
 
     const checkIn = new Date(booking.checkInDate);
@@ -825,33 +837,70 @@ export const bookingService = {
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: null,
-      checkInDate: { $lte: newCheckOut },
+      status: 'ACTIVE',
+      $or: [
+        {
+          expectedCheckOutAt: { $gte: checkIn, $lte: newCheckOut }
+        },
+        {
+          checkInDate: { $lte: newCheckOut, $gte: checkIn }
+        }
+      ]
     });
 
     if (overlapping) {
-      throw new Error('Cannot extend stay - room is already booked');
+      throw new Error('Cannot extend stay - room is already booked for the extended period');
     }
 
-    // Calculate new nights and update expectedCheckOutAt
-    const diffTime = newCheckOut.getTime() - checkIn.getTime();
-    const intendedNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const nights = Math.max(1, intendedNights);
+    // Get room details for price calculation
+    const room = await Room.findById(roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
 
-    // Update booking
+    // Calculate new intended nights
+    const diffTime = newCheckOut.getTime() - checkIn.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const newIntendedNights = Math.max(1, diffDays);
+
+    // Recalculate baseRoomCharge based on new intended nights
+    const newBaseRoomCharge = newIntendedNights * room.pricePerNight;
+
+    // Get current financial state
+    const currentExtraCharges = booking.extraCharges || 0;
+    const currentPosCharges = booking.posCharges || 0;
+    const currentAmountPaid = booking.amountPaid || 0;
+
+    // Recalculate totals
+    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+    // Update payment status based on new balance
+    let newPaymentStatus: 'unpaid' | 'partial' | 'paid' = 'unpaid';
+    if (currentAmountPaid >= newTotalAmount && currentAmountPaid > 0) {
+      newPaymentStatus = 'paid';
+    } else if (currentAmountPaid > 0) {
+      newPaymentStatus = 'partial';
+    }
+
+    // Update booking - ONLY update expectedCheckOutAt, NOT checkOutDate
     const updatedBooking = await Booking.findByIdAndUpdate(
       data.bookingId,
       {
         $set: {
-          checkOutDate: newCheckOut,
-          expectedCheckOutAt: newCheckOut, // Update expected checkout as well
-          intendedNights: nights, // Recalculate intended nights
+          expectedCheckOutAt: newCheckOut, // Update expected checkout date
+          intendedNights: newIntendedNights, // Update intended nights
+          baseRoomCharge: newBaseRoomCharge, // Recalculate room charges
+          totalAmount: newTotalAmount, // Recalculate total amount
+          balanceDue: newBalanceDue, // Recalculate balance due
+          paymentStatus: newPaymentStatus, // Update payment status
         },
       },
-      { new: true, runValidators: false } // Disable validators to allow old bookings without expectedCheckOutAt
+      { new: true, runValidators: true }
     )
       .populate('customerId', 'fullName phone email adhaarNumber')
       .populate('roomId', 'roomNumber type pricePerNight')
-      .lean() as unknown as Promise<IBookingDocument>;
+      .lean() as unknown as IBookingDocument;
 
     if (!updatedBooking) {
       throw new Error('Failed to update booking');

@@ -267,6 +267,13 @@ const hotelApi = {
       const response = await api.get<ApiResponse<any>>(`/hotel/bookings/${id}/invoice`);
       return response.data.data;
     },
+    adjustStay: async (data: {
+      bookingId: string;
+      newCheckOutDate: string;
+    }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/adjust-stay', data);
+      return response.data.data;
+    },
   },
 
   // Payments
@@ -422,13 +429,6 @@ const hotelApi = {
     newCheckOutDate: string | null;
   }): Promise<Booking> => {
     const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/reschedule', data);
-    return response.data.data;
-  },
-  adjustStay: async (data: {
-    bookingId: string;
-    newCheckOutDate: string;
-  }): Promise<Booking> => {
-    const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/adjust-stay', data);
     return response.data.data;
   },
 };
