@@ -270,13 +270,32 @@ export const bookingService = {
       }
       customerId = customer._id;
     } else if (data.customerData) {
-      // Create new customer or find existing by Aadhaar
+      // Validate customerData structure
+      if (!data.customerData.fullName || !data.customerData.phone) {
+        throw new Error('Customer data must include fullName and phone');
+      }
+
+      // Create new customer or find existing by phone (more reliable than Aadhaar)
       try {
-        const existing = await customerService.getByAadhaar(data.customerData.adhaarNumber);
-        if (existing) {
-          customerId = existing._id;
+        // First try to find existing customer by phone
+        const existingByPhone = await customerService.getByPhone(data.customerData.phone);
+        if (existingByPhone) {
+          customerId = existingByPhone._id;
+        } else if (data.customerData.adhaarNumber) {
+          // If phone not found and Aadhaar provided, try by Aadhaar
+          const existingByAadhaar = await customerService.getByAadhaar(data.customerData.adhaarNumber);
+          if (existingByAadhaar) {
+            customerId = existingByAadhaar._id;
+          } else {
+            // Create new customer
+            const newCustomer = await customerService.create(data.customerData);
+            if (!newCustomer || !newCustomer._id) {
+              throw new Error('Failed to create customer - customer was not saved');
+            }
+            customerId = newCustomer._id;
+          }
         } else {
-          // Create new customer - this will throw if validation fails or duplicate exists
+          // No Aadhaar provided, create new customer
           const newCustomer = await customerService.create(data.customerData);
           if (!newCustomer || !newCustomer._id) {
             throw new Error('Failed to create customer - customer was not saved');
