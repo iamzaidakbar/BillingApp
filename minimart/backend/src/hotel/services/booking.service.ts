@@ -621,18 +621,29 @@ export const bookingService = {
 
     const pricePerNight = room.pricePerNight;
 
+    // Recalculate POS charges from roomCharges array (sum all room charge totals)
+    const roomCharges = (booking.roomCharges || []) as any[];
+    const recalculatedPosCharges = roomCharges.reduce((sum, charge) => sum + (charge.total || 0), 0);
+
     // Get current booking financial state
     const currentBaseRoomCharge = booking.baseRoomCharge || 0;
     const currentExtraCharges = booking.extraCharges || 0;
-    const currentPosCharges = booking.posCharges || 0;
     const currentAmountPaid = booking.amountPaid || 0;
 
     // Recalculate baseRoomCharge based on actual nights stayed
     const newBaseRoomCharge = actualNightsStayed * pricePerNight;
 
-    // Recalculate totals (DO NOT change posCharges or extraCharges)
-    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    // Recalculate totals with updated POS charges
+    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + recalculatedPosCharges;
     const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+    // Update payment status based on new balance
+    let newPaymentStatus: 'unpaid' | 'partial' | 'paid' = 'unpaid';
+    if (currentAmountPaid >= newTotalAmount && currentAmountPaid > 0) {
+      newPaymentStatus = 'paid';
+    } else if (currentAmountPaid > 0) {
+      newPaymentStatus = 'partial';
+    }
 
     // Update booking with adjusted charges
     const updatedBooking = await Booking.findByIdAndUpdate(
@@ -641,8 +652,11 @@ export const bookingService = {
         $set: {
           actualNightsStayed,
           baseRoomCharge: newBaseRoomCharge,
+          posCharges: recalculatedPosCharges,
+          miniMartTotal: recalculatedPosCharges, // Keep for backward compatibility
           totalAmount: newTotalAmount,
           balanceDue: newBalanceDue,
+          paymentStatus: newPaymentStatus,
         },
       },
       { new: true, runValidators: true }

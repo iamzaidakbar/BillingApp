@@ -287,7 +287,16 @@ export function CheckOutPage() {
                     <p className="text-yellow-400/70 text-xs mt-1">Adjust charges based on actual stay duration</p>
                   </div>
                   <button
-                    onClick={() => setShowEarlyCheckoutModal(true)}
+                    onClick={async () => {
+                      // Refresh booking data before showing modal to ensure latest POS charges
+                      try {
+                        const refreshedBooking = await hotel.bookings.getById(selectedBooking._id);
+                        setSelectedBooking(refreshedBooking);
+                      } catch (error) {
+                        console.error('Failed to refresh booking:', error);
+                      }
+                      setShowEarlyCheckoutModal(true);
+                    }}
                     className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 border border-yellow-500/30 rounded-lg transition-colors text-sm font-medium"
                   >
                     Early Checkout
@@ -552,11 +561,17 @@ export function CheckOutPage() {
               <div className="pt-2 border-t border-slate-700 mt-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">POS Charges:</span>
-                  <span className="text-slate-300">unchanged</span>
+                  <span className="text-white">
+                    ₹{(selectedBooking.posCharges || selectedBooking.miniMartTotal || 0).toLocaleString()}
+                    <span className="text-slate-500 text-xs ml-2">(will be recalculated)</span>
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">Extra Charges:</span>
-                  <span className="text-slate-300">unchanged</span>
+                  <span className="text-white">
+                    ₹{(selectedBooking.extraCharges || 0).toLocaleString()}
+                    <span className="text-slate-500 text-xs ml-2">(unchanged)</span>
+                  </span>
                 </div>
               </div>
             </div>
