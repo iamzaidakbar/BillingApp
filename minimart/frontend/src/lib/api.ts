@@ -222,6 +222,10 @@ const hotelApi = {
       const response = await api.post<ApiResponse<Booking>>('/hotel/bookings/checkout', data);
       return response.data.data;
     },
+    earlyCheckout: async (id: string): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>(`/hotel/bookings/${id}/early-checkout`);
+      return response.data.data;
+    },
     getActive: async (): Promise<Booking[]> => {
       const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings/active');
       return response.data.data;

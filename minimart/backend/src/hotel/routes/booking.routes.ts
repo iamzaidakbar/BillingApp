@@ -21,6 +21,13 @@ router.post('/checkin', bookingController.checkIn);
 router.post('/checkout', bookingController.checkOut);
 
 /**
+ * @route   POST /api/hotel/bookings/:id/early-checkout
+ * @desc    Early checkout - Adjust room charges based on actual stay duration
+ * @access  Protected (JWT)
+ */
+router.post('/:id/early-checkout', validateObjectId('id'), bookingController.earlyCheckout);
+
+/**
  * @route   GET /api/hotel/bookings/active
  * @desc    Get active bookings
  * @access  Protected (JWT)

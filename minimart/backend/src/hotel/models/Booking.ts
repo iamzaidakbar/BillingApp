@@ -37,6 +37,11 @@ const BookingSchema = new Schema<IBookingDocument>(
       default: 0,
       min: [0, 'Nights charged cannot be negative'],
     },
+    actualNightsStayed: {
+      type: Number,
+      default: null,
+      min: [0, 'Actual nights stayed cannot be negative'],
+    },
     checkOutDate: {
       type: Date,
       default: null,

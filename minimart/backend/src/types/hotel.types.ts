@@ -120,6 +120,7 @@ export interface IBooking {
   expectedCheckOutAt: Date;
   intendedNights: number;
   nightsCharged: number;
+  actualNightsStayed?: number;
   checkOutDate?: Date;
   cancelledAt?: Date;
   cancellationReason?: string;

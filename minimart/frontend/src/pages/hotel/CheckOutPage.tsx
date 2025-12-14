@@ -18,6 +18,8 @@ export function CheckOutPage() {
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
   const [showInvoice, setShowInvoice] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
+  const [showEarlyCheckoutModal, setShowEarlyCheckoutModal] = useState(false);
+  const [processingEarlyCheckout, setProcessingEarlyCheckout] = useState(false);
 
   useEffect(() => {
     fetchActiveBookings();
@@ -148,6 +150,50 @@ export function CheckOutPage() {
     }
   };
 
+  const calculateActualNights = (): number => {
+    if (!selectedBooking) return 0;
+    const checkInDate = new Date(selectedBooking.checkInDate);
+    const checkoutAt = new Date();
+    const diffTime = checkoutAt.getTime() - checkInDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(1, diffDays);
+  };
+
+  const handleEarlyCheckout = async () => {
+    if (!selectedBooking) return;
+
+    try {
+      setProcessingEarlyCheckout(true);
+      const updatedBooking = await hotel.bookings.earlyCheckout(selectedBooking._id);
+      
+      // Refresh bookings list first
+      const refreshedBookings = await hotel.bookings.getAll('ACTIVE');
+      setBookings(refreshedBookings);
+      
+      // Find and update selected booking from refreshed list
+      const refreshedBooking = refreshedBookings.find(b => b._id === updatedBooking._id);
+      if (refreshedBooking) {
+        setSelectedBooking(refreshedBooking);
+      } else {
+        // Fallback: use the returned booking data
+        setSelectedBooking(updatedBooking);
+      }
+      
+      // Refresh payments to get updated totals
+      if (refreshedBooking || updatedBooking) {
+        await fetchPayments();
+      }
+      
+      setShowEarlyCheckoutModal(false);
+      showToast.success('Early checkout charges adjusted successfully');
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message || 'Failed to process early checkout';
+      showToast.error(message);
+    } finally {
+      setProcessingEarlyCheckout(false);
+    }
+  };
+
   const filteredBookings = bookings.filter((booking) => {
     const query = searchQuery.toLowerCase();
     const customerName = (typeof booking.customerId === 'object' && booking.customerId !== null) 
@@ -231,6 +277,24 @@ export function CheckOutPage() {
         {/* Booking Details & Payment */}
         {selectedBooking && selectedRoom ? (
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6">
+            {/* Early Checkout Button */}
+            {selectedBooking.status === 'ACTIVE' && 
+             (selectedBooking.actualNightsStayed === null || selectedBooking.actualNightsStayed === undefined) && (
+              <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-yellow-400 font-medium text-sm">⚠️ Early Checkout Available</p>
+                    <p className="text-yellow-400/70 text-xs mt-1">Adjust charges based on actual stay duration</p>
+                  </div>
+                  <button
+                    onClick={() => setShowEarlyCheckoutModal(true)}
+                    className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 border border-yellow-500/30 rounded-lg transition-colors text-sm font-medium"
+                  >
+                    Early Checkout
+                  </button>
+                </div>
+              </div>
+            )}
             <div>
               <h3 className="text-lg font-semibold text-white mb-4">Booking Details</h3>
               <div className="space-y-3">
@@ -249,9 +313,15 @@ export function CheckOutPage() {
                   <span className="text-white">{new Date(selectedBooking.checkInDate).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Nights:</span>
+                  <span className="text-slate-400">Booked Nights:</span>
                   <span className="text-white font-medium">{selectedBooking.intendedNights || 1}</span>
                 </div>
+                {selectedBooking.actualNightsStayed !== null && selectedBooking.actualNightsStayed !== undefined && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Actual Stayed Nights:</span>
+                    <span className="text-emerald-400 font-medium">{selectedBooking.actualNightsStayed}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-slate-400">Price per night:</span>
                   <span className="text-white">₹{selectedRoom.pricePerNight.toLocaleString()}</span>
@@ -445,6 +515,76 @@ export function CheckOutPage() {
             navigate('/admin/hotel/bookings');
           }}
         />
+      )}
+
+      {/* Early Checkout Confirmation Modal */}
+      {showEarlyCheckoutModal && selectedBooking && selectedRoom && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
+            <div>
+              <h2 className="text-xl font-bold text-white mb-2">Early Checkout</h2>
+              <p className="text-sm text-slate-400">Adjust room charges based on actual stay duration</p>
+            </div>
+
+            <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Booked Nights:</span>
+                <span className="text-white font-medium">{selectedBooking.intendedNights || 1}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Actual Stayed Nights:</span>
+                <span className="text-emerald-400 font-medium">{calculateActualNights()}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <p className="text-sm font-medium text-slate-300 mb-2">Room Charges will be updated:</p>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Old Room Charges:</span>
+                <span className="text-white">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">New Room Charges:</span>
+                <span className="text-emerald-400 font-medium">
+                  ₹{(calculateActualNights() * selectedRoom.pricePerNight).toLocaleString()}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-700 mt-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">POS Charges:</span>
+                  <span className="text-slate-300">unchanged</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Extra Charges:</span>
+                  <span className="text-slate-300">unchanged</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+              <p className="text-xs text-yellow-400">
+                ⚠️ Remaining unused nights will not be charged.
+              </p>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setShowEarlyCheckoutModal(false)}
+                disabled={processingEarlyCheckout}
+                className="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleEarlyCheckout}
+                disabled={processingEarlyCheckout}
+                className="flex-1 px-4 py-2.5 bg-yellow-500 hover:bg-yellow-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px] flex items-center justify-center gap-2"
+              >
+                {processingEarlyCheckout ? 'Processing...' : 'Confirm Early Checkout'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

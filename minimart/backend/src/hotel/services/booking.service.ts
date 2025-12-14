@@ -578,6 +578,87 @@ export const bookingService = {
   },
 
   /**
+   * Early Checkout - Adjust room charges based on actual stay duration
+   * Does NOT complete checkout, only adjusts charges
+   */
+  async earlyCheckout(bookingId: string): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId)
+      .populate('roomId')
+      .lean() as unknown as IBookingDocument & { roomId: any };
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    // Only allow early checkout for ACTIVE bookings
+    if (booking.status !== 'ACTIVE' || booking.checkOutDate) {
+      throw new Error('Early checkout can only be applied to active bookings');
+    }
+
+    // Check if early checkout was already applied
+    if (booking.actualNightsStayed !== null && booking.actualNightsStayed !== undefined) {
+      throw new Error('Early checkout has already been applied to this booking');
+    }
+
+    // Get room details
+    const roomId = (booking.roomId as any)?._id || booking.roomId;
+    const room = await Room.findById(roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    // Calculate actual nights stayed
+    const checkInDate = new Date(booking.checkInDate);
+    const checkoutAt = new Date(); // Current time
+    const diffTime = checkoutAt.getTime() - checkInDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    const actualNightsStayed = Math.max(1, diffDays); // Minimum 1 night
+
+    // Cannot increase nights using early checkout
+    if (actualNightsStayed > booking.intendedNights) {
+      throw new Error('Actual nights stayed cannot exceed intended nights. Use normal checkout instead.');
+    }
+
+    const pricePerNight = room.pricePerNight;
+
+    // Get current booking financial state
+    const currentBaseRoomCharge = booking.baseRoomCharge || 0;
+    const currentExtraCharges = booking.extraCharges || 0;
+    const currentPosCharges = booking.posCharges || 0;
+    const currentAmountPaid = booking.amountPaid || 0;
+
+    // Recalculate baseRoomCharge based on actual nights stayed
+    const newBaseRoomCharge = actualNightsStayed * pricePerNight;
+
+    // Recalculate totals (DO NOT change posCharges or extraCharges)
+    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+    // Update booking with adjusted charges
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        $set: {
+          actualNightsStayed,
+          baseRoomCharge: newBaseRoomCharge,
+          totalAmount: newTotalAmount,
+          balanceDue: newBalanceDue,
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    return updatedBooking;
+  },
+
+  /**
    * Reschedule a booking (change check-in and check-out dates)
    */
   async reschedule(data: {

@@ -554,6 +554,42 @@ export const bookingController = {
       });
     }
   },
+
+  /**
+   * POST /api/hotel/bookings/:id/early-checkout
+   * Early checkout - Adjust room charges based on actual stay duration
+   */
+  async earlyCheckout(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+
+      if (!id) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Booking ID is required',
+        });
+        return;
+      }
+
+      const booking = await bookingService.earlyCheckout(id);
+
+      res.status(200).json({
+        success: true,
+        data: booking,
+        message: 'Early checkout charges adjusted successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to process early checkout';
+      const statusCode = message.includes('not found') || message.includes('already') || message.includes('only') ? 400 : 500;
+      
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default bookingController;
