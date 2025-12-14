@@ -31,11 +31,12 @@ export const customerController = {
         return;
       }
 
-      if (!data.adhaarNumber || typeof data.adhaarNumber !== 'string') {
+      // Aadhaar is now optional - only validate if provided
+      if (data.adhaarNumber && typeof data.adhaarNumber !== 'string') {
         res.status(400).json({
           success: false,
           error: 'Validation Error',
-          message: 'Aadhaar number is required',
+          message: 'Aadhaar number must be a string if provided',
         });
         return;
       }

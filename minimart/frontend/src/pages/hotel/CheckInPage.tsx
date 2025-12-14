@@ -36,6 +36,30 @@ export function CheckInPage() {
   const intendedNights = calculateIntendedNights();
   const [useExistingCustomer, setUseExistingCustomer] = useState(true);
 
+  // Reset form when switching between existing/new customer
+  useEffect(() => {
+    if (useExistingCustomer) {
+      // Clear customer data when switching to existing customer
+      setFormData((prev) => ({
+        ...prev,
+        customerId: undefined,
+        customerData: undefined,
+      }));
+    } else {
+      // Initialize customer data when switching to new customer
+      setFormData((prev) => ({
+        ...prev,
+        customerId: undefined,
+        customerData: {
+          fullName: '',
+          phone: '',
+          email: '',
+          address: '',
+        },
+      }));
+    }
+  }, [useExistingCustomer]);
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -80,7 +104,7 @@ export function CheckInPage() {
     }
 
     if (!useExistingCustomer) {
-      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.adhaarNumber || !formData.customerData?.address) {
+      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.address) {
         showToast.error('Please fill all required customer fields');
         return;
       }
@@ -120,11 +144,25 @@ export function CheckInPage() {
     try {
       setLoading(true);
 
+      // Prepare customerData - include Aadhaar if ID proof type is "adhaar"
+      const cleanedCustomerData = useExistingCustomer ? undefined : formData.customerData 
+        ? {
+            fullName: formData.customerData.fullName,
+            phone: formData.customerData.phone,
+            email: formData.customerData.email || undefined,
+            address: formData.customerData.address,
+            // Include Aadhaar in customerData if ID proof type is "adhaar" (optional, for consistency)
+            ...(formData.idProofType === 'adhaar' && formData.idProofNumber 
+              ? { adhaarNumber: formData.idProofNumber } 
+              : {}),
+          }
+        : undefined;
+
       const checkInData: CheckInDTO = {
         ...formData,
         expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         customerId: useExistingCustomer ? formData.customerId : undefined,
-        customerData: useExistingCustomer ? undefined : formData.customerData,
+        customerData: cleanedCustomerData,
       };
       await hotel.bookings.checkIn(checkInData);
       showToast.success('Check-in successful!');
@@ -195,7 +233,53 @@ export function CheckInPage() {
           {useExistingCustomer ? (
             <select
               value={formData.customerId || ''}
-              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
+              onChange={async (e) => {
+                const customerId = e.target.value;
+                setFormData({ ...formData, customerId });
+                
+                // Auto-fill ID proof from customer's most recent booking
+                if (customerId) {
+                  try {
+                    // Fetch all bookings for this customer
+                    const allBookings = await hotel.bookings.getAll();
+                    const customerBookings = allBookings
+                      .filter((booking) => {
+                        const bookingCustomerId = typeof booking.customerId === 'object' 
+                          ? booking.customerId._id?.toString() || booking.customerId._id
+                          : booking.customerId?.toString() || booking.customerId;
+                        return bookingCustomerId === customerId;
+                      })
+                      .sort((a, b) => {
+                        // Sort by most recent first (by check-in date)
+                        return new Date(b.checkInDate).getTime() - new Date(a.checkInDate).getTime();
+                      });
+                    
+                    // Use ID proof from most recent booking if available
+                    if (customerBookings.length > 0) {
+                      const lastBooking = customerBookings[0];
+                      if (lastBooking.idProofType && lastBooking.idProofNumber) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          customerId,
+                          idProofType: lastBooking.idProofType,
+                          idProofNumber: lastBooking.idProofNumber,
+                        }));
+                      }
+                    }
+                  } catch (error) {
+                    console.error('Failed to fetch customer bookings:', error);
+                    // Continue without auto-fill if there's an error
+                  }
+                } else {
+                  // Clear ID proof when customer is deselected
+                  setFormData((prev) => ({
+                    ...prev,
+                    customerId: '',
+                    idProofType: 'adhaar',
+                    idProofNumber: '',
+                  }));
+                }
+              }}
               className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
               required
             >
@@ -229,20 +313,6 @@ export function CheckInPage() {
                   setFormData({
                     ...formData,
                     customerData: { ...formData.customerData, phone: e.target.value } as any,
-                  })
-                }
-                className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
-                required
-              />
-              <input
-                type="text"
-                placeholder="Aadhaar Number (12 digits) *"
-                maxLength={12}
-                value={formData.customerData?.adhaarNumber || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    customerData: { ...formData.customerData, adhaarNumber: e.target.value } as any,
                   })
                 }
                 className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"

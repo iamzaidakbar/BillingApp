@@ -31,11 +31,11 @@ export const bookingController = {
       }
 
       if (data.customerData) {
-        if (!data.customerData.fullName || !data.customerData.phone || !data.customerData.adhaarNumber) {
+        if (!data.customerData.fullName || !data.customerData.phone) {
           res.status(400).json({
             success: false,
             error: 'Validation Error',
-            message: 'Customer data must include fullName, phone, and adhaarNumber',
+            message: 'Customer data must include fullName and phone',
           });
           return;
         }

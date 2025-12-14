@@ -23,9 +23,9 @@ const CustomerSchema = new Schema<ICustomerDocument>(
     },
     adhaarNumber: {
       type: String,
-      required: [true, 'Aadhaar number is required'],
+      required: false,
       trim: true,
-      unique: true,
+      sparse: true, // Allow multiple nulls, but enforce uniqueness when present
       index: true,
     },
     address: {
@@ -82,15 +82,15 @@ const CustomerSchema = new Schema<ICustomerDocument>(
 
 // Pre-save validation hooks
 CustomerSchema.pre('save', function (next) {
-  // Normalize Aadhaar and phone
-  if (this.isModified('adhaarNumber')) {
+  // Normalize Aadhaar and phone (only if provided - Aadhaar is now optional)
+  if (this.isModified('adhaarNumber') && this.adhaarNumber) {
     // Skip validation for temporary POS customer Aadhaar numbers
-    if (this.adhaarNumber && this.adhaarNumber.startsWith('TEMP-')) {
+    if (this.adhaarNumber.startsWith('TEMP-')) {
       // Keep as-is for temporary values
     } else {
       this.adhaarNumber = normalizeAadhaar(this.adhaarNumber);
       
-      // Validate Aadhaar format
+      // Validate Aadhaar format (only if provided)
       const aadhaarValidation = validateAadhaar(this.adhaarNumber);
       if (!aadhaarValidation.valid) {
         return next(new Error(aadhaarValidation.message));

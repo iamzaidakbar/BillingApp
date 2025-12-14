@@ -68,12 +68,6 @@ export const customerService = {
    * Create a new customer
    */
   async create(data: CreateCustomerDTO): Promise<ICustomerDocument> {
-    // Validate Aadhaar
-    const aadhaarValidation = validateAadhaar(data.adhaarNumber);
-    if (!aadhaarValidation.valid) {
-      throw new Error(aadhaarValidation.message);
-    }
-
     // Validate phone
     const phoneValidation = validatePhone(data.phone);
     if (!phoneValidation.valid) {
@@ -81,17 +75,25 @@ export const customerService = {
     }
 
     // Normalize data
-    const normalizedData = {
+    const normalizedData: any = {
       ...data,
-      adhaarNumber: normalizeAadhaar(data.adhaarNumber),
       phone: normalizePhone(data.phone),
     };
 
-    // Check for duplicate Aadhaar (double-check to prevent race conditions)
-    const existing = await Customer.findOne({ adhaarNumber: normalizedData.adhaarNumber });
-    if (existing) {
-      // Return existing customer instead of throwing error (idempotent behavior)
-      return existing as ICustomerDocument;
+    // Validate and normalize Aadhaar only if provided (now optional)
+    if (data.adhaarNumber) {
+      const aadhaarValidation = validateAadhaar(data.adhaarNumber);
+      if (!aadhaarValidation.valid) {
+        throw new Error(aadhaarValidation.message);
+      }
+      normalizedData.adhaarNumber = normalizeAadhaar(data.adhaarNumber);
+
+      // Check for duplicate Aadhaar (double-check to prevent race conditions)
+      const existing = await Customer.findOne({ adhaarNumber: normalizedData.adhaarNumber });
+      if (existing) {
+        // Return existing customer instead of throwing error (idempotent behavior)
+        return existing as ICustomerDocument;
+      }
     }
 
     const customer = new Customer(normalizedData);

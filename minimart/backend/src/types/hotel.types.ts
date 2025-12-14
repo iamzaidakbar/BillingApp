@@ -23,7 +23,7 @@ export interface ICustomer {
   fullName: string;
   phone: string;
   email?: string;
-  adhaarNumber: string;
+  adhaarNumber?: string;
   address?: string;
   customerData?: ICustomerData;
 }
@@ -38,7 +38,7 @@ export interface CreateCustomerDTO {
   fullName: string;
   phone: string;
   email?: string;
-  adhaarNumber: string;
+  adhaarNumber?: string;
   address?: string;
 }
 
