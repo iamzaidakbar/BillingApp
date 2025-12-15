@@ -155,7 +155,7 @@ export function RoomSelector({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full pl-12 pr-10 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-left hover:border-slate-600 ${
+        className={`w-full pl-12 pr-10 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-left hover:border-slate-600 relative ${
           selectedIds.length === 0 ? 'text-slate-500' : 'text-white'
         }`}
       >

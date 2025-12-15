@@ -4,6 +4,8 @@ import { Booking, Room } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
 import showToast from '../../lib/toast';
+import { RoomSelector } from './RoomSelector';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { downloadHotelInvoicePDF, getHotelInvoicePDFAsDataURL } from '../../utils/hotelInvoicePDF';
 
 interface BookingDetailModalProps {
@@ -80,6 +82,7 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [addingRoom, setAddingRoom] = useState(false);
   const [removingRoomId, setRemovingRoomId] = useState<string | null>(null);
+  const [removeDialog, setRemoveDialog] = useState<{ roomId: string; label: string } | null>(null);
 
   useEffect(() => {
     if (booking) {
@@ -266,14 +269,17 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
     }
   };
 
-  const handleRemoveRoom = async (roomId: string, roomLabel: string) => {
-    if (!window.confirm(`Remove room ${roomLabel} from this booking?`)) {
-      return;
-    }
+  const handleRemoveRoom = (roomId: string, roomLabel: string) => {
+    setRemoveDialog({ roomId, label: roomLabel });
+  };
+
+  const handleConfirmRemoveRoom = async () => {
+    if (!removeDialog) return;
+    const { roomId, label } = removeDialog;
     try {
       setRemovingRoomId(roomId);
       await hotel.bookings.removeRoom(booking._id, { roomId });
-      showToast.success(`Room ${roomLabel} removed from booking`);
+      showToast.success(`Room ${label} removed from booking`);
       if (onUpdate) {
         onUpdate();
       }
@@ -283,6 +289,7 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
       showToast.error(message);
     } finally {
       setRemovingRoomId(null);
+      setRemoveDialog(null);
     }
   };
 
@@ -657,19 +664,13 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
               Select an available room to attach to this booking. Charges will be calculated for the remaining stay.
             </p>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Room</label>
-              <select
+              <RoomSelector
+                rooms={availableRooms}
                 value={selectedRoomId}
-                onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-              >
-                <option value="">Select a room...</option>
-                {availableRooms.map((room) => (
-                  <option key={room._id} value={room._id}>
-                    {room.roomNumber} — {room.type} — ₹{room.pricePerNight.toLocaleString()}/night
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setSelectedRoomId(Array.isArray(value) ? value[0] || '' : value)}
+                placeholder="Select a room..."
+                label="Room"
+              />
             </div>
             <div className="flex gap-3 pt-2">
               <button
@@ -690,6 +691,22 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
           </div>
         </div>
       )}
+
+      {/* Remove Room Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={!!removeDialog}
+        title="Remove room from booking"
+        message={
+          removeDialog
+            ? `Are you sure you want to remove room ${removeDialog.label} from this booking? Charges for the remaining stay will be updated.`
+            : ''
+        }
+        confirmText="Remove Room"
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={handleConfirmRemoveRoom}
+        onCancel={() => setRemoveDialog(null)}
+      />
 
       {/* Record Payment Modal */}
       {showPaymentModal && (

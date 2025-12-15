@@ -82,8 +82,11 @@ export const roomService = {
 
         if (room.status === 'occupied') {
           const activeBooking = await Booking.findOne({
-            roomId: room._id,
             checkOutDate: null,
+            $or: [
+              { roomId: room._id },
+              { roomIds: room._id },
+            ],
           })
             .populate('customerId', 'fullName')
             .lean() as any;
