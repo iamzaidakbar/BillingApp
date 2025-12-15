@@ -40,7 +40,6 @@ export const silentCheckinService = {
       phone: normalizedPhone,
       aadhaar: normalizedAadhaar,
       address: data.address,
-      gender: data.gender,
       noOfGuests: data.noOfGuests,
       reason: data.reason,
       status: 'pending',

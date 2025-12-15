@@ -213,7 +213,6 @@ export interface ISilentCheckinRequest {
   phone: string;
   aadhaar: string;
   address?: string;
-  gender?: string;
   noOfGuests: number;
   reason: string;
   status?: 'pending' | 'approved' | 'rejected';
@@ -229,7 +228,6 @@ export interface CreateSilentCheckinRequestDTO {
   phone: string;
   aadhaar: string;
   address?: string;
-  gender?: string;
   noOfGuests: number;
   reason: string;
 }

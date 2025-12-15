@@ -5,7 +5,6 @@ export interface ISilentCheckinRequestDocument extends mongoose.Document {
   phone: string;
   aadhaar: string;
   address?: string;
-  gender?: string;
   noOfGuests: number;
   reason: string;
   createdAt: Date;
@@ -36,11 +35,6 @@ const SilentCheckinRequestSchema = new Schema<ISilentCheckinRequestDocument>(
     },
     address: {
       type: String,
-      trim: true,
-    },
-    gender: {
-      type: String,
-      enum: ['male', 'female', 'other'],
       trim: true,
     },
     noOfGuests: {

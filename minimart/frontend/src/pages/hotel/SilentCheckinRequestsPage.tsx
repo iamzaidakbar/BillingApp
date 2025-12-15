@@ -11,7 +11,6 @@ interface SilentCheckinRequest {
   phone: string;
   aadhaar: string;
   address?: string;
-  gender?: string;
   noOfGuests: number;
   reason: string;
   createdAt: string;
