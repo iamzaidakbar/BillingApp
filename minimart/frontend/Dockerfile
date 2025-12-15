@@ -13,12 +13,17 @@ RUN npm ci
 COPY . .
 
 # Build arguments for environment variables
+# Railway automatically passes environment variables as build args
 ARG VITE_API_URL=http://localhost:4000/api
 ARG VITE_ADMIN_SECRET=
+ARG VITE_CLOUDINARY_CLOUD_NAME=
+ARG VITE_CLOUDINARY_UPLOAD_PRESET=
 
 # Set environment variables for build
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_ADMIN_SECRET=$VITE_ADMIN_SECRET
+ENV VITE_CLOUDINARY_CLOUD_NAME=$VITE_CLOUDINARY_CLOUD_NAME
+ENV VITE_CLOUDINARY_UPLOAD_PRESET=$VITE_CLOUDINARY_UPLOAD_PRESET
 
 # Build the application
 RUN npm run build
