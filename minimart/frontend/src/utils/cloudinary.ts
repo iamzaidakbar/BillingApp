@@ -39,15 +39,9 @@ export async function uploadImageToCloudinary(
   formData.append('upload_preset', uploadPreset);
   formData.append('folder', folder);
   
-  // Optional: Add transformations for optimization
-  formData.append('transformation', JSON.stringify([
-    {
-      width: 1200,
-      height: 1200,
-      crop: 'limit',
-      quality: 'auto',
-    },
-  ]));
+  // Note: Transformations should be configured in the upload preset itself
+  // For unsigned uploads, transformations cannot be sent in the request
+  // Configure them in Cloudinary Dashboard → Settings → Upload → Upload Presets
 
   try {
     const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
