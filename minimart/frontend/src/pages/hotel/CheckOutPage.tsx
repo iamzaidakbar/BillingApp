@@ -168,7 +168,7 @@ export function CheckOutPage() {
 
     try {
       setProcessingEarlyCheckout(true);
-      const updatedBooking = await hotel.bookings.earlyCheckout(selectedBooking._id);
+      await hotel.bookings.earlyCheckout(selectedBooking._id);
       
       setShowEarlyCheckoutModal(false);
       showToast.success('Urgent checkout completed successfully! Booking marked as fully paid.');

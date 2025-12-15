@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Calendar, FileText, Eye, RefreshCw } from 'lucide-react';
+import { Search, FileText, Eye, RefreshCw } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { StayReport, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';

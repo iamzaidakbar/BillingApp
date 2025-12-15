@@ -34,28 +34,6 @@ export function DateTimePicker({
     }
   };
 
-  const formatDisplayValue = () => {
-    if (!value) return placeholder || (showTime ? 'Select date and time' : 'Select date');
-    
-    const date = new Date(value);
-    const dateStr = date.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-    
-    if (showTime) {
-      const timeStr = date.toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-      return `${dateStr} at ${timeStr}`;
-    }
-    
-    return dateStr;
-  };
-
   return (
     <div className={className}>
       {label && (

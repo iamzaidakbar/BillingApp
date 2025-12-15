@@ -31,6 +31,7 @@ export interface CreateCustomerDTO {
   fullName: string;
   phone: string;
   email?: string;
+  adhaarNumber?: string;
   address?: string;
 }
 

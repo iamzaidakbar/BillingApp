@@ -1,4 +1,4 @@
-import { Calendar, Filter } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import { Category } from '../types';
 import { DatePickerComponent } from '../components/ui/DatePicker';
 

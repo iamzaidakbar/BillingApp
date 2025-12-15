@@ -226,7 +226,7 @@ export function CustomersPage() {
 
     if (activeTab === 'hotel') {
       const hotelFormData = formData as CreateCustomerDTO;
-      if (!hotelFormData.adhaarNumber.trim()) {
+      if (!hotelFormData.adhaarNumber || !hotelFormData.adhaarNumber.trim()) {
         showToast.error('Aadhaar number is required');
         return;
       }
@@ -582,7 +582,11 @@ export function CustomersPage() {
                   <input
                     type="text"
                     value={(formData as CreateCustomerDTO).adhaarNumber || ''}
-                    onChange={(e) => setFormData({ ...formData, adhaarNumber: e.target.value } as CreateCustomerDTO)}
+                    onChange={(e) => {
+                      if (activeTab === 'hotel') {
+                        setFormData({ ...formData, adhaarNumber: e.target.value } as CreateCustomerDTO);
+                      }
+                    }}
                     placeholder="Enter 12-digit Aadhaar number"
                     maxLength={12}
                     className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px]"
