@@ -3,6 +3,7 @@ import { Bell, Filter, CheckCheck, Trash2, RefreshCw, AlertCircle, Info, AlertTr
 import { notifications } from '../lib/api';
 import { Notification, NotificationType, NotificationSeverity } from '../types/notification';
 import showToast from '../lib/toast';
+import { DatePickerComponent } from '../components/ui/DatePicker';
 
 export function NotificationsPage() {
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
@@ -228,21 +229,19 @@ export function NotificationsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Start Date</label>
-            <input
-              type="date"
+            <DatePickerComponent
+              label="Start Date"
               value={filters.startDate}
-              onChange={(e) => handleFilterChange('startDate', e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              onChange={(value) => handleFilterChange('startDate', value)}
+              max={filters.endDate || undefined}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">End Date</label>
-            <input
-              type="date"
+            <DatePickerComponent
+              label="End Date"
               value={filters.endDate}
-              onChange={(e) => handleFilterChange('endDate', e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              onChange={(value) => handleFilterChange('endDate', value)}
+              min={filters.startDate || undefined}
             />
           </div>
         </div>

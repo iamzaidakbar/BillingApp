@@ -6,6 +6,7 @@ import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import StayRatingModal from '../../components/hotel/StayRatingModal';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
+import { DateTimePicker } from '../../components/ui/DateTimePicker';
 
 export function CheckOutPage() {
   const navigate = useNavigate();
@@ -599,17 +600,14 @@ export function CheckOutPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-slate-300">
-                New Checkout Date & Time
-              </label>
-              <input
-                type="datetime-local"
+              <DateTimePicker
+                label="New Checkout Date & Time"
                 value={newCheckoutDate}
-                onChange={(e) => setNewCheckoutDate(e.target.value)}
+                onChange={(value) => setNewCheckoutDate(value)}
                 min={selectedBooking.expectedCheckOutAt 
-                  ? new Date(selectedBooking.expectedCheckOutAt).toISOString().slice(0, 16)
-                  : new Date().toISOString().slice(0, 16)}
-                className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 min-h-[44px]"
+                  ? new Date(selectedBooking.expectedCheckOutAt).toISOString()
+                  : new Date().toISOString()}
+                showTime={true}
               />
               {newCheckoutDate && (() => {
                 const newDate = new Date(newCheckoutDate);

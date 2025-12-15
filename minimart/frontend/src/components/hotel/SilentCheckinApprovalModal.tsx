@@ -3,6 +3,7 @@ import { X, CheckCircle, ZoomIn } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
 import { Room } from '../../types/hotel';
+import { DateTimePicker } from '../ui/DateTimePicker';
 
 interface SilentCheckinRequest {
   _id: string;
@@ -338,14 +339,13 @@ export function SilentCheckinApprovalModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Expected Check-Out Date & Time *</label>
-            <input
-              type="datetime-local"
+            <DateTimePicker
+              label="Expected Check-Out Date & Time"
               value={formData.expectedCheckOutAt}
-              onChange={(e) => setFormData({ ...formData, expectedCheckOutAt: e.target.value })}
-              min={new Date().toISOString().slice(0, 16)}
+              onChange={(value) => setFormData({ ...formData, expectedCheckOutAt: value })}
+              min={new Date().toISOString()}
               required
-              className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              showTime={true}
             />
             {formData.expectedCheckOutAt && intendedNights > 0 && (
               <p className="mt-2 text-sm text-emerald-400">

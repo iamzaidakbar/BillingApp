@@ -6,6 +6,7 @@ import showToast from '../../lib/toast';
 import { BookingDetailModal } from '../../components/hotel/BookingDetailModal';
 import CancelBookingModal from '../../components/hotel/CancelBookingModal';
 import EditBookingModal from '../../components/hotel/EditBookingModal';
+import { DateTimePicker } from '../../components/ui/DateTimePicker';
 
 type FilterType = 'all' | 'active' | 'checked-out' | 'cancelled';
 type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
@@ -566,17 +567,14 @@ export function BookingsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-300">
-                  New Checkout Date & Time
-                </label>
-                <input
-                  type="datetime-local"
+                <DateTimePicker
+                  label="New Checkout Date & Time"
                   value={newCheckoutDate}
-                  onChange={(e) => setNewCheckoutDate(e.target.value)}
+                  onChange={(value) => setNewCheckoutDate(value)}
                   min={bookingToExtend.expectedCheckOutAt 
-                    ? new Date(bookingToExtend.expectedCheckOutAt).toISOString().slice(0, 16)
-                    : new Date().toISOString().slice(0, 16)}
-                  className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 min-h-[44px]"
+                    ? new Date(bookingToExtend.expectedCheckOutAt).toISOString()
+                    : new Date().toISOString()}
+                  showTime={true}
                 />
                 {newCheckoutDate && (() => {
                   const newDate = new Date(newCheckoutDate);

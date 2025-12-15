@@ -4,6 +4,7 @@ import { hotel } from '../../lib/api';
 import { StayReport, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
+import { DatePickerComponent } from '../../components/ui/DatePicker';
 
 export function StayReportsPage() {
   const [reports, setReports] = useState<StayReport[]>([]);
@@ -144,28 +145,20 @@ export function StayReportsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Start Date</label>
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="date"
-                value={filters.startDate}
-                onChange={(e) => handleFilterChange('startDate', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-              />
-            </div>
+            <DatePickerComponent
+              label="Start Date"
+              value={filters.startDate}
+              onChange={(value) => handleFilterChange('startDate', value)}
+              max={filters.endDate || undefined}
+            />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">End Date</label>
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="date"
-                value={filters.endDate}
-                onChange={(e) => handleFilterChange('endDate', e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-              />
-            </div>
+            <DatePickerComponent
+              label="End Date"
+              value={filters.endDate}
+              onChange={(value) => handleFilterChange('endDate', value)}
+              min={filters.startDate || undefined}
+            />
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 mt-4">

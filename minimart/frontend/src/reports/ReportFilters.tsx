@@ -1,5 +1,6 @@
 import { Calendar, Filter } from 'lucide-react';
 import { Category } from '../types';
+import { DatePickerComponent } from '../components/ui/DatePicker';
 
 interface DateFilterProps {
   label: string;
@@ -9,20 +10,11 @@ interface DateFilterProps {
 
 export function DateFilter({ label, value, onChange }: DateFilterProps) {
   return (
-    <div>
-      <label className="block text-sm font-medium text-slate-300 mb-2">
-        {label}
-      </label>
-      <div className="relative">
-        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <input
-          type="date"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-        />
-      </div>
-    </div>
+    <DatePickerComponent
+      label={label}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

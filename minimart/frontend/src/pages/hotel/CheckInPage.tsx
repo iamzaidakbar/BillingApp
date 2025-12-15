@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { LogIn, RefreshCw, User, Users, Calendar, CreditCard, FileText, MapPin, Phone, Mail, Building2, Clock, UserCheck, KeyRound } from 'lucide-react';
+import { LogIn, RefreshCw, User, Users, CreditCard, FileText, MapPin, Phone, Mail, Building2, Clock, UserCheck, KeyRound } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Customer, Room, CheckInDTO } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { DateTimePicker } from '../../components/ui/DateTimePicker';
+import { Select } from '../../components/ui/Select';
 
 export function CheckInPage() {
   const navigate = useNavigate();
@@ -15,7 +17,7 @@ export function CheckInPage() {
     customerId: undefined,
     customerData: undefined,
     roomId: '',
-    expectedCheckOutAt: '', // Will be set to datetime-local format (string)
+    expectedCheckOutAt: '', // ISO datetime string
     reasonForVisit: '',
     numberOfGuests: 1,
     idProofType: 'adhaar',
@@ -243,68 +245,63 @@ export function CheckInPage() {
             </div>
 
             {useExistingCustomer ? (
-              <div className="relative">
-                <UserCheck className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <select
-                  value={formData.customerId || ''}
-                  onChange={async (e) => {
-                const customerId = e.target.value;
-                setFormData({ ...formData, customerId });
-                
-                // Auto-fill ID proof from customer's most recent booking
-                if (customerId) {
-                  try {
-                    // Fetch all bookings for this customer
-                    const allBookings = await hotel.bookings.getAll();
-                    const customerBookings = allBookings
-                      .filter((booking) => {
-                        const bookingCustomerId = typeof booking.customerId === 'object' 
-                          ? booking.customerId._id?.toString() || booking.customerId._id
-                          : booking.customerId?.toString() || booking.customerId;
-                        return bookingCustomerId === customerId;
-                      })
-                      .sort((a, b) => {
-                        // Sort by most recent first (by check-in date)
-                        return new Date(b.checkInDate).getTime() - new Date(a.checkInDate).getTime();
-                      });
-                    
-                    // Use ID proof from most recent booking if available
-                    if (customerBookings.length > 0) {
-                      const lastBooking = customerBookings[0];
-                      if (lastBooking.idProofType && lastBooking.idProofNumber) {
-                        setFormData((prev) => ({
-                          ...prev,
-                          customerId,
-                          idProofType: lastBooking.idProofType,
-                          idProofNumber: lastBooking.idProofNumber,
-                        }));
+              <Select
+                value={formData.customerId || ''}
+                onChange={async (customerId) => {
+                  setFormData({ ...formData, customerId });
+                  
+                  // Auto-fill ID proof from customer's most recent booking
+                  if (customerId) {
+                    try {
+                      // Fetch all bookings for this customer
+                      const allBookings = await hotel.bookings.getAll();
+                      const customerBookings = allBookings
+                        .filter((booking) => {
+                          const bookingCustomerId = typeof booking.customerId === 'object' 
+                            ? booking.customerId._id?.toString() || booking.customerId._id
+                            : booking.customerId?.toString() || booking.customerId;
+                          return bookingCustomerId === customerId;
+                        })
+                        .sort((a, b) => {
+                          // Sort by most recent first (by check-in date)
+                          return new Date(b.checkInDate).getTime() - new Date(a.checkInDate).getTime();
+                        });
+                      
+                      // Use ID proof from most recent booking if available
+                      if (customerBookings.length > 0) {
+                        const lastBooking = customerBookings[0];
+                        if (lastBooking.idProofType && lastBooking.idProofNumber) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            customerId,
+                            idProofType: lastBooking.idProofType,
+                            idProofNumber: lastBooking.idProofNumber,
+                          }));
+                        }
                       }
+                    } catch (error) {
+                      console.error('Failed to fetch customer bookings:', error);
+                      // Continue without auto-fill if there's an error
                     }
-                  } catch (error) {
-                    console.error('Failed to fetch customer bookings:', error);
-                    // Continue without auto-fill if there's an error
+                  } else {
+                    // Clear ID proof when customer is deselected
+                    setFormData((prev) => ({
+                      ...prev,
+                      customerId: '',
+                      idProofType: 'adhaar',
+                      idProofNumber: '',
+                    }));
                   }
-                } else {
-                  // Clear ID proof when customer is deselected
-                  setFormData((prev) => ({
-                    ...prev,
-                    customerId: '',
-                    idProofType: 'adhaar',
-                    idProofNumber: '',
-                  }));
-                }
-              }}
-              className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] appearance-none cursor-pointer hover:border-slate-600"
-              required
-            >
-              <option value="">Select customer...</option>
-              {customers.map((customer) => (
-                <option key={customer._id} value={customer._id}>
-                  {customer.fullName} - {customer.phone}
-                </option>
-              ))}
-            </select>
-              </div>
+                }}
+                options={customers.map((customer) => ({
+                  value: customer._id,
+                  label: `${customer.fullName} - ${customer.phone}`,
+                }))}
+                placeholder="Select customer..."
+                icon={<UserCheck className="w-5 h-5 text-slate-400" />}
+                searchable={true}
+                required
+              />
           ) : (
             <div className="space-y-3">
               <div className="relative">
@@ -382,32 +379,27 @@ export function CheckInPage() {
               <label className="text-sm font-semibold text-slate-300">Room & Booking</label>
             </div>
             
-            <div className="relative">
-              <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none z-10" />
-              <select
-                value={formData.roomId}
-                onChange={(e) => setFormData({ ...formData, roomId: e.target.value })}
-                className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] appearance-none cursor-pointer hover:border-slate-600"
-                required
-              >
-                <option value="">Select room...</option>
-                {availableRooms.map((room) => (
-                  <option key={room._id} value={room._id}>
-                    {room.roomNumber} - {room.type} (₹{room.pricePerNight}/night)
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              value={formData.roomId}
+              onChange={(value) => setFormData({ ...formData, roomId: value })}
+              options={availableRooms.map((room) => ({
+                value: room._id,
+                label: `${room.roomNumber} - ${room.type} (₹${room.pricePerNight}/night)`,
+              }))}
+              placeholder="Select room..."
+              icon={<Building2 className="w-5 h-5 text-slate-400" />}
+              searchable={true}
+              required
+            />
 
-            <div className="relative">
-              <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none z-10" />
-              <input
-                type="datetime-local"
+            <div>
+              <DateTimePicker
                 value={formData.expectedCheckOutAt}
-                onChange={(e) => setFormData({ ...formData, expectedCheckOutAt: e.target.value })}
-                min={new Date().toISOString().slice(0, 16)}
-                className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] cursor-pointer hover:border-slate-600"
+                onChange={(value) => setFormData({ ...formData, expectedCheckOutAt: value })}
+                min={new Date().toISOString()}
+                placeholder="Select checkout date & time"
                 required
+                showTime={true}
               />
               {formData.expectedCheckOutAt && intendedNights > 0 && (
                 <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1">
@@ -452,25 +444,24 @@ export function CheckInPage() {
               <label className="text-sm font-semibold text-slate-300">ID Proof</label>
             </div>
             
-            <div className="relative">
-              <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none z-10" />
-              <select
-                value={formData.idProofType}
-                onChange={(e) => {
-                  setFormData({ 
-                    ...formData, 
-                    idProofType: e.target.value as any,
-                    idProofNumber: '', // Reset ID number when type changes
-                  });
-                }}
-                className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] appearance-none cursor-pointer hover:border-slate-600"
-                required
-              >
-                <option value="adhaar">Aadhaar</option>
-                <option value="voter">Voter ID</option>
-                <option value="license">License</option>
-              </select>
-            </div>
+            <Select
+              value={formData.idProofType}
+              onChange={(value) => {
+                setFormData({ 
+                  ...formData, 
+                  idProofType: value as any,
+                  idProofNumber: '', // Reset ID number when type changes
+                });
+              }}
+              options={[
+                { value: 'adhaar', label: 'Aadhaar', icon: <CreditCard className="w-4 h-4" /> },
+                { value: 'voter', label: 'Voter ID', icon: <CreditCard className="w-4 h-4" /> },
+                { value: 'license', label: 'Driving License', icon: <CreditCard className="w-4 h-4" /> },
+              ]}
+              placeholder="Select ID proof type"
+              icon={<CreditCard className="w-5 h-5 text-slate-400" />}
+              required
+            />
             
             <div className="relative">
               <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
