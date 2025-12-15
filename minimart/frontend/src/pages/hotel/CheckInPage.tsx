@@ -6,6 +6,7 @@ import showToast from '../../lib/toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 import { Select } from '../../components/ui/Select';
+import { RoomSelector } from '../../components/hotel/RoomSelector';
 
 export function CheckInPage() {
   const navigate = useNavigate();
@@ -379,16 +380,11 @@ export function CheckInPage() {
               <label className="text-sm font-semibold text-slate-300">Room & Booking</label>
             </div>
             
-            <Select
+            <RoomSelector
+              rooms={availableRooms}
               value={formData.roomId}
               onChange={(value) => setFormData({ ...formData, roomId: value })}
-              options={availableRooms.map((room) => ({
-                value: room._id,
-                label: `${room.roomNumber} - ${room.type} (₹${room.pricePerNight}/night)`,
-              }))}
               placeholder="Select room..."
-              icon={<Building2 className="w-5 h-5 text-slate-400" />}
-              searchable={true}
               required
             />
 
