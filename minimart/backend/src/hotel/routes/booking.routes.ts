@@ -112,6 +112,13 @@ router.post('/:id/cancel', authMiddleware, validateObjectId('id'), bookingContro
 router.post('/:id/add-room', authMiddleware, validateObjectId('id'), bookingController.addRoom);
 
 /**
+ * @route   POST /api/hotel/bookings/:id/remove-room
+ * @desc    Remove a room from an existing active booking
+ * @access  Protected (JWT, Admin only)
+ */
+router.post('/:id/remove-room', authMiddleware, validateObjectId('id'), bookingController.removeRoom);
+
+/**
  * @route   PUT /api/hotel/bookings/:id/edit
  * @desc    Edit booking (Admin only)
  * @access  Protected (JWT, Admin only)

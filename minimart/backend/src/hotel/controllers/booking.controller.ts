@@ -291,6 +291,49 @@ export const bookingController = {
   },
 
   /**
+   * POST /api/hotel/bookings/:id/remove-room
+   * Remove a room from an existing active booking (for remaining stay)
+   */
+  async removeRoom(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { roomId } = req.body as { roomId?: string };
+
+      if (!roomId) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Room ID is required',
+        });
+        return;
+      }
+
+      const booking = await bookingService.removeRoomFromBooking(id, roomId);
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Room removed from booking successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to remove room from booking';
+      const statusCode =
+        message.includes('not found') ||
+        message.includes('only') ||
+        message.includes('already') ||
+        message.includes('Cannot remove')
+          ? 400
+          : 500;
+
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
    * POST /api/hotel/bookings/reschedule
    * Reschedule a booking
    */

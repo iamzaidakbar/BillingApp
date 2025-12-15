@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, LogOut, ShoppingCart, User, Bed, Download, Printer, CreditCard, Plus } from 'lucide-react';
+import { X, LogOut, ShoppingCart, User, Bed, Download, Printer, CreditCard, Plus, Trash2 } from 'lucide-react';
 import { Booking, Room } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
@@ -79,6 +79,7 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const [availableRooms, setAvailableRooms] = useState<Room[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [addingRoom, setAddingRoom] = useState(false);
+  const [removingRoomId, setRemovingRoomId] = useState<string | null>(null);
 
   useEffect(() => {
     if (booking) {
@@ -105,13 +106,14 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
 
   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
-  const extraRooms =
-    Array.isArray(booking.roomIds) && booking.roomIds.length > 1
-      ? booking.roomIds
-          .slice(1)
-          .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
-          .filter(Boolean)
+  const roomObjects =
+    Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+      ? (booking.roomIds.filter((r: any) => r && typeof r === 'object') as any[])
+      : room
+      ? [room as any]
       : [];
+  const extraRooms =
+    roomObjects.length > 1 ? roomObjects.slice(1).map((r: any) => r.roomNumber).filter(Boolean) : [];
 
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleDateString('en-IN', {
@@ -264,6 +266,26 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
     }
   };
 
+  const handleRemoveRoom = async (roomId: string, roomLabel: string) => {
+    if (!window.confirm(`Remove room ${roomLabel} from this booking?`)) {
+      return;
+    }
+    try {
+      setRemovingRoomId(roomId);
+      await hotel.bookings.removeRoom(booking._id, { roomId });
+      showToast.success(`Room ${roomLabel} removed from booking`);
+      if (onUpdate) {
+        onUpdate();
+      }
+      await fetchInvoiceData();
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error.message || 'Failed to remove room';
+      showToast.error(message);
+    } finally {
+      setRemovingRoomId(null);
+    }
+  };
+
   const handleConfirmAddRoom = async () => {
     if (!selectedRoomId) {
       showToast.error('Please select a room to add');
@@ -383,6 +405,32 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
                 <p className="text-slate-400 mb-1">Price per Night</p>
                 <p className="text-white">{formatPrice(room?.pricePerNight || 0)}</p>
               </div>
+              {roomObjects.length > 1 && (
+                <div className="sm:col-span-2 space-y-2 mt-1">
+                  <p className="text-slate-400 mb-1">Additional Rooms</p>
+                  {roomObjects.slice(1).map((r: any) => (
+                    <div
+                      key={r._id}
+                      className="flex items-center justify-between bg-slate-900/60 rounded-lg px-3 py-2"
+                    >
+                      <span className="text-slate-200 text-sm">
+                        Room {r.roomNumber} ({r.type}) — {formatPrice(r.pricePerNight || 0)}/night
+                      </span>
+                      {status === 'active' && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRoom(r._id, r.roomNumber)}
+                          disabled={removingRoomId === r._id}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-red-600/80 hover:bg-red-500 text-white disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          {removingRoomId === r._id ? 'Removing...' : 'Remove'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               <div>
                 <p className="text-slate-400 mb-1">Check-In At</p>
                 <p className="text-white">{formatDate(booking.checkInDate)}</p>

@@ -795,6 +795,96 @@ export const bookingService = {
   },
 
   /**
+   * Remove a room from an existing active booking (for remaining stay only)
+   */
+  async removeRoomFromBooking(bookingId: string, roomId: string): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId).lean() as unknown as IBookingDocument;
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    if (booking.status !== 'ACTIVE' || booking.checkOutDate) {
+      throw new Error('Can only remove rooms from active bookings');
+    }
+
+    const existingRoomIds = getRoomIds(booking);
+    if (!existingRoomIds.some((id) => id.toString() === roomId)) {
+      throw new Error('Room is not attached to this booking');
+    }
+
+    if (existingRoomIds.length <= 1) {
+      throw new Error('Cannot remove the last room from a booking. Cancel the booking instead.');
+    }
+
+    const room = await Room.findById(roomId).lean();
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    // Determine remaining nights from "now" until expected checkout
+    const now = new Date();
+    let expectedCheckOutAt: Date;
+    if (booking.expectedCheckOutAt) {
+      expectedCheckOutAt = new Date(booking.expectedCheckOutAt);
+    } else {
+      const checkIn = new Date(booking.checkInDate);
+      expectedCheckOutAt = new Date(checkIn);
+      const nights = booking.intendedNights && booking.intendedNights > 0
+        ? booking.intendedNights
+        : 1;
+      expectedCheckOutAt.setDate(expectedCheckOutAt.getDate() + nights);
+    }
+
+    const dayMs = 1000 * 60 * 60 * 24;
+    let remainingNights = 1;
+    if (expectedCheckOutAt > now) {
+      const diffTime = expectedCheckOutAt.getTime() - now.getTime();
+      remainingNights = Math.max(1, Math.ceil(diffTime / dayMs));
+    }
+
+    const reduction = remainingNights * (room.pricePerNight || 0);
+
+    const currentBaseRoomCharge = booking.baseRoomCharge || 0;
+    const currentExtraCharges = booking.extraCharges || 0;
+    const currentPosCharges = booking.posCharges || 0;
+    const currentAmountPaid = booking.amountPaid || 0;
+
+    // Do not allow negative charges
+    const newBaseRoomCharge = Math.max(0, currentBaseRoomCharge - reduction);
+    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    const newBalanceDue = Math.max(0, newTotalAmount - currentAmountPaid);
+
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        $set: {
+          baseRoomCharge: newBaseRoomCharge,
+          totalAmount: newTotalAmount,
+          balanceDue: newBalanceDue,
+        },
+        $pull: {
+          roomIds: new Types.ObjectId(roomId),
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .populate('roomIds', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    // Mark the removed room as available again
+    await Room.findByIdAndUpdate(roomId, { status: 'available' });
+
+    return updatedBooking;
+  },
+
+  /**
    * Early Checkout - Adjust room charges based on actual stay duration
    * Does NOT complete checkout, only adjusts charges
    */
