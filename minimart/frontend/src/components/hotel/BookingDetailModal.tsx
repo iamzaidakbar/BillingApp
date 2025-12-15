@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { X, LogOut, ShoppingCart, User, Bed, Download, Printer, CreditCard } from 'lucide-react';
-import { Booking } from '../../types/hotel';
+import { X, LogOut, ShoppingCart, User, Bed, Download, Printer, CreditCard, Plus } from 'lucide-react';
+import { Booking, Room } from '../../types/hotel';
 import { hotel } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
 import showToast from '../../lib/toast';
@@ -75,6 +75,10 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [recordingPayment, setRecordingPayment] = useState(false);
+  const [showAddRoomModal, setShowAddRoomModal] = useState(false);
+  const [availableRooms, setAvailableRooms] = useState<Room[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [addingRoom, setAddingRoom] = useState(false);
 
   useEffect(() => {
     if (booking) {
@@ -246,6 +250,43 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
 
   const hasMiniMartCharges = miniMartTotal > 0 || (invoiceData?.miniMartCharges && invoiceData.miniMartCharges.length > 0);
 
+  const canAddRoom = status === 'active';
+
+  const handleOpenAddRoom = async () => {
+    try {
+      setSelectedRoomId('');
+      setShowAddRoomModal(true);
+      const rooms = await hotel.rooms.list();
+      setAvailableRooms(rooms.filter((r) => r.status === 'available'));
+    } catch (error) {
+      console.error('Failed to load rooms for add-room:', error);
+      showToast.error('Failed to load available rooms');
+    }
+  };
+
+  const handleConfirmAddRoom = async () => {
+    if (!selectedRoomId) {
+      showToast.error('Please select a room to add');
+      return;
+    }
+    try {
+      setAddingRoom(true);
+      await hotel.bookings.addRoom(booking._id, { roomId: selectedRoomId });
+      showToast.success('Room added to booking');
+      setShowAddRoomModal(false);
+      setSelectedRoomId('');
+      if (onUpdate) {
+        onUpdate();
+      }
+      await fetchInvoiceData();
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error.message || 'Failed to add room';
+      showToast.error(message);
+    } finally {
+      setAddingRoom(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-slate-900 rounded-2xl w-full max-w-4xl border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
@@ -276,6 +317,15 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
             >
               {status.toUpperCase()}
             </span>
+            {canAddRoom && (
+              <button
+                onClick={handleOpenAddRoom}
+                className="flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+                Add Room
+              </button>
+            )}
             <button
               onClick={onClose}
               className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
@@ -541,6 +591,57 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
           </button>
         </div>
       </div>
+
+      {/* Add Room Modal */}
+      {showAddRoomModal && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-slate-900 rounded-2xl border border-slate-700 p-5 w-full max-w-md space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-lg font-semibold text-white">Add Room to Booking</h4>
+              <button
+                onClick={() => setShowAddRoomModal(false)}
+                className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-400">
+              Select an available room to attach to this booking. Charges will be calculated for the remaining stay.
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Room</label>
+              <select
+                value={selectedRoomId}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              >
+                <option value="">Select a room...</option>
+                {availableRooms.map((room) => (
+                  <option key={room._id} value={room._id}>
+                    {room.roomNumber} — {room.type} — ₹{room.pricePerNight.toLocaleString()}/night
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setShowAddRoomModal(false)}
+                disabled={addingRoom}
+                className="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmAddRoom}
+                disabled={addingRoom || !selectedRoomId}
+                className="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl transition-colors disabled:opacity-50 min-h-[44px] flex items-center justify-center gap-2"
+              >
+                {addingRoom ? 'Adding...' : 'Add Room'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Record Payment Modal */}
       {showPaymentModal && (

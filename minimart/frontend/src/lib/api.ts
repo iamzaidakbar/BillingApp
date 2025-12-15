@@ -250,6 +250,10 @@ const hotelApi = {
       const response = await api.get<ApiResponse<any>>(`/hotel/bookings/${id}/invoice`);
       return response.data.data;
     },
+    addRoom: async (id: string, data: { roomId: string }): Promise<Booking> => {
+      const response = await api.post<ApiResponse<Booking>>(`/hotel/bookings/${id}/add-room`, data);
+      return response.data.data;
+    },
     addPayment: async (id: string, data: { amount: number; method: string; notes?: string }): Promise<Booking> => {
       const response = await api.post<ApiResponse<{ booking: Booking }>>(`/hotel/bookings/${id}/add-payment`, data);
       return response.data.data.booking;

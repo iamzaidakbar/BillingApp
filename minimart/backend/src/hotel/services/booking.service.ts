@@ -689,6 +689,112 @@ export const bookingService = {
   },
 
   /**
+   * Add an additional room to an existing active booking (multi-room support)
+   */
+  async addRoomToBooking(bookingId: string, roomId: string): Promise<IBookingDocument> {
+    const booking = await Booking.findById(bookingId).lean() as unknown as IBookingDocument;
+
+    if (!booking) {
+      throw new Error('Booking not found');
+    }
+
+    if (booking.status !== 'ACTIVE' || booking.checkOutDate) {
+      throw new Error('Can only add rooms to active bookings');
+    }
+
+    // Normalize existing room ids and ensure room is not already part of this booking
+    const existingRoomIds = getRoomIds(booking);
+    if (existingRoomIds.some((id) => id.toString() === roomId)) {
+      throw new Error('Room is already attached to this booking');
+    }
+
+    // Validate room
+    const room = await Room.findById(roomId).lean();
+    if (!room) {
+      throw new Error('Room not found');
+    }
+    if (room.status !== 'available') {
+      throw new Error('Room is not available');
+    }
+
+    // Ensure no other active booking is already using this room
+    const conflictingBooking = await Booking.findOne({
+      _id: { $ne: bookingId },
+      checkOutDate: null,
+      $or: [
+        { roomId },
+        { roomIds: roomId },
+      ],
+    }).lean();
+
+    if (conflictingBooking) {
+      throw new Error('Room already has an active booking');
+    }
+
+    // Determine remaining nights from "now" until expected checkout
+    const now = new Date();
+    let expectedCheckOutAt: Date;
+    if (booking.expectedCheckOutAt) {
+      expectedCheckOutAt = new Date(booking.expectedCheckOutAt);
+    } else {
+      // Fallback for very old bookings: derive from intended nights
+      const checkIn = new Date(booking.checkInDate);
+      expectedCheckOutAt = new Date(checkIn);
+      const nights = booking.intendedNights && booking.intendedNights > 0
+        ? booking.intendedNights
+        : 1;
+      expectedCheckOutAt.setDate(expectedCheckOutAt.getDate() + nights);
+    }
+
+    const dayMs = 1000 * 60 * 60 * 24;
+    let remainingNights = 1;
+    if (expectedCheckOutAt > now) {
+      const diffTime = expectedCheckOutAt.getTime() - now.getTime();
+      remainingNights = Math.max(1, Math.ceil(diffTime / dayMs));
+    }
+
+    // Additional base room charge only for remaining nights for this new room
+    const additionalBaseCharge = remainingNights * (room.pricePerNight || 0);
+
+    const currentBaseRoomCharge = booking.baseRoomCharge || 0;
+    const currentExtraCharges = booking.extraCharges || 0;
+    const currentPosCharges = booking.posCharges || 0;
+    const currentAmountPaid = booking.amountPaid || 0;
+
+    const newBaseRoomCharge = currentBaseRoomCharge + additionalBaseCharge;
+    const newTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
+    const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+    const updatedBooking = await Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        $set: {
+          baseRoomCharge: newBaseRoomCharge,
+          totalAmount: newTotalAmount,
+          balanceDue: newBalanceDue,
+        },
+        $addToSet: {
+          roomIds: new Types.ObjectId(roomId),
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('customerId', 'fullName phone email adhaarNumber')
+      .populate('roomId', 'roomNumber type pricePerNight')
+      .populate('roomIds', 'roomNumber type pricePerNight')
+      .lean() as unknown as IBookingDocument;
+
+    if (!updatedBooking) {
+      throw new Error('Failed to update booking');
+    }
+
+    // Mark the new room as occupied
+    await Room.findByIdAndUpdate(roomId, { status: 'occupied' });
+
+    return updatedBooking;
+  },
+
+  /**
    * Early Checkout - Adjust room charges based on actual stay duration
    * Does NOT complete checkout, only adjusts charges
    */

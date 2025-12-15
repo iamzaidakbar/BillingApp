@@ -105,6 +105,13 @@ router.post('/:id/rate-stay', validateObjectId('id'), bookingController.rateStay
 router.post('/:id/cancel', authMiddleware, validateObjectId('id'), bookingController.cancelBooking);
 
 /**
+ * @route   POST /api/hotel/bookings/:id/add-room
+ * @desc    Attach an additional room to an existing active booking
+ * @access  Protected (JWT, Admin only)
+ */
+router.post('/:id/add-room', authMiddleware, validateObjectId('id'), bookingController.addRoom);
+
+/**
  * @route   PUT /api/hotel/bookings/:id/edit
  * @desc    Edit booking (Admin only)
  * @access  Protected (JWT, Admin only)

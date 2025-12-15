@@ -252,6 +252,45 @@ export const bookingController = {
   },
 
   /**
+   * POST /api/hotel/bookings/:id/add-room
+   * Attach an additional room to an existing active booking
+   */
+  async addRoom(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { roomId } = req.body as { roomId?: string };
+
+      if (!roomId) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'Room ID is required',
+        });
+        return;
+      }
+
+      const booking = await bookingService.addRoomToBooking(id, roomId);
+
+      res.json({
+        success: true,
+        data: booking,
+        message: 'Room added to booking successfully',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to add room to booking';
+      const statusCode = message.includes('not found') || message.includes('only') || message.includes('already')
+        ? 400
+        : 500;
+
+      res.status(statusCode).json({
+        success: false,
+        error: statusCode === 400 ? 'Validation Error' : 'Server Error',
+        message,
+      });
+    }
+  },
+
+  /**
    * POST /api/hotel/bookings/reschedule
    * Reschedule a booking
    */
