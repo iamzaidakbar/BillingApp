@@ -72,12 +72,12 @@ export function ItemsPage() {
 
   const handleDeleteConfirm = async () => {
     if (!itemToDelete) return;
-    try {
+      try {
       await deleteItem(itemToDelete._id);
       setShowDeleteConfirm(false);
       setItemToDelete(null);
-    } catch {
-      // Error is handled in the hook
+      } catch {
+        // Error is handled in the hook
     }
   };
 

@@ -528,8 +528,8 @@ export const bookingService = {
       const legacyRoomId = (booking.roomId as any)?._id || booking.roomId;
       const legacyRoom = await Room.findById(legacyRoomId).lean();
       if (!legacyRoom) {
-        throw new Error('Room not found');
-      }
+      throw new Error('Room not found');
+    }
       rooms = [legacyRoom];
     }
 
@@ -624,12 +624,12 @@ export const bookingService = {
 
     // Create cleaning required notifications for each room
     for (const room of rooms as any[]) {
-      await createNotification(
-        'cleaning_required',
-        `Room ${room.roomNumber} requires cleaning after checkout.`,
-        'warning',
+    await createNotification(
+      'cleaning_required',
+      `Room ${room.roomNumber} requires cleaning after checkout.`,
+      'warning',
         { roomId: room._id.toString(), bookingId: booking._id.toString() }
-      );
+    );
     }
 
     // Update customer's totalSpent
@@ -920,7 +920,7 @@ export const bookingService = {
       const legacyRoomId = (booking.roomId as any)?._id || booking.roomId;
       const legacyRoom = await Room.findById(legacyRoomId).lean();
       if (!legacyRoom) {
-        throw new Error('Room not found');
+      throw new Error('Room not found');
       }
       rooms = [legacyRoom];
     }

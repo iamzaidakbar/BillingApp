@@ -94,8 +94,8 @@ export const invoiceService = {
       : [];
 
     const roomCharges = populatedRooms.map((room) => ({
-      date: checkInDate,
-      nights: numberOfNights,
+        date: checkInDate,
+        nights: numberOfNights,
       pricePerNight: room.pricePerNight,
       total: numberOfNights * room.pricePerNight,
     }));

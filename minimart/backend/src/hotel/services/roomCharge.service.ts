@@ -1,8 +1,9 @@
 import Booking from '../models/Booking';
 import Item from '../../models/Item';
 import itemService from '../../services/item.service';
-import { AddRoomChargeDTO } from '../../types/hotel.types';
-import { IBookingDocument } from '../../types/hotel.types';
+import Sale from '../../models/Sale';
+import { AddRoomChargeDTO, IBookingDocument } from '../../types/hotel.types';
+import { ISaleItem, IPayment } from '../../types/sale.types';
 
 export const roomChargeService = {
   /**
@@ -132,8 +133,63 @@ export const roomChargeService = {
       throw new Error('Failed to update booking');
     }
 
-    // Note: We no longer update customer source since Hotel and MiniMart customers are separate
-    // Room charges are just added to the booking, but don't affect customer categorization
+    // Also create a MiniMart Sale & Purchase so that "Purchases" and sales reports include this room charge.
+    try {
+      // Build sale items from the charged items and DB items
+      const saleItems: ISaleItem[] = data.items.map((chargeItem) => {
+        const dbItem = itemMap.get(chargeItem.name)!;
+        return {
+          itemId: dbItem._id,
+          name: dbItem.name,
+          qty: chargeItem.qty,
+          unitPrice: chargeItem.price,
+          lineTotal: chargeItem.total,
+        };
+      });
+
+      const subtotal = data.total;
+      const taxTotal = 0;
+      const discount = 0;
+      const total = data.total;
+
+      const payments: IPayment[] = [
+        {
+          method: 'OTHER',
+          amount: total,
+          reference: `ROOM-${booking._id.toString()}`,
+        },
+      ];
+
+      const invoiceNumber = `RM-${Date.now()}-${Math.floor(Math.random() * 100000)
+        .toString()
+        .padStart(5, '0')}`;
+
+      const sale = new Sale({
+        invoiceNumber,
+        items: saleItems,
+        subtotal,
+        taxTotal,
+        discount,
+        total,
+        paymentMethod: 'OTHER',
+        payments,
+        changeGiven: 0,
+        customerName: data.customerName.trim(),
+      });
+
+      const savedSale = await sale.save();
+
+      // Create a Purchase record linked to this sale
+      try {
+        const purchaseService = (await import('../../services/purchase.service')).default;
+        await purchaseService.createFromSale(savedSale);
+      } catch (purchaseError) {
+        console.error('[ROOM_CHARGE] Failed to create purchase from room charge sale:', purchaseError);
+      }
+    } catch (saleError) {
+      // Do not fail the room charge if MiniMart sale/purchase creation fails
+      console.error('[ROOM_CHARGE] Failed to create MiniMart sale for room charge:', saleError);
+    }
 
     return updatedBooking;
   },

@@ -450,10 +450,10 @@ export function CheckInPage() {
               {formData.expectedCheckOutAt && intendedNights > 0 && (
                 <div className="mt-2 space-y-1 text-sm">
                   <p className="text-emerald-400 flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
+                  <Clock className="w-4 h-4" />
                     Staying for {intendedNights} night
                     {intendedNights !== 1 ? 's' : ''}
-                  </p>
+                </p>
                   {selectedRooms.length > 0 && (
                     <p className="text-slate-400">
                       {selectedRooms.length} room

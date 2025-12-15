@@ -62,12 +62,12 @@ export function CategoriesPage() {
 
   const handleDeleteConfirm = async () => {
     if (!categoryToDelete) return;
-    try {
+      try {
       await deleteCategory(categoryToDelete._id);
       setShowDeleteConfirm(false);
       setCategoryToDelete(null);
-    } catch {
-      // Error is handled in the hook
+      } catch {
+        // Error is handled in the hook
     }
   };
 

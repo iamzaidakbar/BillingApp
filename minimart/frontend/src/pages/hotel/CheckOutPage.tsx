@@ -228,8 +228,8 @@ export function CheckOutPage() {
     const query = searchQuery.toLowerCase();
     const customerName =
       typeof booking.customerId === 'object' && booking.customerId !== null
-        ? booking.customerId.fullName || ''
-        : '';
+      ? booking.customerId.fullName || '' 
+      : '';
 
     // Support multi-room search by checking all populated room numbers if available
     const roomNumbers: string[] = [];
