@@ -5,6 +5,7 @@ import ItemForm from '../components/Item/ItemForm';
 import useItems from '../hooks/useItems';
 import useCategories from '../hooks/useCategories';
 import { Item, CreateItemDTO, UpdateItemDTO } from '../types';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
 export function ItemsPage() {
   const {
@@ -26,6 +27,8 @@ export function ItemsPage() {
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [showInactive, setShowInactive] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<Item | null>(null);
 
   useEffect(() => {
     fetchItems();
@@ -62,13 +65,19 @@ export function ItemsPage() {
     }
   };
 
-  const handleDelete = async (item: Item) => {
-    if (window.confirm(`Are you sure you want to delete "${item.name}"?`)) {
-      try {
-        await deleteItem(item._id);
-      } catch {
-        // Error is handled in the hook
-      }
+  const handleDeleteClick = (item: Item) => {
+    setItemToDelete(item);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!itemToDelete) return;
+    try {
+      await deleteItem(itemToDelete._id);
+      setShowDeleteConfirm(false);
+      setItemToDelete(null);
+    } catch {
+      // Error is handled in the hook
     }
   };
 
@@ -166,7 +175,7 @@ export function ItemsPage() {
       <ItemList
         items={filteredItems}
         onEdit={handleOpenEdit}
-        onDelete={handleDelete}
+        onDelete={handleDeleteClick}
         isLoading={itemsLoading && items.length === 0}
       />
 
@@ -180,6 +189,20 @@ export function ItemsPage() {
           isLoading={itemsLoading}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Item"
+        message={itemToDelete ? `Are you sure you want to delete "${itemToDelete.name}"? This action cannot be undone.` : ''}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+          setItemToDelete(null);
+        }}
+        variant="danger"
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
     </div>
   );
 }

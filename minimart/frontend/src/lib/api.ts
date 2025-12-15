@@ -9,8 +9,11 @@ const BASE_URL =
     ? 'http://localhost:4000/api' // Local backend
     : import.meta.env.VITE_API_URL || 'http://localhost:4000/api'; // Production or fallback
 
-console.log('🌐 API Base URL:', BASE_URL);
-console.log('📍 Hostname:', window.location.hostname);
+// Log API URL only in development
+if (import.meta.env.DEV) {
+  console.log('🌐 API Base URL:', BASE_URL);
+  console.log('📍 Hostname:', window.location.hostname);
+}
 
 const api = axios.create({
   baseURL: BASE_URL,

@@ -60,10 +60,14 @@ export async function uploadImageToCloudinary(
       throw new Error('Upload succeeded but no URL was returned');
     }
 
-    console.log('[CLOUDINARY] ✅ Image uploaded successfully:', data.secure_url);
+    if (import.meta.env.DEV) {
+      console.log('[CLOUDINARY] ✅ Image uploaded successfully:', data.secure_url);
+    }
     return data.secure_url;
   } catch (error) {
-    console.error('[CLOUDINARY] ❌ Upload error:', error);
+    if (import.meta.env.DEV) {
+      console.error('[CLOUDINARY] ❌ Upload error:', error);
+    }
     throw error instanceof Error ? error : new Error('Failed to upload image to Cloudinary');
   }
 }

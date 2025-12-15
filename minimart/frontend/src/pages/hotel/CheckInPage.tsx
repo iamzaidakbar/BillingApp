@@ -7,12 +7,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 import { Select } from '../../components/ui/Select';
 import { RoomSelector } from '../../components/hotel/RoomSelector';
+import { normalizeId } from '../../utils/helpers';
 
 export function CheckInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState<Omit<CheckInDTO, 'expectedCheckOutAt'> & { expectedCheckOutAt: string }>({
     customerId: undefined,
@@ -246,21 +248,22 @@ export function CheckInPage() {
             </div>
 
             {useExistingCustomer ? (
-              <Select
-                value={formData.customerId || ''}
-                onChange={async (customerId) => {
-                  setFormData({ ...formData, customerId });
+              <div className="relative">
+                <Select
+                  value={formData.customerId || ''}
+                  onChange={async (customerId) => {
+                    setFormData({ ...formData, customerId });
                   
                   // Auto-fill ID proof from customer's most recent booking
                   if (customerId) {
+                    setLoadingBookings(true);
                     try {
-                      // Fetch all bookings for this customer
+                      // TODO: Optimize - Create backend endpoint GET /hotel/bookings?customerId=xxx
+                      // For now, fetch all bookings and filter client-side
                       const allBookings = await hotel.bookings.getAll();
                       const customerBookings = allBookings
                         .filter((booking) => {
-                          const bookingCustomerId = typeof booking.customerId === 'object' 
-                            ? booking.customerId._id?.toString() || booking.customerId._id
-                            : booking.customerId?.toString() || booking.customerId;
+                          const bookingCustomerId = normalizeId(booking.customerId);
                           return bookingCustomerId === customerId;
                         })
                         .sort((a, b) => {
@@ -281,8 +284,12 @@ export function CheckInPage() {
                         }
                       }
                     } catch (error) {
-                      console.error('Failed to fetch customer bookings:', error);
+                      if (import.meta.env.DEV) {
+                        console.error('Failed to fetch customer bookings:', error);
+                      }
                       // Continue without auto-fill if there's an error
+                    } finally {
+                      setLoadingBookings(false);
                     }
                   } else {
                     // Clear ID proof when customer is deselected
@@ -298,11 +305,18 @@ export function CheckInPage() {
                   value: customer._id,
                   label: `${customer.fullName} - ${customer.phone}`,
                 }))}
-                placeholder="Select customer..."
+                placeholder={loadingBookings ? "Loading bookings..." : "Select customer..."}
                 icon={<UserCheck className="w-5 h-5 text-slate-400" />}
                 searchable={true}
                 required
+                disabled={loadingBookings}
               />
+              {loadingBookings && (
+                <div className="absolute right-12 top-1/2 -translate-y-1/2">
+                  <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
+            </div>
           ) : (
             <div className="space-y-3">
               <div className="relative">

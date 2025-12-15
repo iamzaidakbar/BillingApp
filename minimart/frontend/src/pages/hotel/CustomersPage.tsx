@@ -5,6 +5,7 @@ import { Customer, CreateCustomerDTO, Booking } from '../../types/hotel';
 import { MiniMartCustomer, CreateMiniMartCustomerDTO } from '../../types/minimart';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 type TabType = 'hotel' | 'minimart';
 
@@ -28,6 +29,8 @@ export function CustomersPage() {
   });
   const [hoveredRating, setHoveredRating] = useState(0);
   const [addingRating, setAddingRating] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [customerToDelete, setCustomerToDelete] = useState<Customer | MiniMartCustomer | null>(null);
   const [formData, setFormData] = useState<CreateCustomerDTO | CreateMiniMartCustomerDTO>({
     fullName: '',
     phone: '',
@@ -268,19 +271,24 @@ export function CustomersPage() {
     }
   };
 
-  const handleDelete = async (customer: Customer | MiniMartCustomer) => {
-    if (!window.confirm(`Are you sure you want to delete ${customer.fullName}?`)) {
-      return;
-    }
+  const handleDeleteClick = (customer: Customer | MiniMartCustomer) => {
+    setCustomerToDelete(customer);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!customerToDelete) return;
 
     try {
       if (activeTab === 'hotel') {
-        await hotel.customers.delete(customer._id);
+        await hotel.customers.delete(customerToDelete._id);
       } else {
-        await minimart.customers.delete(customer._id);
+        await minimart.customers.delete(customerToDelete._id);
       }
       showToast.success('Customer deleted successfully');
       await fetchCustomers();
+      setShowDeleteConfirm(false);
+      setCustomerToDelete(null);
     } catch (error: any) {
       const message = error.response?.data?.message || error.message || 'Failed to delete customer';
       showToast.error(message);
@@ -518,7 +526,7 @@ export function CustomersPage() {
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDelete(customer)}
+                          onClick={() => handleDeleteClick(customer)}
                           className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
                           title="Delete"
                         >
@@ -767,6 +775,20 @@ export function CustomersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Customer"
+        message={customerToDelete ? `Are you sure you want to delete ${customerToDelete.fullName}? This action cannot be undone.` : ''}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+          setCustomerToDelete(null);
+        }}
+        variant="danger"
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
     </div>
   );
 }

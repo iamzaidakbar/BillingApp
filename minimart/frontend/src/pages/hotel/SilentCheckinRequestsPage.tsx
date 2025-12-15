@@ -4,6 +4,7 @@ import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import SilentCheckinApprovalModal from '../../components/hotel/SilentCheckinApprovalModal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 interface SilentCheckinRequest {
   _id: string;
@@ -28,6 +29,8 @@ export function SilentCheckinRequestsPage() {
   const [selectedRequest, setSelectedRequest] = useState<SilentCheckinRequest | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [showAadhaarModal, setShowAadhaarModal] = useState(false);
+  const [showRejectConfirm, setShowRejectConfirm] = useState(false);
+  const [requestToReject, setRequestToReject] = useState<string | null>(null);
   const [selectedAadhaarImages, setSelectedAadhaarImages] = useState<{ frontUrl?: string; backUrl?: string } | null>(null);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
@@ -53,15 +56,20 @@ export function SilentCheckinRequestsPage() {
     setShowApprovalModal(true);
   };
 
-  const handleReject = async (id: string) => {
-    if (!window.confirm('Are you sure you want to reject this request?')) {
-      return;
-    }
+  const handleRejectClick = (id: string) => {
+    setRequestToReject(id);
+    setShowRejectConfirm(true);
+  };
+
+  const handleRejectConfirm = async () => {
+    if (!requestToReject) return;
 
     try {
-      await hotel.silentCheckin.reject(id);
+      await hotel.silentCheckin.reject(requestToReject);
       showToast.success('Request rejected');
       fetchRequests();
+      setShowRejectConfirm(false);
+      setRequestToReject(null);
     } catch (error: any) {
       showToast.error(error?.response?.data?.message || 'Failed to reject request');
     }
@@ -223,7 +231,7 @@ export function SilentCheckinRequestsPage() {
                           <CheckCircle className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleReject(request._id)}
+                          onClick={() => handleRejectClick(request._id)}
                           className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
                           title="Reject"
                         >
@@ -343,6 +351,20 @@ export function SilentCheckinRequestsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={showRejectConfirm}
+        title="Reject Request"
+        message="Are you sure you want to reject this silent check-in request? This action cannot be undone."
+        onConfirm={handleRejectConfirm}
+        onCancel={() => {
+          setShowRejectConfirm(false);
+          setRequestToReject(null);
+        }}
+        variant="danger"
+        confirmText="Reject"
+        cancelText="Cancel"
+      />
     </div>
   );
 }

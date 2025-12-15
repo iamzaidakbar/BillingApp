@@ -4,6 +4,7 @@ import CategoryList from '../components/Category/CategoryList';
 import CategoryForm from '../components/Category/CategoryForm';
 import useCategories from '../hooks/useCategories';
 import { Category, CreateCategoryDTO, UpdateCategoryDTO } from '../types';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
 export function CategoriesPage() {
   const {
@@ -19,6 +20,8 @@ export function CategoriesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [showInactive, setShowInactive] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
 
   useEffect(() => {
     fetchCategories();
@@ -52,13 +55,19 @@ export function CategoriesPage() {
     }
   };
 
-  const handleDelete = async (category: Category) => {
-    if (window.confirm(`Are you sure you want to delete "${category.name}"?`)) {
-      try {
-        await deleteCategory(category._id);
-      } catch {
-        // Error is handled in the hook
-      }
+  const handleDeleteClick = (category: Category) => {
+    setCategoryToDelete(category);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!categoryToDelete) return;
+    try {
+      await deleteCategory(categoryToDelete._id);
+      setShowDeleteConfirm(false);
+      setCategoryToDelete(null);
+    } catch {
+      // Error is handled in the hook
     }
   };
 
@@ -122,7 +131,7 @@ export function CategoriesPage() {
       <CategoryList
         categories={filteredCategories}
         onEdit={handleOpenEdit}
-        onDelete={handleDelete}
+        onDelete={handleDeleteClick}
         isLoading={loading && categories.length === 0}
       />
 
@@ -135,6 +144,20 @@ export function CategoriesPage() {
           isLoading={loading}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Category"
+        message={categoryToDelete ? `Are you sure you want to delete "${categoryToDelete.name}"? This action cannot be undone.` : ''}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+          setCategoryToDelete(null);
+        }}
+        variant="danger"
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
     </div>
   );
 }
