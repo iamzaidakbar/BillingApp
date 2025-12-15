@@ -12,9 +12,9 @@ export function DateFilter({ label, value, onChange }: DateFilterProps) {
   return (
     <DatePickerComponent
       label={label}
-      value={value}
+          value={value}
       onChange={onChange}
-    />
+        />
   );
 }
 

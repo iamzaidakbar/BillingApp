@@ -68,9 +68,11 @@ export const invoiceService = {
     const booking = await Booking.findById(bookingId)
       .populate('customerId')
       .populate('roomId')
+      .populate('roomIds')
       .lean() as unknown as IBookingDocument & {
         customerId: any;
         roomId: any;
+        roomIds?: any[];
       };
 
     if (!booking) {
@@ -84,15 +86,19 @@ export const invoiceService = {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     const numberOfNights = Math.max(1, diffDays);
 
-    // Room charges (single entry for the stay)
-    const roomCharges = [
-      {
-        date: checkInDate,
-        nights: numberOfNights,
-        pricePerNight: booking.roomId.pricePerNight,
-        total: numberOfNights * booking.roomId.pricePerNight,
-      },
-    ];
+    // Room charges (support multi-room bookings)
+    const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+      ? booking.roomIds
+      : booking.roomId
+      ? [booking.roomId]
+      : [];
+
+    const roomCharges = populatedRooms.map((room) => ({
+      date: checkInDate,
+      nights: numberOfNights,
+      pricePerNight: room.pricePerNight,
+      total: numberOfNights * room.pricePerNight,
+    }));
 
     // MiniMart charges (from roomCharges array)
     const miniMartCharges = (booking.roomCharges || []).map((charge) => ({
@@ -134,9 +140,10 @@ export const invoiceService = {
         numberOfGuests: booking.numberOfGuests,
       },
       room: {
-        roomNumber: booking.roomId.roomNumber,
-        type: booking.roomId.type,
-        pricePerNight: booking.roomId.pricePerNight,
+        // For backward compatibility, keep a primary room representation
+        roomNumber: populatedRooms[0]?.roomNumber || booking.roomId?.roomNumber,
+        type: populatedRooms[0]?.type || booking.roomId?.type,
+        pricePerNight: populatedRooms[0]?.pricePerNight || booking.roomId?.pricePerNight,
       },
       customer: {
         fullName: booking.customerId.fullName,

@@ -154,20 +154,20 @@ export function SilentCheckinFormPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-950 py-12 px-4">
       <div className="max-w-5xl mx-auto">
-        <div className="mb-6">
+          <div className="mb-6">
           <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2 mb-2">
             <LogIn className="w-7 h-7 text-emerald-400" />
             Guest Check-In Form
           </h1>
           <p className="text-sm text-slate-400">Please fill in your details to complete check-in</p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-3">
-            <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
-            <p className="text-sm text-red-400">{error}</p>
           </div>
-        )}
+
+          {error && (
+            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-3">
+              <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+              <p className="text-sm text-red-400">{error}</p>
+            </div>
+          )}
 
         <form onSubmit={handleSubmit} className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
           {/* Horizontal Grid Layout */}
@@ -181,92 +181,92 @@ export function SilentCheckinFormPage() {
 
               <div className="relative">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={formData.guestName}
-                  onChange={(e) => setFormData({ ...formData, guestName: e.target.value })}
-                  required
+              <input
+                type="text"
+                value={formData.guestName}
+                onChange={(e) => setFormData({ ...formData, guestName: e.target.value })}
+                required
                   placeholder="Full Name *"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
-                />
-              </div>
+              />
+            </div>
 
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <input
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  required
+              <input
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                required
                   placeholder="Phone Number *"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
-                />
-              </div>
+              />
+            </div>
 
               <div className="relative">
                 <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={formData.aadhaar}
-                  onChange={(e) => setFormData({ ...formData, aadhaar: e.target.value.replace(/\D/g, '').slice(0, 12) })}
-                  required
-                  maxLength={12}
+              <input
+                type="text"
+                value={formData.aadhaar}
+                onChange={(e) => setFormData({ ...formData, aadhaar: e.target.value.replace(/\D/g, '').slice(0, 12) })}
+                required
+                maxLength={12}
                   placeholder="Aadhaar Number (12 digits) *"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600 font-mono"
-                />
-              </div>
+              />
+            </div>
 
               <div className="relative">
                 <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <textarea
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  rows={3}
+              <textarea
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                rows={3}
                   placeholder="Address (optional)"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all resize-none min-h-[44px] hover:border-slate-600"
-                />
-              </div>
+              />
+            </div>
 
               <div className="relative">
                 <Users className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <input
-                  type="number"
-                  min="1"
-                  value={guestsInput}
-                  onChange={(e) => {
-                    const value = e.target.value;
+              <input
+                type="number"
+                min="1"
+                value={guestsInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setGuestsInput(value);
+                  if (value === '') {
+                    setFormData({ ...formData, noOfGuests: 1 });
+                  } else {
+                    const numValue = parseInt(value);
+                    if (!isNaN(numValue) && numValue >= 1) {
+                      setFormData({ ...formData, noOfGuests: numValue });
+                    }
+                  }
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (!value || value === '' || parseInt(value) < 1) {
+                    setGuestsInput('1');
+                    setFormData({ ...formData, noOfGuests: 1 });
+                  } else {
                     setGuestsInput(value);
-                    if (value === '') {
-                      setFormData({ ...formData, noOfGuests: 1 });
-                    } else {
-                      const numValue = parseInt(value);
-                      if (!isNaN(numValue) && numValue >= 1) {
-                        setFormData({ ...formData, noOfGuests: numValue });
-                      }
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const value = e.target.value;
-                    if (!value || value === '' || parseInt(value) < 1) {
-                      setGuestsInput('1');
-                      setFormData({ ...formData, noOfGuests: 1 });
-                    } else {
-                      setGuestsInput(value);
-                    }
-                  }}
-                  required
+                  }
+                }}
+                required
                   placeholder="Number of Guests *"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
-                />
-              </div>
+              />
+            </div>
 
               <div className="relative">
                 <FileText className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={formData.reason}
-                  onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                  required
+              <input
+                type="text"
+                value={formData.reason}
+                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                required
                   placeholder="Reason for Visit *"
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                 />
@@ -311,7 +311,7 @@ export function SilentCheckinFormPage() {
                     accept="image/jpeg,image/jpg,image/png"
                     onChange={(e) => handleFileChange('back', e.target.files?.[0] || null)}
                     className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-white hover:file:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
-                  />
+              />
                   {previewBack && (
                     <div className="mt-2">
                       <img 
@@ -325,7 +325,7 @@ export function SilentCheckinFormPage() {
                 <p className="text-xs text-slate-400 mt-1">Max size: 5MB (JPG, PNG only)</p>
               </div>
             </div>
-          </div>
+            </div>
 
           {/* Submit Button */}
           <div className="flex flex-col sm:flex-row gap-3 pt-6 mt-6 border-t border-slate-800">
@@ -352,7 +352,7 @@ export function SilentCheckinFormPage() {
               )}
             </button>
           </div>
-        </form>
+          </form>
       </div>
     </div>
   );

@@ -72,11 +72,27 @@ export function BookingsPage() {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((booking) => {
         const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
-        const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+        const primaryRoom = typeof booking.roomId === 'object' ? booking.roomId : null;
+
         const customerName = customer?.fullName?.toLowerCase() || '';
-        const roomNumber = room?.roomNumber?.toLowerCase() || '';
         const bookingId = booking._id.toLowerCase();
-        return customerName.includes(query) || roomNumber.includes(query) || bookingId.includes(query);
+
+        // Support multi-room search by checking all populated room numbers if available
+        const roomNumbers: string[] = [];
+        if (primaryRoom?.roomNumber) {
+          roomNumbers.push(primaryRoom.roomNumber.toLowerCase());
+        }
+        if (Array.isArray(booking.roomIds)) {
+          booking.roomIds.forEach((r: any) => {
+            if (r && typeof r === 'object' && r.roomNumber) {
+              roomNumbers.push(r.roomNumber.toLowerCase());
+            }
+          });
+        }
+
+        const matchesRoom = roomNumbers.some((rn) => rn.includes(query));
+
+        return customerName.includes(query) || matchesRoom || bookingId.includes(query);
       });
     }
 
@@ -367,6 +383,13 @@ export function BookingsPage() {
                 {filteredBookings.map((booking) => {
                   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
                   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+                  const extraRooms =
+                    Array.isArray(booking.roomIds) && booking.roomIds.length > 1
+                      ? booking.roomIds
+                          .slice(1)
+                          .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
+                          .filter(Boolean)
+                      : [];
                   const status = getBookingStatus(booking);
                   const balanceDue = calculateBalanceDue(booking);
                   // Fallback for old bookings
@@ -393,9 +416,30 @@ export function BookingsPage() {
                         <p className="text-xs text-slate-500">{customer?.phone || ''}</p>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4">
-                        <span className="text-slate-300 text-sm">{room?.roomNumber || 'N/A'}</span>
-                        {room && (
-                          <span className="text-xs text-slate-500 ml-1">({room.type})</span>
+                        {room ? (
+                          <div className="flex flex-col">
+                            <span className="text-slate-300 text-sm">
+                              Room {room.roomNumber}
+                              {extraRooms.length > 0 && (
+                                <span className="text-xs text-slate-400 ml-1">
+                                  {' '}
+                                  +{extraRooms.length} more
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              {room.type}
+                              {extraRooms.length > 0 && (
+                                <span className="ml-1">
+                                  (
+                                  {[room.roomNumber, ...extraRooms].join(', ')}
+                                  )
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 text-sm">N/A</span>
                         )}
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4">

@@ -56,12 +56,12 @@ export function DateTimePicker({
           dateFormat={showTime ? 'dd MMM yyyy hh:mm aa' : 'dd MMM yyyy'}
           placeholderText={placeholder || (showTime ? 'Select date and time' : 'Select date')}
           className={`w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600 ${
-            !value ? 'text-slate-500' : 'text-white'
-          }`}
+          !value ? 'text-slate-500' : 'text-white'
+        }`}
           wrapperClassName="w-full"
           required={required}
-        />
-      </div>
+            />
+          </div>
       <style>{`
         .react-datepicker-wrapper {
           width: 100%;

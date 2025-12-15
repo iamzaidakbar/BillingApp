@@ -11,8 +11,8 @@ const BASE_URL =
 
 // Log API URL only in development
 if (import.meta.env.DEV) {
-  console.log('🌐 API Base URL:', BASE_URL);
-  console.log('📍 Hostname:', window.location.hostname);
+console.log('🌐 API Base URL:', BASE_URL);
+console.log('📍 Hostname:', window.location.hostname);
 }
 
 const api = axios.create({
@@ -375,6 +375,7 @@ const hotelApi = {
       return response.data.data;
     },
     approve: async (id: string, data: {
+      roomIds?: string[];
       roomId: string;
       expectedCheckOutAt: Date | string;
       pricePerNight?: number;

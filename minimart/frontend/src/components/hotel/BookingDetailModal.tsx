@@ -101,6 +101,13 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
 
   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+  const extraRooms =
+    Array.isArray(booking.roomIds) && booking.roomIds.length > 1
+      ? booking.roomIds
+          .slice(1)
+          .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
+          .filter(Boolean)
+      : [];
 
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleDateString('en-IN', {
@@ -245,7 +252,14 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-700 flex-shrink-0">
           <div>
-            <h3 className="text-xl font-semibold text-white">Booking — Room {room?.roomNumber || 'N/A'}</h3>
+            <h3 className="text-xl font-semibold text-white">
+              Booking — Room {room?.roomNumber || 'N/A'}
+              {extraRooms.length > 0 && (
+                <span className="text-sm text-slate-400 ml-2">
+                  (+{extraRooms.length} more)
+                </span>
+              )}
+            </h3>
             <p className="text-sm text-slate-400 mt-1">
               Guest: {customer?.fullName || 'N/A'} | Booking ID: {booking._id.slice(-8)}
             </p>

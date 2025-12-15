@@ -101,6 +101,9 @@ export interface StayRating {
 export interface Booking {
   _id: string;
   customerId: Customer | string;
+  // New multi-room field: preferred for all new bookings
+  roomIds?: Array<Room | string>;
+  // Legacy single-room field kept for backward compatibility.
   roomId: Room | string;
   checkInDate: string;
   expectedCheckOutAt?: string;
@@ -134,6 +137,9 @@ export interface Booking {
 export interface CheckInDTO {
   customerId?: string;
   customerData?: CreateCustomerDTO;
+  // New multi-room field. New clients should send this.
+  roomIds?: string[];
+  // Legacy single-room field for backward compatibility with older clients.
   roomId: string;
   expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   reasonForVisit?: string;
@@ -260,4 +266,3 @@ export interface HotelStats {
   hotelRevenueToday: number;
   activeBookingsCount: number;
 }
-

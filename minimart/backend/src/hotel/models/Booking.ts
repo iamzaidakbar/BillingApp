@@ -9,6 +9,17 @@ const BookingSchema = new Schema<IBookingDocument>(
       required: [true, 'Customer ID is required'],
       index: true,
     },
+    // New multi-room field: preferred for all new bookings
+    roomIds: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Room',
+        index: true,
+      },
+    ],
+    // Legacy single-room field kept for backward compatibility.
+    // New code should always use roomIds, but we continue to populate
+    // roomId (typically with the first room) so existing queries still work.
     roomId: {
       type: Schema.Types.ObjectId,
       ref: 'Room',
@@ -196,7 +207,7 @@ const BookingSchema = new Schema<IBookingDocument>(
   }
 );
 
-// Indexes (customerId and roomId already have index: true in schema definition above)
+// Indexes (customerId, roomId and roomIds already have index: true in schema definition above)
 BookingSchema.index({ checkInDate: 1 });
 BookingSchema.index({ paymentStatus: 1 });
 BookingSchema.index({ checkOutDate: 1 });

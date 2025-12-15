@@ -1,11 +1,26 @@
-import { useState, useRef, useEffect } from 'react';
-import { Building2, Search, Check, BedSingle, BedDouble, Sparkles, Users, ChevronDown } from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { Building2, Search, Check, BedSingle, BedDouble, Sparkles, Users, ChevronDown, X } from 'lucide-react';
 import { Room } from '../../types/hotel';
 
 interface RoomSelectorProps {
   rooms: Room[];
-  value: string;
-  onChange: (roomId: string) => void;
+  /**
+   * Selected room IDs.
+   * - Single-select mode: string
+   * - Multi-select mode: string[]
+   */
+  value: string | string[];
+  /**
+   * Change handler.
+   * - Single-select mode: emits string
+   * - Multi-select mode: emits string[]
+   */
+  onChange: (value: string | string[]) => void;
+  /**
+   * When true, enables multi-select mode.
+   * When false/omitted, behaves like legacy single-select.
+   */
+  multiple?: boolean;
   placeholder?: string;
   required?: boolean;
   label?: string;
@@ -49,6 +64,7 @@ export function RoomSelector({
   rooms,
   value,
   onChange,
+  multiple = false,
   placeholder = 'Select a room...',
   required = false,
   label,
@@ -57,7 +73,19 @@ export function RoomSelector({
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const selectedRoom = rooms.find((room) => room._id === value);
+  const selectedIds = useMemo(
+    () => (Array.isArray(value) ? value : value ? [value] : []),
+    [value]
+  );
+
+  const selectedRooms = useMemo(
+    () => rooms.filter((room) => selectedIds.includes(room._id)),
+    [rooms, selectedIds]
+  );
+
+  const selectedRoom = !multiple
+    ? rooms.find((room) => room._id === (Array.isArray(value) ? value[0] : value))
+    : undefined;
 
   // Close on outside click
   useEffect(() => {
@@ -96,9 +124,23 @@ export function RoomSelector({
     : rooms;
 
   const handleSelect = (roomId: string) => {
-    onChange(roomId);
-    setIsOpen(false);
-    setSearchQuery('');
+    if (multiple) {
+      const isSelected = selectedIds.includes(roomId);
+      const next = isSelected
+        ? selectedIds.filter((id) => id !== roomId)
+        : [...selectedIds, roomId];
+      onChange(next);
+      // In multi-select mode, keep dropdown open to allow more selections
+      setSearchQuery('');
+    } else {
+      onChange(roomId);
+      setIsOpen(false);
+      setSearchQuery('');
+    }
+  };
+
+  const handleClearAll = () => {
+    onChange(multiple ? [] : '');
   };
 
   return (
@@ -114,26 +156,72 @@ export function RoomSelector({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full pl-12 pr-10 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] text-left hover:border-slate-600 ${
-          !value ? 'text-slate-500' : 'text-white'
+          selectedIds.length === 0 ? 'text-slate-500' : 'text-white'
         }`}
       >
         <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none z-10" />
         <span className="block truncate">
-          {selectedRoom ? (
+          {multiple ? (
+            selectedRooms.length > 0 ? (
+              <span className="flex items-center flex-wrap gap-2">
+                {selectedRooms.slice(0, 3).map((room) => (
+                  <span
+                    key={room._id}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${getRoomTypeColor(
+                      room.type
+                    )}`}
+                  >
+                    {getRoomTypeIcon(room.type)}
+                    <span>{room.roomNumber}</span>
+                  </span>
+                ))}
+                {selectedRooms.length > 3 && (
+                  <span className="text-xs text-slate-400">
+                    +{selectedRooms.length - 3} more
+                  </span>
+                )}
+              </span>
+            ) : (
+              placeholder
+            )
+          ) : selectedRoom ? (
             <span className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-md text-xs font-medium border ${getRoomTypeColor(selectedRoom.type)}`}>
+              <span
+                className={`px-2 py-0.5 rounded-md text-xs font-medium border ${getRoomTypeColor(
+                  selectedRoom.type
+                )}`}
+              >
                 {getRoomTypeIcon(selectedRoom.type)}
                 <span className="ml-1">{selectedRoom.roomNumber}</span>
               </span>
               <span className="text-slate-300">
-                {formatRoomType(selectedRoom.type)} • ₹{selectedRoom.pricePerNight.toLocaleString()}/night
+                {formatRoomType(selectedRoom.type)} • ₹
+                {selectedRoom.pricePerNight.toLocaleString()}/night
               </span>
             </span>
           ) : (
             placeholder
           )}
         </span>
-        <ChevronDown className={`absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        {/* Clear button in multi-select mode */}
+        {multiple && selectedIds.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClearAll();
+            }}
+            className="absolute right-9 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-200 hover:bg-slate-700 transition-colors"
+            aria-label="Clear selected rooms"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+        <ChevronDown
+          className={`absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none transition-transform ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
       </button>
 
       {/* Dropdown */}
@@ -172,13 +260,13 @@ export function RoomSelector({
                     type="button"
                     onClick={() => handleSelect(room._id)}
                     className={`group relative p-3 rounded-lg border-2 transition-all text-left ${
-                      value === room._id
+                      selectedIds.includes(room._id)
                         ? 'border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/20'
                         : 'border-slate-700 bg-slate-900/50 hover:border-slate-600 hover:bg-slate-900'
                     }`}
                   >
                     {/* Selected Indicator */}
-                    {value === room._id && (
+                    {selectedIds.includes(room._id) && (
                       <div className="absolute top-2 right-2">
                         <div className="w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center">
                           <Check className="w-3 h-3 text-white" />
@@ -198,9 +286,13 @@ export function RoomSelector({
 
                     {/* Room Type */}
                     <div className="mb-2">
-                      <p className={`text-sm font-medium ${
-                        value === room._id ? 'text-emerald-400' : 'text-slate-300'
-                      }`}>
+                      <p
+                        className={`text-sm font-medium ${
+                          selectedIds.includes(room._id)
+                            ? 'text-emerald-400'
+                            : 'text-slate-300'
+                        }`}
+                      >
                         {formatRoomType(room.type)} Room
                       </p>
                     </div>
@@ -209,13 +301,17 @@ export function RoomSelector({
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs text-slate-400 mb-0.5">Price per night</p>
-                        <p className={`text-lg font-bold ${
-                          value === room._id ? 'text-emerald-400' : 'text-white'
-                        }`}>
+                        <p
+                          className={`text-lg font-bold ${
+                            selectedIds.includes(room._id)
+                              ? 'text-emerald-400'
+                              : 'text-white'
+                          }`}
+                        >
                           ₹{room.pricePerNight.toLocaleString()}
                         </p>
                       </div>
-                      {value === room._id && (
+                      {selectedIds.includes(room._id) && (
                         <div className="text-emerald-400">
                           <Check className="w-5 h-5" />
                         </div>
@@ -223,7 +319,7 @@ export function RoomSelector({
                     </div>
 
                     {/* Hover Effect */}
-                    {value !== room._id && (
+                    {!selectedIds.includes(room._id) && (
                       <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-emerald-500/0 to-emerald-500/0 group-hover:from-emerald-500/5 group-hover:to-emerald-500/10 transition-all pointer-events-none" />
                     )}
                   </button>

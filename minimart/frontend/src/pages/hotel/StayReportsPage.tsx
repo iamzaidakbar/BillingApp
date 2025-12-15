@@ -147,18 +147,18 @@ export function StayReportsPage() {
           <div>
             <DatePickerComponent
               label="Start Date"
-              value={filters.startDate}
+                value={filters.startDate}
               onChange={(value) => handleFilterChange('startDate', value)}
               max={filters.endDate || undefined}
-            />
+              />
           </div>
           <div>
             <DatePickerComponent
               label="End Date"
-              value={filters.endDate}
+                value={filters.endDate}
               onChange={(value) => handleFilterChange('endDate', value)}
               min={filters.startDate || undefined}
-            />
+              />
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 mt-4">

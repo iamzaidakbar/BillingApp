@@ -115,6 +115,10 @@ export interface IStayRating {
 
 export interface IBooking {
   customerId: Types.ObjectId;
+  // New multi-room field: preferred for all new bookings
+  roomIds?: Types.ObjectId[];
+  // Legacy single-room field kept for backward compatibility.
+  // New bookings should still set this (e.g. first room) so old code works.
   roomId: Types.ObjectId;
   checkInDate: Date;
   expectedCheckOutAt: Date;
@@ -152,6 +156,9 @@ export interface IBookingDocument extends IBooking, Document {
 export interface CheckInDTO {
   customerId?: string; // Optional if creating new customer
   customerData?: CreateCustomerDTO; // Create customer if customerId not provided
+  // New multi-room field. New clients should send this.
+  roomIds?: string[];
+  // Legacy single-room field for backward compatibility with older clients.
   roomId: string;
   expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   reasonForVisit?: string;

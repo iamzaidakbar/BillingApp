@@ -226,16 +226,52 @@ export function CheckOutPage() {
 
   const filteredBookings = bookings.filter((booking) => {
     const query = searchQuery.toLowerCase();
-    const customerName = (typeof booking.customerId === 'object' && booking.customerId !== null) 
-      ? booking.customerId.fullName || '' 
-      : '';
-    const roomNumber = (typeof booking.roomId === 'object' && booking.roomId !== null) 
-      ? booking.roomId.roomNumber || '' 
-      : '';
-    return customerName.toLowerCase().includes(query) || roomNumber.toLowerCase().includes(query);
+    const customerName =
+      typeof booking.customerId === 'object' && booking.customerId !== null
+        ? booking.customerId.fullName || ''
+        : '';
+
+    // Support multi-room search by checking all populated room numbers if available
+    const roomNumbers: string[] = [];
+    if (typeof booking.roomId === 'object' && booking.roomId !== null && booking.roomId.roomNumber) {
+      roomNumbers.push(booking.roomId.roomNumber.toLowerCase());
+    }
+    if (Array.isArray(booking.roomIds)) {
+      booking.roomIds.forEach((r: any) => {
+        if (r && typeof r === 'object' && r.roomNumber) {
+          roomNumbers.push(r.roomNumber.toLowerCase());
+        }
+      });
+    }
+
+    const matchesRoom = roomNumbers.some((rn) => rn.includes(query));
+
+    return customerName.toLowerCase().includes(query) || matchesRoom;
   });
 
-  const selectedRoom = selectedBooking && (typeof selectedBooking.roomId === 'object' && selectedBooking.roomId !== null) ? selectedBooking.roomId : null;
+  const selectedRoom =
+    selectedBooking &&
+    typeof selectedBooking.roomId === 'object' &&
+    selectedBooking.roomId !== null
+      ? selectedBooking.roomId
+      : null;
+
+  // Support multi-room bookings: derive all populated rooms and total nightly rate
+  const selectedRooms =
+    selectedBooking &&
+    Array.isArray(selectedBooking.roomIds) &&
+    selectedBooking.roomIds.length > 0
+      ? (selectedBooking.roomIds.filter(
+          (r: any) => r && typeof r === 'object'
+        ) as any[])
+      : selectedRoom
+      ? [selectedRoom as any]
+      : [];
+
+  const totalNightlyRate = selectedRooms.reduce(
+    (sum, room: any) => sum + (room.pricePerNight || 0),
+    0
+  );
   
   // Use simple financial model with fallback for old bookings
   let totalAmount = selectedBooking?.totalAmount || 0;
@@ -277,8 +313,21 @@ export function CheckOutPage() {
           </div>
           <div className="space-y-2 max-h-[500px] overflow-y-auto">
             {filteredBookings.map((booking) => {
-              const customer = (typeof booking.customerId === 'object' && booking.customerId !== null) ? booking.customerId : null;
-              const room = (typeof booking.roomId === 'object' && booking.roomId !== null) ? booking.roomId : null;
+              const customer =
+                typeof booking.customerId === 'object' && booking.customerId !== null
+                  ? booking.customerId
+                  : null;
+              const room =
+                typeof booking.roomId === 'object' && booking.roomId !== null
+                  ? booking.roomId
+                  : null;
+              const extraRooms =
+                Array.isArray(booking.roomIds) && booking.roomIds.length > 1
+                  ? booking.roomIds
+                      .slice(1)
+                      .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
+                      .filter(Boolean)
+                  : [];
               return (
                 <button
                   key={booking._id}
@@ -292,7 +341,19 @@ export function CheckOutPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-white">{customer?.fullName || 'Unknown'}</p>
-                      <p className="text-sm text-slate-400">Room {room?.roomNumber || 'N/A'}</p>
+                      {room ? (
+                        <p className="text-sm text-slate-400">
+                          Room {room.roomNumber}
+                          {extraRooms.length > 0 && (
+                            <span className="text-xs text-slate-400 ml-1">
+                              {' '}
+                              +{extraRooms.length} more
+                            </span>
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-400">Room N/A</p>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500">
                       {new Date(booking.checkInDate).toLocaleDateString()}
@@ -311,8 +372,14 @@ export function CheckOutPage() {
               <h3 className="text-lg font-semibold text-white mb-4">Booking Details</h3>
               <div className="space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Room:</span>
-                  <span className="text-white font-medium">{selectedRoom.roomNumber}</span>
+                  <span className="text-slate-400">Room{selectedRooms.length > 1 ? 's' : ''}:</span>
+                  <span className="text-white font-medium">
+                    {selectedRooms.length > 0
+                      ? selectedRooms
+                          .map((room: any) => room.roomNumber)
+                          .join(', ')
+                      : selectedRoom.roomNumber}
+                  </span>
                 </div>
                 {selectedBooking && typeof selectedBooking.customerId === 'object' && (
                   <div className="flex justify-between">
@@ -335,8 +402,12 @@ export function CheckOutPage() {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Price per night:</span>
-                  <span className="text-white">₹{selectedRoom.pricePerNight.toLocaleString()}</span>
+                  <span className="text-slate-400">
+                    Price per night{selectedRooms.length > 1 ? ' (all rooms)' : ''}:
+                  </span>
+                  <span className="text-white">
+                    ₹{totalNightlyRate.toLocaleString()}
+                  </span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-800">
                   <span className="text-slate-300">Room Stay Total:</span>
@@ -698,9 +769,11 @@ export function CheckOutPage() {
                 <span className="text-white">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-400">New Room Charges:</span>
+                <span className="text-slate-400">
+                  New Room Charges{selectedRooms.length > 1 ? ' (all rooms)' : ''}:
+                </span>
                 <span className="text-emerald-400 font-medium">
-                  ₹{(calculateActualNights() * selectedRoom.pricePerNight).toLocaleString()}
+                  ₹{(calculateActualNights() * (totalNightlyRate || selectedRoom.pricePerNight)).toLocaleString()}
                 </span>
               </div>
               <div className="pt-2 border-t border-slate-700 mt-2">

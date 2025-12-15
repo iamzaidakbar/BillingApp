@@ -39,6 +39,8 @@ export function SilentCheckinApprovalModal({
   const [loading, setLoading] = useState(false);
   const [aadhaarVerified, setAadhaarVerified] = useState(false);
   const [formData, setFormData] = useState({
+    // New multi-room support: prefer roomIds, keep roomId for backward compatibility
+    roomIds: [] as string[],
     roomId: '',
     expectedCheckOutAt: '',
     pricePerNight: 0,
@@ -77,6 +79,7 @@ export function SilentCheckinApprovalModal({
       setImageErrors({});
       setZoomedImage(null);
       setFormData({
+        roomIds: [],
         roomId: '',
         expectedCheckOutAt: '',
         pricePerNight: 0,
@@ -104,20 +107,29 @@ export function SilentCheckinApprovalModal({
     }
   };
 
-  const handleRoomChange = (roomId: string) => {
-    const selectedRoom = rooms.find((r) => r._id === roomId);
+  const handleRoomChange = (value: string | string[]) => {
+    const roomIds = Array.isArray(value) ? value : value ? [value] : [];
+    const selectedFirst = rooms.find((r) => r._id === roomIds[0]);
     setFormData({
       ...formData,
-      roomId,
-      pricePerNight: selectedRoom?.pricePerNight || 0,
+      roomIds,
+      roomId: roomIds[0] || '',
+      pricePerNight: selectedFirst?.pricePerNight || 0,
     });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.roomId) {
-      showToast.error('Please select a room');
+    const roomIds =
+      formData.roomIds && formData.roomIds.length > 0
+        ? formData.roomIds
+        : formData.roomId
+        ? [formData.roomId]
+        : [];
+
+    if (roomIds.length === 0) {
+      showToast.error('Please select at least one room');
       return;
     }
 
@@ -136,7 +148,9 @@ export function SilentCheckinApprovalModal({
     try {
       setLoading(true);
       await hotel.silentCheckin.approve(request._id, {
-        roomId: formData.roomId,
+        roomIds,
+        // For backward compatibility, always send first selected room as roomId
+        roomId: roomIds[0],
         expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         pricePerNight: formData.pricePerNight || undefined,
         notes: formData.notes || undefined,
@@ -201,17 +215,17 @@ export function SilentCheckinApprovalModal({
                     <p className="text-xs text-slate-400">Phone</p>
                     <p className="text-sm font-medium text-white">{request.phone}</p>
                   </div>
-                </div>
+              </div>
 
                 <div className="flex items-center gap-3">
                   <Hash className="w-4 h-4 text-slate-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-400">Aadhaar</p>
                     <p className="text-sm font-medium text-white font-mono">{request.aadhaar}</p>
-                  </div>
-                </div>
+              </div>
+              </div>
 
-                {request.address && (
+              {request.address && (
                   <div className="flex items-start gap-3">
                     <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
@@ -234,85 +248,85 @@ export function SilentCheckinApprovalModal({
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-400">Reason for Visit</p>
                     <p className="text-sm text-white">{request.reason}</p>
-                  </div>
-                </div>
               </div>
+            </div>
+          </div>
 
-              {/* Aadhaar Images Display */}
-              {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) && (
-                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                  <div className="flex items-center justify-between mb-4">
+          {/* Aadhaar Images Display */}
+          {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) && (
+            <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+              <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-semibold text-white">Aadhaar Card Verification</h3>
-                    <span className="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Required</span>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    {request.aadhaarImages.frontUrl && (
-                      <div className="relative">
-                        <p className="text-xs text-slate-400 mb-2 font-medium">Front Side</p>
-                        <div className="relative group">
-                          {!imageErrors.front ? (
-                            <>
-                              <img
-                                src={getImageUrl(request.aadhaarImages.frontUrl)}
-                                alt="Aadhaar Front"
+                <span className="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Required</span>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                {request.aadhaarImages.frontUrl && (
+                  <div className="relative">
+                    <p className="text-xs text-slate-400 mb-2 font-medium">Front Side</p>
+                    <div className="relative group">
+                      {!imageErrors.front ? (
+                        <>
+                          <img
+                            src={getImageUrl(request.aadhaarImages.frontUrl)}
+                            alt="Aadhaar Front"
                                 className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-48 object-contain bg-slate-900 cursor-pointer"
-                                onClick={() => request.aadhaarImages?.frontUrl && setZoomedImage(getImageUrl(request.aadhaarImages.frontUrl))}
-                                onError={() => setImageErrors(prev => ({ ...prev, front: true }))}
-                              />
-                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-                                <ZoomIn className="w-8 h-8 text-white" />
-                              </div>
-                            </>
-                          ) : (
+                            onClick={() => request.aadhaarImages?.frontUrl && setZoomedImage(getImageUrl(request.aadhaarImages.frontUrl))}
+                            onError={() => setImageErrors(prev => ({ ...prev, front: true }))}
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <ZoomIn className="w-8 h-8 text-white" />
+                          </div>
+                        </>
+                      ) : (
                             <div className="w-full h-48 rounded-lg border-2 border-red-500/50 bg-red-500/10 flex items-center justify-center">
-                              <p className="text-sm text-red-400">Failed to load image</p>
-                            </div>
-                          )}
+                          <p className="text-sm text-red-400">Failed to load image</p>
                         </div>
-                      </div>
-                    )}
-                    {request.aadhaarImages?.backUrl && (
-                      <div className="relative">
-                        <p className="text-xs text-slate-400 mb-2 font-medium">Back Side</p>
-                        <div className="relative group">
-                          {!imageErrors.back ? (
-                            <>
-                              <img
-                                src={getImageUrl(request.aadhaarImages.backUrl)}
-                                alt="Aadhaar Back"
+                      )}
+                    </div>
+                  </div>
+                )}
+                {request.aadhaarImages?.backUrl && (
+                  <div className="relative">
+                    <p className="text-xs text-slate-400 mb-2 font-medium">Back Side</p>
+                    <div className="relative group">
+                      {!imageErrors.back ? (
+                        <>
+                          <img
+                            src={getImageUrl(request.aadhaarImages.backUrl)}
+                            alt="Aadhaar Back"
                                 className="w-full rounded-lg border-2 border-slate-600 hover:border-emerald-500/50 transition-colors max-h-48 object-contain bg-slate-900 cursor-pointer"
-                                onClick={() => setZoomedImage(getImageUrl(request.aadhaarImages!.backUrl!))}
-                                onError={() => setImageErrors(prev => ({ ...prev, back: true }))}
-                              />
-                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-                                <ZoomIn className="w-8 h-8 text-white" />
-                              </div>
-                            </>
-                          ) : (
+                            onClick={() => setZoomedImage(getImageUrl(request.aadhaarImages!.backUrl!))}
+                            onError={() => setImageErrors(prev => ({ ...prev, back: true }))}
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <ZoomIn className="w-8 h-8 text-white" />
+                          </div>
+                        </>
+                      ) : (
                             <div className="w-full h-48 rounded-lg border-2 border-red-500/50 bg-red-500/10 flex items-center justify-center">
-                              <p className="text-sm text-red-400">Failed to load image</p>
-                            </div>
-                          )}
+                          <p className="text-sm text-red-400">Failed to load image</p>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                  
-                  <div className="flex items-center gap-2 pt-4 border-t border-slate-700">
-                    <input
-                      type="checkbox"
-                      id="aadhaarVerified"
-                      checked={aadhaarVerified}
-                      onChange={(e) => setAadhaarVerified(e.target.checked)}
-                      className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-emerald-500/50"
-                    />
-                    <label htmlFor="aadhaarVerified" className="text-sm text-slate-300 cursor-pointer">
-                      I have verified the Aadhaar card images match the entered number: <span className="font-mono font-semibold text-emerald-400">{request.aadhaar}</span>
-                    </label>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
+              
+              <div className="flex items-center gap-2 pt-4 border-t border-slate-700">
+                <input
+                  type="checkbox"
+                  id="aadhaarVerified"
+                  checked={aadhaarVerified}
+                  onChange={(e) => setAadhaarVerified(e.target.checked)}
+                  className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-emerald-500/50"
+                />
+                <label htmlFor="aadhaarVerified" className="text-sm text-slate-300 cursor-pointer">
+                  I have verified the Aadhaar card images match the entered number: <span className="font-mono font-semibold text-emerald-400">{request.aadhaar}</span>
+                </label>
+              </div>
+            </div>
+          )}
             </div>
 
             {/* Room & Booking Details Section */}
@@ -324,9 +338,14 @@ export function SilentCheckinApprovalModal({
               
               <RoomSelector
                 rooms={availableRooms}
-                value={formData.roomId}
-                onChange={(value) => handleRoomChange(value)}
-                placeholder="Select room..."
+                value={
+                  formData.roomIds && formData.roomIds.length > 0
+                    ? formData.roomIds
+                    : formData.roomId
+                }
+                multiple
+                onChange={handleRoomChange}
+                placeholder="Select room(s)..."
                 required
               />
 
@@ -416,28 +435,28 @@ export function SilentCheckinApprovalModal({
           </div>
         </form>
 
-        {/* Image Zoom Modal */}
-        {zoomedImage && (
-          <div 
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
-            onClick={() => setZoomedImage(null)}
-          >
-            <div className="relative max-w-4xl max-h-[90vh] w-full">
-              <button
-                onClick={() => setZoomedImage(null)}
-                className="absolute -top-12 right-0 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors z-10"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <img
-                src={zoomedImage}
-                alt="Aadhaar Card"
-                className="w-full h-auto max-h-[90vh] object-contain rounded-lg"
-                onClick={(e) => e.stopPropagation()}
-              />
+          {/* Image Zoom Modal */}
+          {zoomedImage && (
+            <div 
+              className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+              onClick={() => setZoomedImage(null)}
+            >
+              <div className="relative max-w-4xl max-h-[90vh] w-full">
+                <button
+                  onClick={() => setZoomedImage(null)}
+                  className="absolute -top-12 right-0 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors z-10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <img
+                  src={zoomedImage}
+                  alt="Aadhaar Card"
+                  className="w-full h-auto max-h-[90vh] object-contain rounded-lg"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
     </div>
   );

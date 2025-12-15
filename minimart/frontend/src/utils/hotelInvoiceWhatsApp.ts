@@ -37,6 +37,7 @@ export function generateHotelInvoiceWhatsAppMessage(invoiceData: InvoiceData): s
   message += `Aadhaar: ${invoiceData.customer.adhaarNumber}\n\n`;
   
   message += `*Booking Details:*\n`;
+  // For now we keep a primary room representation for backward compatibility
   message += `Room: ${invoiceData.room.roomNumber} (${invoiceData.room.type})\n`;
   message += `Check-in: ${formatDate(invoiceData.booking.checkInDate)}\n`;
   if (invoiceData.booking.checkOutDate) {

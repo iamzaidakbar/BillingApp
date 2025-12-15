@@ -16,9 +16,13 @@ export function CheckInPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<Omit<CheckInDTO, 'expectedCheckOutAt'> & { expectedCheckOutAt: string }>({
+  const [formData, setFormData] = useState<
+    Omit<CheckInDTO, 'expectedCheckOutAt'> & { expectedCheckOutAt: string }
+  >({
     customerId: undefined,
     customerData: undefined,
+    // New multi-room support: prefer roomIds, keep roomId for backward compatibility
+    roomIds: [],
     roomId: '',
     expectedCheckOutAt: '', // ISO datetime string
     reasonForVisit: '',
@@ -40,6 +44,15 @@ export function CheckInPage() {
   
   const intendedNights = calculateIntendedNights();
   const [useExistingCustomer, setUseExistingCustomer] = useState(true);
+
+  // Total nightly rate for selected rooms (for preview only)
+  const selectedRooms = rooms.filter((room) =>
+    (formData.roomIds || []).includes(room._id)
+  );
+  const totalNightlyRate = selectedRooms.reduce(
+    (sum, room) => sum + room.pricePerNight,
+    0
+  );
 
   // Reset form when switching between existing/new customer
   useEffect(() => {
@@ -76,7 +89,11 @@ export function CheckInPage() {
     if (roomParam && rooms.length > 0) {
       const room = rooms.find((r) => r.roomNumber === roomParam);
       if (room) {
-        setFormData((prev) => ({ ...prev, roomId: room._id }));
+        setFormData((prev) => ({
+          ...prev,
+          roomId: room._id,
+          roomIds: [room._id],
+        }));
       }
     }
 
@@ -119,8 +136,15 @@ export function CheckInPage() {
       }
     }
 
-    if (!formData.roomId) {
-      showToast.error('Please select a room');
+    const roomIds =
+      formData.roomIds && formData.roomIds.length > 0
+        ? formData.roomIds
+        : formData.roomId
+        ? [formData.roomId]
+        : [];
+
+    if (roomIds.length === 0) {
+      showToast.error('Please select at least one room');
       return;
     }
 
@@ -165,6 +189,9 @@ export function CheckInPage() {
 
       const checkInData: CheckInDTO = {
         ...formData,
+        roomIds,
+        // For backward compatibility, always send first selected room as roomId
+        roomId: roomIds[0],
         expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         customerId: useExistingCustomer ? formData.customerId : undefined,
         customerData: cleanedCustomerData,
@@ -396,9 +423,18 @@ export function CheckInPage() {
             
             <RoomSelector
               rooms={availableRooms}
-              value={formData.roomId}
-              onChange={(value) => setFormData({ ...formData, roomId: value })}
-              placeholder="Select room..."
+              value={formData.roomIds && formData.roomIds.length > 0 ? formData.roomIds : formData.roomId}
+              multiple
+              onChange={(value) => {
+                const roomIds = Array.isArray(value) ? value : value ? [value] : [];
+                setFormData({
+                  ...formData,
+                  roomIds,
+                  // Keep legacy roomId in sync for backward compatibility
+                  roomId: roomIds[0] || '',
+                });
+              }}
+              placeholder="Select room(s)..."
               required
             />
 
@@ -412,10 +448,21 @@ export function CheckInPage() {
                 showTime={true}
               />
               {formData.expectedCheckOutAt && intendedNights > 0 && (
-                <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  Staying for {intendedNights} night{intendedNights !== 1 ? 's' : ''}
-                </p>
+                <div className="mt-2 space-y-1 text-sm">
+                  <p className="text-emerald-400 flex items-center gap-1">
+                    <Clock className="w-4 h-4" />
+                    Staying for {intendedNights} night
+                    {intendedNights !== 1 ? 's' : ''}
+                  </p>
+                  {selectedRooms.length > 0 && (
+                    <p className="text-slate-400">
+                      {selectedRooms.length} room
+                      {selectedRooms.length !== 1 ? 's' : ''} • Approx. ₹
+                      {(totalNightlyRate * intendedNights).toLocaleString()}
+                      {' '}for stay (before extra/POS charges)
+                    </p>
+                  )}
+                </div>
               )}
               {formData.expectedCheckOutAt && intendedNights === 0 && (
                 <p className="mt-2 text-sm text-red-400">

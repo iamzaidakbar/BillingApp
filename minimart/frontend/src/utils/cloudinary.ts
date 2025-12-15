@@ -25,8 +25,7 @@ export async function uploadImageToCloudinary(
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
-  console.log('cloudName', cloudName);
-  console.log('uploadPreset', uploadPreset);
+
 
   if (!cloudName) {
     throw new Error('Cloudinary cloud name is not configured. Please set VITE_CLOUDINARY_CLOUD_NAME in your .env file.');
