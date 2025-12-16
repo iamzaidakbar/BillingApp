@@ -4,7 +4,71 @@ import { validatePhone, normalizePhone } from '../hotel/utils/validators';
 
 export const minimartCustomerService = {
   /**
+   * Get all MiniMart customers (paginated)
+   */
+  async getAllPaginated(options: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: IMiniMartCustomerDocument[];
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+  }> {
+    const { search, page = 1, limit = 25 } = options;
+    const skip = (page - 1) * limit;
+
+    const query: any = {};
+
+    // Search filter - will be applied after fetching
+    let searchRegex: RegExp | null = null;
+    if (search && search.trim()) {
+      searchRegex = new RegExp(search.trim(), 'i');
+    }
+
+    // Get total count first
+    const totalCount = await MiniMartCustomer.countDocuments(query);
+
+    // Fetch customers with pagination
+    let customers = await MiniMartCustomer.find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean() as unknown as IMiniMartCustomerDocument[];
+
+    // Apply search filter
+    if (searchRegex) {
+      customers = customers.filter((customer: any) => {
+        const fullName = customer.fullName?.toLowerCase() || '';
+        const phone = customer.phone?.toLowerCase() || '';
+        const email = customer.email?.toLowerCase() || '';
+        const searchLower = search!.toLowerCase();
+
+        return (
+          fullName.includes(searchLower) ||
+          phone.includes(searchLower) ||
+          email.includes(searchLower)
+        );
+      });
+    }
+
+    // Recalculate totalCount if search was applied
+    const finalTotalCount = searchRegex ? customers.length : totalCount;
+
+    return {
+      data: customers,
+      page,
+      limit,
+      totalCount: finalTotalCount,
+      totalPages: Math.ceil(finalTotalCount / limit) || 1,
+    };
+  },
+
+  /**
    * Get all MiniMart customers
+   * @deprecated Use getAllPaginated instead
    */
   async getAll(): Promise<IMiniMartCustomerDocument[]> {
     return MiniMartCustomer.find().sort({ createdAt: -1 }).lean() as unknown as Promise<IMiniMartCustomerDocument[]>;

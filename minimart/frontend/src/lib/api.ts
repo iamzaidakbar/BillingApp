@@ -173,6 +173,31 @@ const hotelApi = {
       const response = await api.get<ApiResponse<Customer[]>>('/hotel/customers/list');
       return response.data.data;
     },
+    listPaginated: async (params?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+    }): Promise<{
+      data: Customer[];
+      page: number;
+      limit: number;
+      totalCount: number;
+      totalPages: number;
+    }> => {
+      const response = await api.get<ApiResponse<Customer[]> & {
+        page: number;
+        limit: number;
+        totalCount: number;
+        totalPages: number;
+      }>('/hotel/customers/list', { params });
+      return {
+        data: response.data.data,
+        page: response.data.page || 1,
+        limit: response.data.limit || 25,
+        totalCount: response.data.totalCount || 0,
+        totalPages: response.data.totalPages || 1,
+      };
+    },
     getById: async (id: string): Promise<Customer> => {
       const response = await api.get<ApiResponse<Customer>>(`/hotel/customers/${id}`);
       return response.data.data;
@@ -546,6 +571,31 @@ export const minimart = {
       const response = await api.get<ApiResponse<MiniMartCustomer[]>>('/minimart/customers/list');
       return response.data.data;
     },
+    listPaginated: async (params?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+    }): Promise<{
+      data: MiniMartCustomer[];
+      page: number;
+      limit: number;
+      totalCount: number;
+      totalPages: number;
+    }> => {
+      const response = await api.get<ApiResponse<MiniMartCustomer[]> & {
+        page: number;
+        limit: number;
+        totalCount: number;
+        totalPages: number;
+      }>('/minimart/customers/list', { params });
+      return {
+        data: response.data.data,
+        page: response.data.page || 1,
+        limit: response.data.limit || 25,
+        totalCount: response.data.totalCount || 0,
+        totalPages: response.data.totalPages || 1,
+      };
+    },
     getById: async (id: string): Promise<MiniMartCustomer> => {
       const response = await api.get<ApiResponse<MiniMartCustomer>>(`/minimart/customers/${id}`);
       return response.data.data;
@@ -615,6 +665,34 @@ export const invoices = {
   list: async (): Promise<Invoice[]> => {
     const response = await api.get<ApiResponse<Invoice[]>>('/invoices/list');
     return response.data.data;
+  },
+  listPaginated: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    type?: 'hotel' | 'minimart';
+    from?: string;
+    to?: string;
+  }): Promise<{
+    data: Invoice[];
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+  }> => {
+    const response = await api.get<ApiResponse<Invoice[]> & {
+      page: number;
+      limit: number;
+      totalCount: number;
+      totalPages: number;
+    }>('/invoices/list', { params });
+    return {
+      data: response.data.data,
+      page: response.data.page || 1,
+      limit: response.data.limit || 25,
+      totalCount: response.data.totalCount || 0,
+      totalPages: response.data.totalPages || 1,
+    };
   },
   getById: async (id: string): Promise<Invoice> => {
     const response = await api.get<ApiResponse<Invoice>>(`/invoices/${id}`);

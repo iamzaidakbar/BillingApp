@@ -14,12 +14,25 @@ export function InvoicesPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'hotel' | 'minimart'>('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const fetchInvoices = async () => {
     try {
       setLoading(true);
-      const data = await invoices.list();
-      setInvoicesList(data);
+      const result = await invoices.listPaginated({
+        search: searchQuery.trim() || undefined,
+        type: typeFilter !== 'all' ? typeFilter : undefined,
+        page,
+        limit,
+      });
+      setInvoicesList(result.data);
+      setTotalCount(result.totalCount);
+      setTotalPages(result.totalPages);
     } catch (error) {
       console.error('Failed to fetch invoices:', error);
       showToast.error('Failed to load invoices');
@@ -30,7 +43,12 @@ export function InvoicesPage() {
 
   useEffect(() => {
     fetchInvoices();
-  }, []);
+  }, [page, limit, searchQuery, typeFilter]);
+
+  // Reset to page 1 when filter or search changes
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, typeFilter]);
 
 
   const handleViewInvoice = async (invoice: Invoice) => {
@@ -71,19 +89,6 @@ export function InvoicesPage() {
     window.open(waLink, '_blank');
   };
 
-  const filteredInvoices = invoicesList.filter((invoice) => {
-    const query = searchQuery.toLowerCase();
-    const matchesSearch =
-      invoice.invoiceNumber.toLowerCase().includes(query) ||
-      invoice.customerName.toLowerCase().includes(query) ||
-      (invoice.customerPhone && invoice.customerPhone.includes(query));
-    
-    if (!matchesSearch) return false;
-    
-    if (typeFilter !== 'all' && invoice.type !== typeFilter) return false;
-    
-    return true;
-  });
 
   return (
     <div className="space-y-6">
@@ -136,7 +141,7 @@ export function InvoicesPage() {
             <p className="text-slate-400">Loading invoices...</p>
           </div>
         </div>
-      ) : filteredInvoices.length === 0 ? (
+      ) : invoicesList.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
           <div className="flex flex-col items-center justify-center text-slate-400">
             <FileText className="w-12 h-12 mb-4 opacity-50" />
@@ -159,7 +164,7 @@ export function InvoicesPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredInvoices.map((invoice) => (
+                {invoicesList.map((invoice) => (
                   <tr
                     key={invoice._id}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
@@ -232,6 +237,54 @@ export function InvoicesPage() {
               </tbody>
             </table>
           </div>
+          
+          {/* Pagination Footer */}
+          {totalCount > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
+              <div className="text-sm text-slate-400">
+                Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
+                <span className="font-medium text-white">{Math.min(page * limit, totalCount)}</span> of{' '}
+                <span className="font-medium text-white">{totalCount}</span> invoices
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-slate-400">Rows per page:</span>
+                  <select
+                    value={limit}
+                    onChange={(e) => {
+                      setLimit(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -61,17 +61,24 @@ export const customerController = {
   },
 
   /**
-   * GET /api/hotel/customers/list
-   * Get all customers
+   * GET /api/hotel/customers/list?page=1&limit=25&search=...
+   * Get all customers with pagination and filtering
    */
   async list(req: Request, res: Response): Promise<void> {
     try {
-      const customers = await customerService.getAll();
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 25, 1), 200);
+      const { search } = req.query;
+
+      const result = await customerService.getAllPaginated({
+        search: (search as string) || undefined,
+        page,
+        limit,
+      });
 
       res.json({
         success: true,
-        data: customers,
-        count: customers.length,
+        ...result,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch customers';

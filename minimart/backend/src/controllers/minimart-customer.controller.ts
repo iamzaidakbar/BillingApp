@@ -51,15 +51,24 @@ export const minimartCustomerController = {
   },
 
   /**
-   * GET /api/minimart/customers/list
-   * Get all MiniMart customers
+   * GET /api/minimart/customers/list?page=1&limit=25&search=...
+   * Get all MiniMart customers with pagination and filtering
    */
   async list(req: Request, res: Response): Promise<void> {
     try {
-      const customers = await minimartCustomerService.getAll();
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 25, 1), 200);
+      const { search } = req.query;
+
+      const result = await minimartCustomerService.getAllPaginated({
+        search: (search as string) || undefined,
+        page,
+        limit,
+      });
+
       res.status(200).json({
         success: true,
-        data: customers,
+        ...result,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch customers';

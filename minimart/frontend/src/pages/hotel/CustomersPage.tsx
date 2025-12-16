@@ -38,11 +38,34 @@ export function CustomersPage() {
     adhaarNumber: '',
     address: '',
   });
+  
+  // Pagination state - separate for each tab
+  const [hotelPagination, setHotelPagination] = useState({
+    page: 1,
+    limit: 25,
+    totalCount: 0,
+    totalPages: 1,
+  });
+  const [minimartPagination, setMinimartPagination] = useState({
+    page: 1,
+    limit: 25,
+    totalCount: 0,
+    totalPages: 1,
+  });
 
   const fetchHotelCustomers = async () => {
     try {
-      const data = await hotel.customers.list();
-      setHotelCustomers(data);
+      const result = await hotel.customers.listPaginated({
+        search: searchQuery.trim() || undefined,
+        page: hotelPagination.page,
+        limit: hotelPagination.limit,
+      });
+      setHotelCustomers(result.data);
+      setHotelPagination((prev) => ({
+        ...prev,
+        totalCount: result.totalCount,
+        totalPages: result.totalPages,
+      }));
     } catch (error) {
       console.error('Failed to fetch hotel customers:', error);
       showToast.error('Failed to load hotel customers');
@@ -51,8 +74,17 @@ export function CustomersPage() {
 
   const fetchMiniMartCustomers = async () => {
     try {
-      const data = await minimart.customers.list();
-      setMinimartCustomers(data);
+      const result = await minimart.customers.listPaginated({
+        search: searchQuery.trim() || undefined,
+        page: minimartPagination.page,
+        limit: minimartPagination.limit,
+      });
+      setMinimartCustomers(result.data);
+      setMinimartPagination((prev) => ({
+        ...prev,
+        totalCount: result.totalCount,
+        totalPages: result.totalPages,
+      }));
     } catch (error) {
       console.error('Failed to fetch MiniMart customers:', error);
       showToast.error('Failed to load MiniMart customers');
@@ -67,7 +99,13 @@ export function CustomersPage() {
 
   useEffect(() => {
     fetchCustomers();
-  }, []);
+  }, [hotelPagination.page, hotelPagination.limit, minimartPagination.page, minimartPagination.limit, searchQuery]);
+
+  // Reset to page 1 when search or tab changes
+  useEffect(() => {
+    setHotelPagination((prev) => ({ ...prev, page: 1 }));
+    setMinimartPagination((prev) => ({ ...prev, page: 1 }));
+  }, [searchQuery, activeTab]);
 
   const handleOpenCreate = () => {
     setEditingCustomer(null);
@@ -333,26 +371,11 @@ export function CustomersPage() {
     window.open(waLink, '_blank');
   };
 
-  const filteredHotelCustomers = hotelCustomers.filter((customer) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      customer.fullName.toLowerCase().includes(query) ||
-      customer.phone.includes(query) ||
-      customer.adhaarNumber.includes(query) ||
-      (customer.email && customer.email.toLowerCase().includes(query))
-    );
-  });
-
-  const filteredMiniMartCustomers = minimartCustomers.filter((customer) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      customer.fullName.toLowerCase().includes(query) ||
-      customer.phone.includes(query) ||
-      (customer.email && customer.email.toLowerCase().includes(query))
-    );
-  });
-
-  const currentCustomers = activeTab === 'hotel' ? filteredHotelCustomers : filteredMiniMartCustomers;
+  const currentCustomers = activeTab === 'hotel' ? hotelCustomers : minimartCustomers;
+  const currentPagination = activeTab === 'hotel' ? hotelPagination : minimartPagination;
+  const setCurrentPagination = activeTab === 'hotel' 
+    ? setHotelPagination 
+    : setMinimartPagination;
   const isHotelTab = activeTab === 'hotel';
 
   return (
@@ -539,6 +562,57 @@ export function CustomersPage() {
               </tbody>
             </table>
           </div>
+          
+          {/* Pagination Footer */}
+          {currentPagination.totalCount > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
+              <div className="text-sm text-slate-400">
+                Showing <span className="font-medium text-white">{(currentPagination.page - 1) * currentPagination.limit + 1}</span> to{' '}
+                <span className="font-medium text-white">{Math.min(currentPagination.page * currentPagination.limit, currentPagination.totalCount)}</span> of{' '}
+                <span className="font-medium text-white">{currentPagination.totalCount}</span> customers
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-slate-400">Rows per page:</span>
+                  <select
+                    value={currentPagination.limit}
+                    onChange={(e) => {
+                      setCurrentPagination((prev) => ({
+                        ...prev,
+                        limit: Number(e.target.value),
+                        page: 1,
+                      }));
+                    }}
+                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPagination((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
+                    disabled={currentPagination.page === 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
+                    Page {currentPagination.page} of {currentPagination.totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPagination((prev) => ({ ...prev, page: Math.min(prev.totalPages, prev.page + 1) }))}
+                    disabled={currentPagination.page === currentPagination.totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
