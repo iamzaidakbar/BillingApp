@@ -2,6 +2,7 @@ import Booking from '../models/Booking';
 import Room from '../models/Room';
 import Customer from '../models/Customer';
 import Purchase from '../../models/Purchase';
+import { getRoomIds } from '../utils/bookingHelpers';
 import { IBookingDocument } from '../../types/hotel.types';
 
 export const analyticsService = {
@@ -23,6 +24,10 @@ export const analyticsService = {
       .lean() as unknown as IBookingDocument[];
 
     const allRooms = await Room.find().lean();
+    const roomMap = new Map<string, any>();
+    allRooms.forEach((room: any) => {
+      roomMap.set(room._id.toString(), room);
+    });
     const allBookings = await Booking.find()
       .populate('customerId', 'fullName')
       .populate('roomId', 'roomNumber type pricePerNight')
@@ -65,23 +70,56 @@ export const analyticsService = {
       revenueTrend.push({ date: dateStr, revenue: dayRevenue });
     }
 
-    // Room performance
+    // Room performance (multi-room aware)
     const roomPerformanceMap = new Map<string, { roomNumber: string; occupancyDays: number; revenue: number }>();
-    allRooms.forEach((room) => {
-      const roomBookings = allBookings.filter((b) => b.roomId.toString() === room._id.toString() && b.checkOutDate);
-      const occupancyDays = roomBookings.reduce((days, b) => {
+
+    allBookings
+      .filter((b) => b.checkOutDate)
+      .forEach((b) => {
         const checkIn = new Date(b.checkInDate);
         const checkOut = new Date(b.checkOutDate!);
         const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
-        return days + Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      }, 0);
-      const revenue = roomBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-      roomPerformanceMap.set(room._id.toString(), {
-        roomNumber: room.roomNumber,
-        occupancyDays,
-        revenue,
+        const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+
+        const bookingRoomIds = getRoomIds(b as unknown as IBookingDocument);
+        if (!bookingRoomIds || bookingRoomIds.length === 0) {
+          // Fallback to legacy single roomId if getRoomIds returns empty
+          const legacyRoomId =
+            typeof b.roomId === 'object' && (b.roomId as any)?._id
+              ? (b.roomId as any)._id.toString()
+              : b.roomId?.toString();
+          if (!legacyRoomId) return;
+          const room = roomMap.get(legacyRoomId);
+          if (!room) return;
+
+          const key = legacyRoomId;
+          const existing = roomPerformanceMap.get(key) || {
+            roomNumber: room.roomNumber,
+            occupancyDays: 0,
+            revenue: 0,
+          };
+          existing.occupancyDays += nights;
+          existing.revenue += nights * (room.pricePerNight || 0);
+          roomPerformanceMap.set(key, existing);
+          return;
+        }
+
+        bookingRoomIds.forEach((id) => {
+          const key = id.toString();
+          const room = roomMap.get(key);
+          if (!room) return;
+
+          const existing = roomPerformanceMap.get(key) || {
+            roomNumber: room.roomNumber,
+            occupancyDays: 0,
+            revenue: 0,
+          };
+          existing.occupancyDays += nights;
+          existing.revenue += nights * (room.pricePerNight || 0);
+          roomPerformanceMap.set(key, existing);
+        });
       });
-    });
+
     const roomPerformance = Array.from(roomPerformanceMap.values()).sort((a, b) => b.revenue - a.revenue);
 
     // Top guests
