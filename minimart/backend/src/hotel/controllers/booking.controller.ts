@@ -170,18 +170,27 @@ export const bookingController = {
   },
 
   /**
-   * GET /api/hotel/bookings?status=ACTIVE|CHECKED_OUT|CANCELLED
-   * Get all bookings with optional status filter
+   * GET /api/hotel/bookings?status=ACTIVE|CHECKED_OUT|CANCELLED&page=1&limit=25&search=...
+   * Get all bookings with optional status filter and pagination
    */
   async getAll(req: Request, res: Response): Promise<void> {
     try {
-      const { status } = req.query;
-      const bookings = await bookingService.getAll(status as string);
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 25, 1), 200);
+      const { status, search, from, to } = req.query;
+
+      const result = await bookingService.getAllPaginated({
+        status: status as string | undefined,
+        search: (search as string) || undefined,
+        from: from ? new Date(from as string) : undefined,
+        to: to ? new Date(to as string) : undefined,
+        page,
+        limit,
+      });
 
       res.json({
         success: true,
-        data: bookings,
-        count: bookings.length,
+        ...result,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch bookings';

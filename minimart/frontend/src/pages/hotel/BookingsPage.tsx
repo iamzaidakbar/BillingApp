@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Booking } from '../../types/hotel';
@@ -14,7 +14,6 @@ type SortDirection = 'asc' | 'desc';
 
 export function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [filteredBookings, setFilteredBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -30,6 +29,12 @@ export function BookingsPage() {
   const [bookingToExtend, setBookingToExtend] = useState<Booking | null>(null);
   const [newCheckoutDate, setNewCheckoutDate] = useState('');
   const [extendingCheckout, setExtendingCheckout] = useState(false);
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     fetchBookings();
@@ -45,29 +50,34 @@ export function BookingsPage() {
         });
       });
     }
-  }, [filter]);
+  }, [filter, page, limit, searchQuery]);
 
+  // Reset to page 1 when filter or search changes
   useEffect(() => {
-    applyFiltersAndSort();
-  }, [bookings, searchQuery, sortField, sortDirection]);
+    setPage(1);
+  }, [filter, searchQuery]);
 
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      let data: Booking[] = [];
       
-      if (filter === 'active') {
-        data = await hotel.bookings.getAll('ACTIVE');
-      } else if (filter === 'checked-out') {
-        data = await hotel.bookings.getAll('CHECKED_OUT');
-      } else if (filter === 'cancelled') {
-        data = await hotel.bookings.getAll('CANCELLED');
-      } else {
-        // Get all bookings (no status filter)
-        data = await hotel.bookings.getAll();
-      }
+      const statusMap: Record<FilterType, 'ACTIVE' | 'CHECKED_OUT' | 'CANCELLED' | undefined> = {
+        'all': undefined,
+        'active': 'ACTIVE',
+        'checked-out': 'CHECKED_OUT',
+        'cancelled': 'CANCELLED',
+      };
+
+      const result = await hotel.bookings.getAllPaginated({
+        status: statusMap[filter],
+        search: searchQuery.trim() || undefined,
+        page,
+        limit,
+      });
       
-      setBookings(data);
+      setBookings(result.data);
+      setTotalCount(result.totalCount);
+      setTotalPages(result.totalPages);
     } catch (error) {
       console.error('Failed to fetch bookings:', error);
       showToast.error('Failed to load bookings');
@@ -76,40 +86,9 @@ export function BookingsPage() {
     }
   };
 
-  const applyFiltersAndSort = () => {
-    let filtered = [...bookings];
-
-    // Apply search
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((booking) => {
-        const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
-        const primaryRoom = typeof booking.roomId === 'object' ? booking.roomId : null;
-
-        const customerName = customer?.fullName?.toLowerCase() || '';
-        const bookingId = booking._id.toLowerCase();
-
-        // Support multi-room search by checking all populated room numbers if available
-        const roomNumbers: string[] = [];
-        if (primaryRoom?.roomNumber) {
-          roomNumbers.push(primaryRoom.roomNumber.toLowerCase());
-        }
-        if (Array.isArray(booking.roomIds)) {
-          booking.roomIds.forEach((r: any) => {
-            if (r && typeof r === 'object' && r.roomNumber) {
-              roomNumbers.push(r.roomNumber.toLowerCase());
-            }
-          });
-        }
-
-        const matchesRoom = roomNumbers.some((rn) => rn.includes(query));
-
-        return customerName.includes(query) || matchesRoom || bookingId.includes(query);
-      });
-    }
-
-    // Apply sorting
-    filtered.sort((a, b) => {
+  // Client-side sorting (since backend doesn't support sort params yet)
+  const sortedBookings = useMemo(() => {
+    return [...bookings].sort((a, b) => {
       let aValue: any;
       let bValue: any;
 
@@ -130,9 +109,7 @@ export function BookingsPage() {
         return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
       }
     });
-
-    setFilteredBookings(filtered);
-  };
+  }, [bookings, sortField, sortDirection]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -379,7 +356,7 @@ export function BookingsPage() {
             <p className="text-slate-400">Loading bookings...</p>
           </div>
         </div>
-      ) : filteredBookings.length === 0 ? (
+      ) : sortedBookings.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
           <div className="flex flex-col items-center justify-center text-slate-400">
             <Calendar className="w-12 h-12 mb-4 opacity-50" />
@@ -415,7 +392,7 @@ export function BookingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredBookings.map((booking) => {
+                {sortedBookings.map((booking) => {
                   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
                   const room = typeof booking.roomId === 'object' ? booking.roomId : null;
                   const extraRooms =
@@ -557,6 +534,54 @@ export function BookingsPage() {
               </tbody>
             </table>
           </div>
+          
+          {/* Pagination Footer */}
+          {totalCount > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
+              <div className="text-sm text-slate-400">
+                Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
+                <span className="font-medium text-white">{Math.min(page * limit, totalCount)}</span> of{' '}
+                <span className="font-medium text-white">{totalCount}</span> bookings
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-slate-400">Rows per page:</span>
+                  <select
+                    value={limit}
+                    onChange={(e) => {
+                      setLimit(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

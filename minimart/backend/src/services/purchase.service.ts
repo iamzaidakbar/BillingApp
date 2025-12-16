@@ -5,7 +5,101 @@ import { ISaleDocument } from '../types/sale.types';
 
 export const purchaseService = {
   /**
+   * Get all purchases with populated customer and sale data (paginated)
+   */
+  async getAllPaginated(options: {
+    search?: string;
+    from?: Date;
+    to?: Date;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: IPurchaseDocument[];
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+  }> {
+    const { search, from, to, status, page = 1, limit = 25 } = options;
+    const skip = (page - 1) * limit;
+
+    const query: any = {};
+
+    // Date range filter
+    if (from || to) {
+      query.createdAt = {};
+      if (from) {
+        query.createdAt.$gte = from;
+      }
+      if (to) {
+        query.createdAt.$lte = to;
+      }
+    }
+
+    // Payment status filter
+    if (status && ['paid', 'partial', 'unpaid'].includes(status)) {
+      query.paymentStatus = status;
+    }
+
+    // Search filter - will be applied after population
+    let searchRegex: RegExp | null = null;
+    if (search && search.trim()) {
+      searchRegex = new RegExp(search.trim(), 'i');
+    }
+
+    // Get total count first
+    const totalCount = await Purchase.countDocuments(query);
+
+    // Fetch purchases with pagination
+    let purchases = await Purchase.find(query)
+      .populate({
+        path: 'customerId',
+        select: 'fullName phone email address',
+        model: 'MiniMartCustomer',
+      })
+      .populate({
+        path: 'saleId',
+        select: 'invoiceNumber items subtotal taxTotal discount total paymentMethod payments createdAt',
+        model: 'Sale',
+      })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean() as unknown as (IPurchaseDocument & { customerId: any; saleId: any })[];
+
+    // Apply search filter after population
+    if (searchRegex) {
+      purchases = purchases.filter((purchase: any) => {
+        const customer = purchase.customerId;
+        const customerName = customer?.fullName?.toLowerCase() || purchase.customerName?.toLowerCase() || '';
+        const invoiceNumber = purchase.invoiceNumber?.toLowerCase() || '';
+        const purchaseId = purchase._id.toString().toLowerCase();
+        const searchLower = search!.toLowerCase();
+
+        return (
+          customerName.includes(searchLower) ||
+          invoiceNumber.includes(searchLower) ||
+          purchaseId.includes(searchLower)
+        );
+      });
+    }
+
+    // Recalculate totalCount if search was applied
+    const finalTotalCount = searchRegex ? purchases.length : totalCount;
+
+    return {
+      data: purchases as any,
+      page,
+      limit,
+      totalCount: finalTotalCount,
+      totalPages: Math.ceil(finalTotalCount / limit) || 1,
+    };
+  },
+
+  /**
    * Get all purchases with populated customer and sale data
+   * @deprecated Use getAllPaginated instead
    */
   async getAll(): Promise<IPurchaseDocument[]> {
     const purchases = await Purchase.find()

@@ -242,6 +242,34 @@ const hotelApi = {
       const response = await api.get<ApiResponse<Booking[]>>('/hotel/bookings', { params });
       return response.data.data;
     },
+    getAllPaginated: async (params?: {
+      status?: 'ACTIVE' | 'CHECKED_OUT' | 'CANCELLED';
+      page?: number;
+      limit?: number;
+      search?: string;
+      from?: string;
+      to?: string;
+    }): Promise<{
+      data: Booking[];
+      page: number;
+      limit: number;
+      totalCount: number;
+      totalPages: number;
+    }> => {
+      const response = await api.get<ApiResponse<Booking[]> & {
+        page: number;
+        limit: number;
+        totalCount: number;
+        totalPages: number;
+      }>('/hotel/bookings', { params });
+      return {
+        data: response.data.data,
+        page: response.data.page || 1,
+        limit: response.data.limit || 25,
+        totalCount: response.data.totalCount || 0,
+        totalPages: response.data.totalPages || 1,
+      };
+    },
     getById: async (id: string): Promise<Booking> => {
       const response = await api.get<ApiResponse<Booking>>(`/hotel/bookings/${id}`);
       return response.data.data;
@@ -539,6 +567,34 @@ export const minimart = {
     getAll: async (): Promise<Purchase[]> => {
       const response = await api.get<ApiResponse<Purchase[]>>('/minimart/purchases');
       return response.data.data;
+    },
+    getAllPaginated: async (params?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      from?: string;
+      to?: string;
+      status?: string;
+    }): Promise<{
+      data: Purchase[];
+      page: number;
+      limit: number;
+      totalCount: number;
+      totalPages: number;
+    }> => {
+      const response = await api.get<ApiResponse<Purchase[]> & {
+        page: number;
+        limit: number;
+        totalCount: number;
+        totalPages: number;
+      }>('/minimart/purchases', { params });
+      return {
+        data: response.data.data,
+        page: response.data.page || 1,
+        limit: response.data.limit || 25,
+        totalCount: response.data.totalCount || 0,
+        totalPages: response.data.totalPages || 1,
+      };
     },
     getById: async (id: string): Promise<Purchase> => {
       const response = await api.get<ApiResponse<Purchase>>(`/minimart/purchases/${id}`);

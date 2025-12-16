@@ -11,8 +11,185 @@ import { getRoomIds } from '../utils/bookingHelpers';
 
 export const bookingService = {
   /**
+   * Get all bookings with calculated totals (paginated)
+   * @param options - Pagination and filter options
+   */
+  async getAllPaginated(options: {
+    status?: string;
+    search?: string;
+    from?: Date;
+    to?: Date;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: IBookingDocument[];
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+  }> {
+    const { status, search, from, to, page = 1, limit = 25 } = options;
+    const skip = (page - 1) * limit;
+
+    const query: any = {};
+    
+    // Status filter
+    if (status && ['ACTIVE', 'CHECKED_OUT', 'CANCELLED'].includes(status)) {
+      if (status === 'CANCELLED') {
+        query.$or = [
+          { status: 'CANCELLED' },
+          { cancelledAt: { $ne: null } }
+        ];
+      } else if (status === 'CHECKED_OUT') {
+        query.$or = [
+          { status: 'CHECKED_OUT' },
+          { checkOutDate: { $ne: null }, cancelledAt: null }
+        ];
+      } else if (status === 'ACTIVE') {
+        query.$or = [
+          { status: 'ACTIVE', cancelledAt: null, checkOutDate: null },
+          { status: { $exists: false }, cancelledAt: null, checkOutDate: null }
+        ];
+      }
+    }
+
+    // Date range filter
+    if (from || to) {
+      query.checkInDate = {};
+      if (from) {
+        query.checkInDate.$gte = from;
+      }
+      if (to) {
+        query.checkInDate.$lte = to;
+      }
+    }
+
+    // Search filter - will be applied after population
+    let searchRegex: RegExp | null = null;
+    if (search && search.trim()) {
+      searchRegex = new RegExp(search.trim(), 'i');
+    }
+
+    // Get total count first
+    const totalCount = await Booking.countDocuments(query);
+
+    // Fetch bookings with pagination
+    let bookings = await Booking.find(query)
+      .populate({
+        path: 'customerId',
+        select: 'fullName phone email adhaarNumber',
+        model: 'Customer',
+      })
+      .populate({
+        path: 'roomId',
+        select: 'roomNumber type pricePerNight',
+        model: 'Room',
+      })
+      .populate({
+        path: 'roomIds',
+        select: 'roomNumber type pricePerNight',
+        model: 'Room',
+      })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean() as unknown as (IBookingDocument & { roomId: any; roomIds?: any[]; customerId: any })[];
+
+    // Apply search filter after population (client-side filtering for now)
+    if (searchRegex) {
+      bookings = bookings.filter((booking: any) => {
+        const customer = booking.customerId;
+        const customerName = customer?.fullName?.toLowerCase() || '';
+        const bookingId = booking._id.toString().toLowerCase();
+        const searchLower = search!.toLowerCase();
+
+        // Check room numbers
+        const roomNumbers: string[] = [];
+        if (booking.roomId?.roomNumber) {
+          roomNumbers.push(booking.roomId.roomNumber.toLowerCase());
+        }
+        if (Array.isArray(booking.roomIds)) {
+          booking.roomIds.forEach((r: any) => {
+            if (r?.roomNumber) {
+              roomNumbers.push(r.roomNumber.toLowerCase());
+            }
+          });
+        }
+
+        return (
+          customerName.includes(searchLower) ||
+          bookingId.includes(searchLower) ||
+          roomNumbers.some((rn) => rn.includes(searchLower))
+        );
+      });
+    }
+
+    // Get all payment totals for these bookings
+    const bookingIds = bookings.map((b: any) => b._id);
+    const payments = await HotelPayment.find({ bookingId: { $in: bookingIds } }).lean();
+    const paymentMap = new Map<string, number>();
+    payments.forEach((payment: any) => {
+      const bookingId = payment.bookingId.toString();
+      paymentMap.set(bookingId, (paymentMap.get(bookingId) || 0) + payment.amount);
+    });
+
+    // Calculate totals for each booking
+    const mappedBookings = bookings.map((booking: any) => {
+      const checkInDate = new Date(booking.checkInDate);
+      const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
+      const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+
+      const roomPricePerNight = booking.roomId?.pricePerNight || 0;
+      const roomTotal = nights * roomPricePerNight;
+      const posCharges = booking.posCharges || 0;
+      const grandTotal = roomTotal + posCharges;
+      const totalPaid = paymentMap.get(booking._id.toString()) || 0;
+
+      // Derive status for old bookings that don't have it
+      let derivedStatus = booking.status;
+      if (!derivedStatus) {
+        if (booking.cancelledAt) {
+          derivedStatus = 'CANCELLED';
+        } else if (booking.checkOutDate) {
+          derivedStatus = 'CHECKED_OUT';
+        } else {
+          derivedStatus = 'ACTIVE';
+        }
+      }
+
+      return {
+        ...booking,
+        status: derivedStatus,
+        customerId: booking.customerId,
+        roomId: booking.roomId,
+        roomIds: booking.roomIds,
+        _calculatedTotals: {
+          roomTotal,
+          posCharges,
+          grandTotal,
+          nights,
+          totalPaid,
+        },
+      } as any;
+    });
+
+    // Recalculate totalCount if search was applied (since we filtered client-side)
+    const finalTotalCount = searchRegex ? mappedBookings.length : totalCount;
+
+    return {
+      data: mappedBookings,
+      page,
+      limit,
+      totalCount: finalTotalCount,
+      totalPages: Math.ceil(finalTotalCount / limit) || 1,
+    };
+  },
+
+  /**
    * Get all bookings with calculated totals
    * @param status - Optional status filter (ACTIVE, CHECKED_OUT, CANCELLED)
+   * @deprecated Use getAllPaginated instead
    */
   async getAll(status?: string): Promise<IBookingDocument[]> {
     const query: any = {};

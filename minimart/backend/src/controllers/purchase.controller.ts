@@ -3,17 +3,27 @@ import purchaseService from '../services/purchase.service';
 
 export const purchaseController = {
   /**
-   * GET /api/minimart/purchases
-   * Get all purchases
+   * GET /api/minimart/purchases?page=1&limit=25&search=...&from=...&to=...&status=...
+   * Get all purchases with pagination and filtering
    */
   async getAll(req: Request, res: Response): Promise<void> {
     try {
-      const purchases = await purchaseService.getAll();
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 25, 1), 200);
+      const { search, from, to, status } = req.query;
+
+      const result = await purchaseService.getAllPaginated({
+        search: (search as string) || undefined,
+        from: from ? new Date(from as string) : undefined,
+        to: to ? new Date(to as string) : undefined,
+        status: (status as string) || undefined,
+        page,
+        limit,
+      });
 
       res.json({
         success: true,
-        data: purchases,
-        count: purchases.length,
+        ...result,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch purchases';

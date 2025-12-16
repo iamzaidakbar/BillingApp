@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { RefreshCw, Search, Eye, ArrowUpDown, ArrowUp, ArrowDown, ShoppingBag } from 'lucide-react';
 import { minimart } from '../../lib/api';
 import { Purchase } from '../../types/minimart';
@@ -10,27 +10,39 @@ type SortDirection = 'asc' | 'desc';
 
 export function PurchasesPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [filteredPurchases, setFilteredPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     fetchPurchases();
-  }, []);
+  }, [page, limit, searchQuery]);
 
+  // Reset to page 1 when search changes
   useEffect(() => {
-    applyFiltersAndSort();
-  }, [purchases, searchQuery, sortField, sortDirection]);
+    setPage(1);
+  }, [searchQuery]);
 
   const fetchPurchases = async () => {
     try {
       setLoading(true);
-      const data = await minimart.purchases.getAll();
-      setPurchases(data);
+      const result = await minimart.purchases.getAllPaginated({
+        search: searchQuery.trim() || undefined,
+        page,
+        limit,
+      });
+      setPurchases(result.data);
+      setTotalCount(result.totalCount);
+      setTotalPages(result.totalPages);
     } catch (error) {
       console.error('Failed to fetch purchases:', error);
       showToast.error('Failed to load purchases');
@@ -39,23 +51,9 @@ export function PurchasesPage() {
     }
   };
 
-  const applyFiltersAndSort = () => {
-    let filtered = [...purchases];
-
-    // Apply search
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((purchase) => {
-        const customer = typeof purchase.customerId === 'object' ? purchase.customerId : null;
-        const customerName = customer?.fullName?.toLowerCase() || purchase.customerName?.toLowerCase() || '';
-        const invoiceNumber = purchase.invoiceNumber?.toLowerCase() || '';
-        const purchaseId = purchase._id.toLowerCase();
-        return customerName.includes(query) || invoiceNumber.includes(query) || purchaseId.includes(query);
-      });
-    }
-
-    // Apply sorting
-    filtered.sort((a, b) => {
+  // Client-side sorting (since backend doesn't support sort params yet)
+  const sortedPurchases = useMemo(() => {
+    return [...purchases].sort((a, b) => {
       let aValue: any;
       let bValue: any;
 
@@ -73,9 +71,8 @@ export function PurchasesPage() {
         return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
       }
     });
+  }, [purchases, sortField, sortDirection]);
 
-    setFilteredPurchases(filtered);
-  };
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -174,7 +171,7 @@ export function PurchasesPage() {
             <p className="text-slate-400">Loading purchases...</p>
           </div>
         </div>
-      ) : filteredPurchases.length === 0 ? (
+      ) : sortedPurchases.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
           <div className="flex flex-col items-center justify-center text-slate-400">
             <ShoppingBag className="w-12 h-12 mb-4 opacity-50" />
@@ -215,7 +212,7 @@ export function PurchasesPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredPurchases.map((purchase) => {
+                {sortedPurchases.map((purchase) => {
                   const customer = typeof purchase.customerId === 'object' ? purchase.customerId : null;
 
                   return (
@@ -270,6 +267,54 @@ export function PurchasesPage() {
               </tbody>
             </table>
           </div>
+          
+          {/* Pagination Footer */}
+          {totalCount > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
+              <div className="text-sm text-slate-400">
+                Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
+                <span className="font-medium text-white">{Math.min(page * limit, totalCount)}</span> of{' '}
+                <span className="font-medium text-white">{totalCount}</span> purchases
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-slate-400">Rows per page:</span>
+                  <select
+                    value={limit}
+                    onChange={(e) => {
+                      setLimit(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
