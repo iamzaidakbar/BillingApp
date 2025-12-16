@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Menu, X, QrCode, Search } from 'lucide-react';
+import { User, LogOut, Menu, X, QrCode, Search, Settings, ChevronDown } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
+import api from '../../lib/api';
 import showToast from '../../lib/toast';
 import NotificationBell from '../NotificationBell';
 import SilentCheckinQRModal from '../hotel/SilentCheckinQRModal';
@@ -17,6 +18,9 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
   const [showQRModal, setShowQRModal] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [userInfo, setUserInfo] = useState({ username: 'Admin', role: 'Super User' });
+  const profileRef = useRef<HTMLDivElement>(null);
 
   // Handle Ctrl+K / Cmd+K to open command palette
   useEffect(() => {
@@ -31,6 +35,43 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  // Fetch user info on mount
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      try {
+        const response = await api.get<{ success: boolean; admin: { username: string } }>('/auth/me');
+        if (response.data.success && response.data.admin) {
+          setUserInfo({
+            username: response.data.admin.username || 'Admin',
+            role: 'Super User',
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch user info:', error);
+        // Keep default values on error
+      }
+    };
+
+    fetchUserInfo();
+  }, []);
+
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+
+    if (isProfileOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isProfileOpen]);
 
   const handleLogout = () => {
     // Remove token
@@ -91,24 +132,71 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
         {/* Notifications */}
         <NotificationBell />
 
-        {/* Logout Button */}
-        <button
-          onClick={handleLogout}
-          className="p-2 rounded-lg text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors"
-          title="Logout"
-        >
-          <LogOut className="w-5 h-5" />
-        </button>
+        {/* User Profile Dropdown */}
+        <div className="relative pl-2 lg:pl-4 border-l border-slate-700" ref={profileRef}>
+          <button
+            onClick={() => setIsProfileOpen(!isProfileOpen)}
+            className="flex items-center gap-2 lg:gap-3 px-2 py-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+            title="User Profile"
+          >
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-medium text-white">{userInfo.username}</p>
+              <p className="text-xs text-slate-400">{userInfo.role}</p>
+            </div>
+            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+              <User className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            </div>
+            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform hidden sm:block ${isProfileOpen ? 'rotate-180' : ''}`} />
+          </button>
 
-        {/* Admin Badge */}
-        <div className="flex items-center gap-2 lg:gap-3 pl-2 lg:pl-4 border-l border-slate-700">
-          <div className="text-right hidden sm:block">
-            <p className="text-sm font-medium text-white">Admin</p>
-            <p className="text-xs text-slate-400">Super User</p>
-          </div>
-          <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-            <User className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-          </div>
+          {/* Profile Dropdown Menu */}
+          {isProfileOpen && (
+            <div className="absolute right-0 top-full mt-2 w-64 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 animate-fade-in overflow-hidden">
+              {/* User Info Section */}
+              <div className="p-4 border-b border-slate-700">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+                    <User className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{userInfo.username}</p>
+                    <p className="text-xs text-slate-400 truncate">{userInfo.role}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Menu Items */}
+              <div className="p-1">
+                {/* Settings */}
+                <button
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    // Navigate to settings page or open settings modal
+                    showToast.info('Settings coming soon');
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span className="text-sm font-medium">Settings</span>
+                </button>
+
+                {/* Divider */}
+                <div className="h-px bg-slate-700 my-1" />
+
+                {/* Logout */}
+                <button
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="text-sm font-medium">Logout</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
