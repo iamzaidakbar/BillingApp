@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Menu, X, QrCode } from 'lucide-react';
+import { User, LogOut, Menu, X, QrCode, Search } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import showToast from '../../lib/toast';
 import NotificationBell from '../NotificationBell';
 import SilentCheckinQRModal from '../hotel/SilentCheckinQRModal';
+import { CommandPalette } from '../ui/CommandPalette';
 
 interface NavbarProps {
   title?: string;
@@ -15,6 +16,21 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const navigate = useNavigate();
   const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
   const [showQRModal, setShowQRModal] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Handle Ctrl+K / Cmd+K to open command palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Check for Ctrl+K (Windows/Linux) or Cmd+K (Mac)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleLogout = () => {
     // Remove token
@@ -46,6 +62,23 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2 lg:gap-4">
+        {/* Search / Command Palette Button */}
+        <button
+          onClick={() => setIsCommandPaletteOpen(true)}
+          className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors border border-slate-700/50"
+          title="Search (Ctrl+K)"
+        >
+          <Search className="w-4 h-4" />
+          <span className="text-xs text-slate-500">Ctrl+K</span>
+        </button>
+        <button
+          onClick={() => setIsCommandPaletteOpen(true)}
+          className="sm:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+          title="Search"
+        >
+          <Search className="w-5 h-5" />
+        </button>
+
         {/* QR Code Button */}
         <button
           onClick={() => setShowQRModal(true)}
@@ -84,6 +117,12 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
         <SilentCheckinQRModal isOpen={showQRModal} onClose={() => setShowQRModal(false)} />,
         document.body
       )}
+
+      {/* Command Palette */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+      />
     </header>
   );
 }
