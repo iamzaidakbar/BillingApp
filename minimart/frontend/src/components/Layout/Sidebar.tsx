@@ -333,7 +333,8 @@ export function Sidebar() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-slate-200 truncate">Zaid Akbar</p>
-                <p className="text-[10px] text-slate-500 truncate">Fullstack Engineer • MiniMart</p>
+                <p className="text-[10px] text-slate-300 truncate">Fullstack Engineer</p>
+                <p className="text-[9px] text-slate-500 truncate">Entrepreneur</p>
 
                 <div className="mt-2 flex flex-col items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
