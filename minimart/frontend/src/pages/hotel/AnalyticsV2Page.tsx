@@ -25,7 +25,7 @@ interface AnalyticsData {
   };
 }
 
-const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'];
+const COLORS = ['#22c55e', '#3b82f6', '#f97316', '#ef4444', '#8b5cf6'];
 
 const AnalyticsV2Page: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -89,131 +89,85 @@ const AnalyticsV2Page: React.FC = () => {
     { name: 'MiniMart Revenue', value: data.miniMartVsRoomRevenue.miniMartRevenueTotal },
   ];
 
-  const currentOccupancy = data.occupancyTrend.length > 0
-    ? data.occupancyTrend[data.occupancyTrend.length - 1]?.occupancy
-    : 0;
-  const todayRevenue = data.revenueTrend.length > 0
-    ? data.revenueTrend[data.revenueTrend.length - 1]?.revenue
-    : 0;
-  const monthlyRevenue = data.revenueTrend.reduce((sum, day) => sum + day.revenue, 0);
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white">Analytics Dashboard V2</h1>
-        <p className="text-sm text-slate-400 mt-1">Advanced hotel and POS analytics</p>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Occupancy %</p>
-          <p className="text-2xl font-bold text-white">{currentOccupancy.toFixed(1)}%</p>
-          <p className="text-xs text-slate-500 mt-1">Current occupancy rate</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Revenue (Today)</p>
-          <p className="text-2xl font-bold text-white">{formatPrice(todayRevenue)}</p>
-          <p className="text-xs text-slate-500 mt-1">Today's total revenue</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Revenue (This Month)</p>
-          <p className="text-2xl font-bold text-white">{formatPrice(monthlyRevenue)}</p>
-          <p className="text-xs text-slate-500 mt-1">Monthly total</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Pending Payments</p>
-          <p className="text-2xl font-bold text-red-400">{data.pendingPaymentsCount}</p>
-          <p className="text-xs text-slate-500 mt-1">Active bookings with pending payments</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Total Active Guests</p>
-          <p className="text-2xl font-bold text-white">{data.activeBookingsCount}</p>
-          <p className="text-xs text-slate-500 mt-1">Currently checked in</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Average Stay Duration</p>
-          <p className="text-2xl font-bold text-white">{data.avgStayDuration.toFixed(1)} days</p>
-          <p className="text-xs text-slate-500 mt-1">Average guest stay length</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Check-ins Today</p>
-          <p className="text-2xl font-bold text-emerald-400">{data.checkinToday}</p>
-          <p className="text-xs text-slate-500 mt-1">Guests checked in today</p>
-        </div>
-
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
-          <p className="text-sm text-slate-400 mb-1">Check-outs Today</p>
-          <p className="text-2xl font-bold text-blue-400">{data.checkoutToday}</p>
-          <p className="text-xs text-slate-500 mt-1">Guests checked out today</p>
-        </div>
+        <p className="text-sm text-slate-400 mt-1">
+          Deep-dive visual analytics for occupancy, revenue, guests and rooms
+        </p>
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Occupancy Trend */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
-          <h3 className="text-lg font-semibold text-white mb-2">30-Day Occupancy Trend</h3>
-          <p className="text-sm text-slate-400 mb-4">Daily occupancy percentage over the last 30 days</p>
-          <ResponsiveContainer width="100%" height={300}>
+        <div className="xl:col-span-2 bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-emerald-500/5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-lg font-semibold text-white">30-Day Occupancy Trend</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Daily occupancy percentage over the last 30 days</p>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
             <LineChart data={data.occupancyTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="date" stroke="#9ca3af" />
-              <YAxis stroke="#9ca3af" />
+              <defs>
+                <linearGradient id="occupancyGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.9} />
+                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0.1} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+              <XAxis dataKey="date" stroke="#9ca3af" tickMargin={8} />
+              <YAxis stroke="#9ca3af" tickMargin={8} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
-                labelStyle={{ color: '#e2e8f0' }}
+                contentStyle={{
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #22c55e55',
+                  borderRadius: 12,
+                  padding: '10px 12px',
+                  color: '#e5e7eb',
+                }}
+                labelStyle={{ color: '#e5e7eb', fontWeight: 600 }}
+                formatter={(value: number) => [`${value.toFixed(1)}%`, 'Occupancy']}
               />
               <Legend />
-              <Line type="monotone" dataKey="occupancy" stroke="#10b981" name="Occupancy %" strokeWidth={2} />
+              <Line
+                type="monotone"
+                dataKey="occupancy"
+                stroke="#22c55e"
+                name="Occupancy %"
+                strokeWidth={2.3}
+                dot={{ r: 0 }}
+                activeDot={{ r: 5, strokeWidth: 0 }}
+                fill="url(#occupancyGradient)"
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Revenue Trend */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
-          <h3 className="text-lg font-semibold text-white mb-2">30-Day Revenue Trend</h3>
-          <p className="text-sm text-slate-400 mb-4">Daily revenue over the last 30 days</p>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={data.revenueTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="date" stroke="#9ca3af" />
-              <YAxis stroke="#9ca3af" />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
-                labelStyle={{ color: '#e2e8f0' }}
-                formatter={(value: number) => formatPrice(value)}
-              />
-              <Legend />
-              <Bar dataKey="revenue" fill="#3b82f6" name="Revenue" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* MiniMart vs Room Revenue */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
-          <h3 className="text-lg font-semibold text-white mb-2">Revenue Breakdown</h3>
-          <p className="text-sm text-slate-400 mb-4">MiniMart vs Room Revenue</p>
-          <ResponsiveContainer width="100%" height={300}>
+        {/* Revenue Breakdown */}
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-lg font-semibold text-white">Revenue Breakdown</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Room vs MiniMart revenue (last 30 days)</p>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie
                 data={pieData}
                 cx="50%"
                 cy="50%"
+                innerRadius={55}
+                outerRadius={90}
+                paddingAngle={4}
                 labelLine={false}
                 label={(props: any) => {
                   const { name, percent } = props;
                   if (!name || percent === undefined) return '';
                   return `${name}: ${(percent * 100).toFixed(0)}%`;
                 }}
-                outerRadius={80}
-                fill="#8884d8"
                 dataKey="value"
               >
                 {pieData.map((_, index) => (
@@ -221,18 +175,86 @@ const AnalyticsV2Page: React.FC = () => {
                 ))}
               </Pie>
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
-                formatter={(value: number) => formatPrice(value)}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #000000',
+                  borderRadius: 12,
+                  padding: '10px 12px',
+                  color: '#000000',
+                }}
+                formatter={(value: number, name: string) => [formatPrice(value), name]}
               />
             </PieChart>
           </ResponsiveContainer>
+          <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-slate-300">
+            <div className="flex items-center justify-between rounded-xl bg-slate-900/70 px-3 py-2 border border-emerald-500/20">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
+                Room Revenue
+              </span>
+              <span className="font-semibold text-emerald-400">
+                {formatPrice(data.miniMartVsRoomRevenue.roomRevenueTotal)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-slate-900/70 px-3 py-2 border border-blue-500/20">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+                MiniMart Revenue
+              </span>
+              <span className="font-semibold text-blue-400">
+                {formatPrice(data.miniMartVsRoomRevenue.miniMartRevenueTotal)}
+              </span>
+            </div>
+          </div>
         </div>
+      </div>
+
+      {/* Revenue Trend */}
+      <div className="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-sky-500/5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="text-lg font-semibold text-white">30-Day Revenue Trend</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Daily combined room + MiniMart revenue</p>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={320}>
+          <BarChart data={data.revenueTrend}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <XAxis dataKey="date" stroke="#9ca3af" tickMargin={8} />
+            <YAxis stroke="#9ca3af" tickMargin={8} />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#0f172a',
+                border: '1px solid #3b82f655',
+                borderRadius: 12,
+                padding: '10px 12px',
+                color: '#e5e7eb',
+              }}
+              labelStyle={{ color: '#e5e7eb', fontWeight: 600 }}
+              formatter={(value: number) => [formatPrice(value), 'Revenue']}
+            />
+            <Legend />
+            <Bar
+              dataKey="revenue"
+              fill="url(#revenueGradient)"
+              name="Revenue"
+              radius={[8, 8, 0, 0]}
+              maxBarSize={24}
+            />
+            <defs>
+              <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.95} />
+                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.2} />
+              </linearGradient>
+            </defs>
+          </BarChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Guests */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-emerald-500/5">
           <h3 className="text-lg font-semibold text-white mb-2">Top Guests</h3>
           <p className="text-sm text-slate-400 mb-4">Guests ranked by total spending</p>
           <div className="overflow-x-auto">
@@ -247,11 +269,13 @@ const AnalyticsV2Page: React.FC = () => {
               </thead>
               <tbody>
                 {data.topGuests.map((guest, index) => (
-                  <tr key={index} className="border-b border-slate-800">
+                  <tr key={index} className="border-b border-slate-800/70 hover:bg-slate-800/40 transition-colors">
                     <td className="p-2 text-slate-300">{index + 1}</td>
-                    <td className="p-2 text-white font-medium">{guest.name}</td>
+                    <td className="p-2 text-white font-medium truncate max-w-[160px]">{guest.name}</td>
                     <td className="p-2 text-slate-300 text-right">{guest.stays}</td>
-                    <td className="p-2 text-white text-right font-medium">{formatPrice(guest.totalSpent)}</td>
+                    <td className="p-2 text-emerald-400 text-right font-semibold">
+                      {formatPrice(guest.totalSpent)}
+                    </td>
                   </tr>
                 ))}
                 {data.topGuests.length === 0 && (
@@ -267,7 +291,7 @@ const AnalyticsV2Page: React.FC = () => {
         </div>
 
         {/* Room Performance */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-blue-500/5">
           <h3 className="text-lg font-semibold text-white mb-2">Room Performance</h3>
           <p className="text-sm text-slate-400 mb-4">Best performing rooms</p>
           <div className="overflow-x-auto">
@@ -281,10 +305,12 @@ const AnalyticsV2Page: React.FC = () => {
               </thead>
               <tbody>
                 {data.roomPerformance.map((room, index) => (
-                  <tr key={index} className="border-b border-slate-800">
-                    <td className="p-2 text-white font-medium">{room.roomNumber}</td>
+                  <tr key={index} className="border-b border-slate-800/70 hover:bg-slate-800/40 transition-colors">
+                    <td className="p-2 text-white font-medium">Room {room.roomNumber}</td>
                     <td className="p-2 text-slate-300 text-right">{room.occupancyDays}</td>
-                    <td className="p-2 text-white text-right font-medium">{formatPrice(room.revenue)}</td>
+                    <td className="p-2 text-blue-400 text-right font-semibold">
+                      {formatPrice(room.revenue)}
+                    </td>
                   </tr>
                 ))}
                 {data.roomPerformance.length === 0 && (
@@ -302,7 +328,7 @@ const AnalyticsV2Page: React.FC = () => {
 
       {/* Rating Summary */}
       {data.ratingSummary && (
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800/80 p-6 shadow-lg shadow-violet-500/5">
           <h3 className="text-lg font-semibold text-white mb-2">Guest Rating Summary</h3>
           <p className="text-sm text-slate-400 mb-4">Average ratings and top/worst rated guests</p>
           <div className="space-y-4">

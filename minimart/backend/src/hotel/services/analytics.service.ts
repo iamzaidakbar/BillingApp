@@ -1,6 +1,7 @@
 import Booking from '../models/Booking';
 import Room from '../models/Room';
 import Customer from '../models/Customer';
+import Purchase from '../../models/Purchase';
 import { IBookingDocument } from '../../types/hotel.types';
 
 export const analyticsService = {
@@ -133,9 +134,14 @@ export const analyticsService = {
     }).length;
 
     // MiniMart vs Room revenue
-    const miniMartRevenueTotal = allBookings
-      .filter((b) => b.checkOutDate)
-      .reduce((sum, b) => sum + (b.posCharges || 0), 0);
+    // MiniMart: use all MiniMart purchases in the last 30 days (covers POS + room-charged sales)
+    const miniMartPurchasesLast30Days = await Purchase.find({
+      createdAt: { $gte: thirtyDaysAgo },
+    }).lean();
+    const miniMartRevenueTotal = miniMartPurchasesLast30Days.reduce(
+      (sum, p: any) => sum + (p.totalAmount || 0),
+      0
+    );
 
     // Use baseRoomCharge for room revenue so multi-room bookings and adjustments are reflected correctly
     const roomRevenueTotal = allBookings

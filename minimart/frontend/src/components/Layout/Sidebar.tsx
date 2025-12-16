@@ -318,7 +318,7 @@ export function Sidebar() {
         >
           <div className="px-3 py-2 rounded-xl bg-slate-800/50">
             <p className="text-xs text-slate-500">Version 1.0.0</p>
-            <p className="text-xs text-slate-400 mt-0.5">© 2025 MiniMart</p>
+            <p className="text-xs text-slate-400 mt-0.5">© 2025 MiniMart By Zaid Akbar</p>
           </div>
         </div>
       </aside>
