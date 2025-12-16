@@ -1010,6 +1010,28 @@ export const bookingService = {
       );
     }
 
+    // Create stay report entry so Stay Reports / Hotel Reports include urgent checkouts
+    const roomTotalForReport = newBaseRoomCharge || 0;
+    const stayReportCustomer = await Customer.findById(booking.customerId).lean();
+    if (stayReportCustomer && rooms[0]) {
+      await HotelStayReport.create({
+        bookingId: booking._id,
+        roomNumber: rooms[0].roomNumber,
+        roomType: rooms[0].type,
+        customerName: stayReportCustomer.fullName,
+        customerPhone: stayReportCustomer.phone,
+        adhaarNumber: stayReportCustomer.adhaarNumber,
+        checkInDate,
+        checkOutDate: checkoutDate,
+        numberOfNights: actualNightsStayed,
+        reasonForVisit: booking.reasonForVisit,
+        numberOfGuests: booking.numberOfGuests,
+        roomTotal: roomTotalForReport,
+        miniMartTotal: updatedBooking.posCharges || 0,
+        grandTotal: newTotalAmount,
+      });
+    }
+
     // Update customer's totalSpent
     const customerId = typeof updatedBooking.customerId === 'object'
       ? updatedBooking.customerId._id

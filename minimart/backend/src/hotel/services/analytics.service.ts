@@ -133,20 +133,14 @@ export const analyticsService = {
     }).length;
 
     // MiniMart vs Room revenue
-    const roomRevenueTotal = allBookings
-      .filter((b) => b.checkOutDate)
-      .reduce((sum, b) => {
-        const checkIn = new Date(b.checkInDate);
-        const checkOut = new Date(b.checkOutDate!);
-        const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
-        const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        const room = b.roomId as any;
-        return sum + (nights * (room?.pricePerNight || 0));
-      }, 0);
-
     const miniMartRevenueTotal = allBookings
       .filter((b) => b.checkOutDate)
       .reduce((sum, b) => sum + (b.posCharges || 0), 0);
+
+    // Use baseRoomCharge for room revenue so multi-room bookings and adjustments are reflected correctly
+    const roomRevenueTotal = allBookings
+      .filter((b) => b.checkOutDate)
+      .reduce((sum, b) => sum + (b.baseRoomCharge || 0), 0);
 
     return {
       occupancyTrend,
