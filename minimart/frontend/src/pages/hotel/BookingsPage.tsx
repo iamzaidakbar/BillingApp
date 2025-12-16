@@ -33,6 +33,18 @@ export function BookingsPage() {
 
   useEffect(() => {
     fetchBookings();
+    // Check for overdue checkouts on page load
+    if (filter === 'active') {
+      // Only check when viewing active bookings
+      import('../../lib/api').then(({ notifications }) => {
+        notifications.checkOverdue().catch((err) => {
+          // Silently fail - this is just a background check
+          if (import.meta.env.DEV) {
+            console.log('Overdue check failed (non-critical):', err);
+          }
+        });
+      });
+    }
   }, [filter]);
 
   useEffect(() => {
@@ -217,6 +229,23 @@ export function BookingsPage() {
     });
   };
 
+  const isOverdue = (booking: Booking): boolean => {
+    if (booking.checkOutDate || booking.cancelledAt) return false;
+    
+    const now = new Date();
+    
+    // Primary check: expectedCheckOutAt has passed
+    if (booking.expectedCheckOutAt) {
+      const expectedCheckOut = new Date(booking.expectedCheckOutAt);
+      return expectedCheckOut < now;
+    }
+    
+    // Fallback: check if checked in more than 7 days ago
+    const checkInDate = new Date(booking.checkInDate);
+    const daysSinceCheckIn = Math.floor((now.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSinceCheckIn > 7;
+  };
+
   const getBookingStatus = (booking: Booking): { label: string; color: string; bg: string } => {
     // Fallback for old bookings: derive status from cancelledAt and checkOutDate
     const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
@@ -231,6 +260,12 @@ export function BookingsPage() {
       }
       return { label: 'Checked Out', color: 'text-slate-400', bg: 'bg-slate-500/20 border-slate-500/30' };
     }
+    
+    // Check if overdue
+    if (isOverdue(booking)) {
+      return { label: 'Overdue', color: 'text-red-400', bg: 'bg-red-500/20 border-red-500/30' };
+    }
+    
     return { label: 'Active', color: 'text-emerald-400', bg: 'bg-emerald-500/20 border-emerald-500/30' };
   };
 

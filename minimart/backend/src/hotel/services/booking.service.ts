@@ -1000,6 +1000,16 @@ export const bookingService = {
       { status: 'cleaning' }
     );
 
+    // Create cleaning required notifications for each room (urgent checkout)
+    for (const room of rooms as any[]) {
+      await createNotification(
+        'cleaning_required',
+        `Room ${room.roomNumber} requires cleaning after urgent checkout.`,
+        'warning',
+        { roomId: room._id.toString(), bookingId: booking._id.toString() }
+      );
+    }
+
     // Update customer's totalSpent
     const customerId = typeof updatedBooking.customerId === 'object'
       ? updatedBooking.customerId._id

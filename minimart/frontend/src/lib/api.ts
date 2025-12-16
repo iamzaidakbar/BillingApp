@@ -484,6 +484,9 @@ export const notifications = {
   delete: async (id: string): Promise<void> => {
     await api.delete(`/notifications/${id}`);
   },
+  checkOverdue: async (): Promise<void> => {
+    await api.post<ApiResponse<void>>('/notifications/check-overdue');
+  },
 };
 
 // Export hotel API

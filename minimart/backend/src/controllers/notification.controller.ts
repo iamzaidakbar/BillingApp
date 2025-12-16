@@ -158,6 +158,29 @@ export const notificationController = {
       });
     }
   },
+
+  /**
+   * POST /api/notifications/check-overdue
+   * Manually trigger overdue checkout check
+   */
+  async checkOverdue(req: Request, res: Response): Promise<void> {
+    try {
+      const checkOverdueCheckouts = (await import('../services/overdueCheckout.service')).default;
+      await checkOverdueCheckouts();
+
+      res.json({
+        success: true,
+        message: 'Overdue checkout check completed',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to check overdue checkouts';
+      res.status(500).json({
+        success: false,
+        error: 'Server Error',
+        message,
+      });
+    }
+  },
 };
 
 export default notificationController;

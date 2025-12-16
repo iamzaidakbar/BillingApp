@@ -39,5 +39,12 @@ router.patch('/:id/read', validateObjectId('id'), notificationController.markAsR
  */
 router.delete('/:id', validateObjectId('id'), notificationController.delete);
 
+/**
+ * @route   POST /api/notifications/check-overdue
+ * @desc    Manually trigger overdue checkout check
+ * @access  Protected (JWT)
+ */
+router.post('/check-overdue', notificationController.checkOverdue);
+
 export default router;
 

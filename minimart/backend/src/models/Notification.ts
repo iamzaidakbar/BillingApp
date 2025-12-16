@@ -85,6 +85,8 @@ const NotificationSchema = new Schema<INotificationDocument>(
 NotificationSchema.index({ createdAt: -1 });
 NotificationSchema.index({ isRead: 1, createdAt: -1 });
 NotificationSchema.index({ type: 1, isRead: 1 });
+// Compound index for checking duplicate overdue checkout notifications
+NotificationSchema.index({ type: 1, 'data.bookingId': 1, isRead: 1 });
 
 const Notification = mongoose.model<INotificationDocument>('Notification', NotificationSchema);
 

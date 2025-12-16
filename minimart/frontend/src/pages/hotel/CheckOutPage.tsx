@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { LogOut, Search, Plus } from 'lucide-react';
-import { hotel } from '../../lib/api';
+import { hotel, notifications } from '../../lib/api';
 import { Booking, CheckOutDTO, CreateHotelPaymentDTO, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +27,13 @@ export function CheckOutPage() {
 
   useEffect(() => {
     fetchActiveBookings();
+    // Check for overdue checkouts on page load
+    notifications.checkOverdue().catch((err) => {
+      // Silently fail - this is just a background check
+      if (import.meta.env.DEV) {
+        console.log('Overdue check failed (non-critical):', err);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -224,6 +231,23 @@ export function CheckOutPage() {
     }
   };
 
+  const isOverdue = (booking: Booking): boolean => {
+    if (booking.checkOutDate || booking.cancelledAt) return false;
+    
+    const now = new Date();
+    
+    // Primary check: expectedCheckOutAt has passed
+    if (booking.expectedCheckOutAt) {
+      const expectedCheckOut = new Date(booking.expectedCheckOutAt);
+      return expectedCheckOut < now;
+    }
+    
+    // Fallback: check if checked in more than 7 days ago
+    const checkInDate = new Date(booking.checkInDate);
+    const daysSinceCheckIn = Math.floor((now.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSinceCheckIn > 7;
+  };
+
   const filteredBookings = bookings.filter((booking) => {
     const query = searchQuery.toLowerCase();
     const customerName =
@@ -328,6 +352,8 @@ export function CheckOutPage() {
                       .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
                       .filter(Boolean)
                   : [];
+              const bookingIsOverdue = isOverdue(booking);
+              
               return (
                 <button
                   key={booking._id}
@@ -335,12 +361,21 @@ export function CheckOutPage() {
                   className={`w-full p-4 rounded-xl border transition-all text-left ${
                     selectedBooking?._id === booking._id
                       ? 'border-emerald-500 bg-emerald-500/10'
+                      : bookingIsOverdue
+                      ? 'border-red-500/50 bg-red-500/5'
                       : 'border-slate-800 hover:border-slate-700 bg-slate-800/50'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-white">{customer?.fullName || 'Unknown'}</p>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-white">{customer?.fullName || 'Unknown'}</p>
+                        {bookingIsOverdue && (
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-red-500/20 text-red-400 border border-red-500/30">
+                            Overdue
+                          </span>
+                        )}
+                      </div>
                       {room ? (
                         <p className="text-sm text-slate-400">
                           Room {room.roomNumber}
@@ -353,6 +388,11 @@ export function CheckOutPage() {
                         </p>
                       ) : (
                         <p className="text-sm text-slate-400">Room N/A</p>
+                      )}
+                      {bookingIsOverdue && booking.expectedCheckOutAt && (
+                        <p className="text-xs text-red-400 mt-1">
+                          Expected: {new Date(booking.expectedCheckOutAt).toLocaleDateString()}
+                        </p>
                       )}
                     </div>
                     <p className="text-xs text-slate-500">
@@ -368,6 +408,24 @@ export function CheckOutPage() {
         {/* Booking Details & Payment */}
         {selectedBooking && selectedRoom ? (
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6">
+            {/* Overdue Warning Banner */}
+            {isOverdue(selectedBooking) && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-red-400 text-xs">!</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-red-400 font-semibold text-sm mb-1">Overdue Checkout</p>
+                    <p className="text-red-300 text-xs">
+                      {selectedBooking.expectedCheckOutAt
+                        ? `Expected checkout date (${new Date(selectedBooking.expectedCheckOutAt).toLocaleDateString()}) has passed. Please process checkout.`
+                        : 'This booking has been active for more than 7 days. Please process checkout.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
             <div>
               <h3 className="text-lg font-semibold text-white mb-4">Booking Details</h3>
               <div className="space-y-3">
