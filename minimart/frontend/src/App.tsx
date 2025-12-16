@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import AdminLayout from './pages/AdminLayout';
+import { LanguageProvider } from './hooks/useLanguage';
 
 // Lazy load page components for code splitting
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -45,7 +46,7 @@ function PageLoader() {
 
 function App() {
   return (
-    <>
+    <LanguageProvider>
       {/* Global Toast Provider */}
       <Toaster
         position="top-right"
@@ -290,7 +291,7 @@ function App() {
           />
         </Routes>
       </BrowserRouter>
-    </>
+    </LanguageProvider>
   );
 }
 

@@ -24,44 +24,59 @@ import {
   Phone,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
+import { useLanguage } from '../../hooks/useLanguage';
 import { favorites } from '../../lib/api';
 import showToast from '../../lib/toast';
 
 interface SidebarItem {
   to: string;
   icon: React.ComponentType<{ className?: string }>;
+  labelKey: string;
   label: string;
 }
 
-const minimartItems: SidebarItem[] = [
-  { to: '/admin/pos', icon: ShoppingCart, label: 'POS' },
-  { to: '/admin/items', icon: Package, label: 'Inventory' },
-  { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
-  { to: '/admin/minimart/purchases', icon: ShoppingBag, label: 'Purchases' },
-  { to: '/admin/invoices', icon: FileCheck, label: 'Invoices' },
-  { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
+// Define items with translation keys
+const minimartItemsData = [
+  { to: '/admin/pos', icon: ShoppingCart, labelKey: 'sidebar.pos' },
+  { to: '/admin/items', icon: Package, labelKey: 'sidebar.inventory' },
+  { to: '/admin/categories', icon: FolderTree, labelKey: 'sidebar.categories' },
+  { to: '/admin/minimart/purchases', icon: ShoppingBag, labelKey: 'sidebar.purchases' },
+  { to: '/admin/invoices', icon: FileCheck, labelKey: 'sidebar.invoices' },
+  { to: '/admin/reports', icon: BarChart3, labelKey: 'sidebar.salesReports' },
 ];
 
-const hotelItems: SidebarItem[] = [
-  { to: '/admin/hotel/customers', icon: Users, label: 'Customers' },
-  { to: '/admin/hotel/rooms', icon: Bed, label: 'Rooms' },
-  { to: '/admin/hotel/checkin', icon: LogIn, label: 'Check-In' },
-  { to: '/admin/hotel/checkout', icon: LogOut, label: 'Check-Out' },
-  { to: '/admin/hotel/bookings', icon: Calendar, label: 'Bookings' },
-  { to: '/admin/hotel/silent-checkin/requests', icon: QrCode, label: 'Silent Check-In' },
-  { to: '/admin/hotel/reports/stays', icon: Receipt, label: 'Stay Reports' },
-  { to: '/admin/hotel/reports', icon: BarChart3, label: 'Hotel Reports' },
-  { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },
+const hotelItemsData = [
+  { to: '/admin/hotel/customers', icon: Users, labelKey: 'sidebar.customers' },
+  { to: '/admin/hotel/rooms', icon: Bed, labelKey: 'sidebar.rooms' },
+  { to: '/admin/hotel/checkin', icon: LogIn, labelKey: 'sidebar.checkin' },
+  { to: '/admin/hotel/checkout', icon: LogOut, labelKey: 'sidebar.checkout' },
+  { to: '/admin/hotel/bookings', icon: Calendar, labelKey: 'sidebar.bookings' },
+  { to: '/admin/hotel/silent-checkin/requests', icon: QrCode, labelKey: 'sidebar.silentCheckin' },
+  { to: '/admin/hotel/reports/stays', icon: Receipt, labelKey: 'sidebar.stayReports' },
+  { to: '/admin/hotel/reports', icon: BarChart3, labelKey: 'sidebar.hotelReports' },
+  { to: '/admin/hotel/analytics-v2', icon: BarChart3, labelKey: 'sidebar.analyticsV2' },
 ];
-
-// Combine all items for easy access
-const allItems: SidebarItem[] = [...minimartItems, ...hotelItems];
 
 export function Sidebar() {
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
+  const { t } = useLanguage();
   const location = useLocation();
   const [userFavorites, setUserFavorites] = useState<string[]>([]);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+
+  // Create items with translated labels
+  const minimartItems: SidebarItem[] = minimartItemsData.map(item => ({
+    ...item,
+    label: t(item.labelKey),
+  }));
+
+  const hotelItems: SidebarItem[] = hotelItemsData.map(item => ({
+    ...item,
+    label: t(item.labelKey),
+  }));
+
+  // Combine all items for easy access
+  const allItems: SidebarItem[] = [...minimartItems, ...hotelItems];
 
   // Fetch favorites on mount
   useEffect(() => {
@@ -100,27 +115,27 @@ export function Sidebar() {
       try {
         if (isFavorite) {
           await favorites.remove(routeId);
-          showToast.success('Removed from favorites');
+          showToast.success(t('sidebar.removedFromFavorites'));
         } else {
           await favorites.add(routeId);
-          showToast.success('Added to favorites');
+          showToast.success(t('sidebar.addedToFavorites'));
         }
       } catch (error) {
         // Revert on error
         setUserFavorites(previousFavorites);
         console.error('Failed to toggle favorite:', error);
-        showToast.error('Failed to update favorite');
+        showToast.error(t('sidebar.failedToUpdateFavorite'));
       }
     },
-    [userFavorites]
+    [userFavorites, t]
   );
 
   // Get favorite items
-  const favoriteItems = allItems.filter((item) => userFavorites.includes(item.to));
+  const favoriteItems = allItems.filter((item: SidebarItem) => userFavorites.includes(item.to));
 
   // Get non-favorite items (excluding favorites)
-  const nonFavoriteMinimartItems = minimartItems.filter((item) => !userFavorites.includes(item.to));
-  const nonFavoriteHotelItems = hotelItems.filter((item) => !userFavorites.includes(item.to));
+  const nonFavoriteMinimartItems = minimartItems.filter((item: SidebarItem) => !userFavorites.includes(item.to));
+  const nonFavoriteHotelItems = hotelItems.filter((item: SidebarItem) => !userFavorites.includes(item.to));
 
   // Render a sidebar item with favorite star
   const renderSidebarItem = (
@@ -173,7 +188,7 @@ export function Sidebar() {
                 ? 'opacity-100'
                 : 'opacity-0 group-hover:opacity-100'
             }`}
-            aria-label={isFavorite ? `Remove ${item.label} from favorites` : `Add ${item.label} to favorites`}
+            aria-label={isFavorite ? `${t('sidebar.removedFromFavorites')} ${item.label}` : `${t('sidebar.addedToFavorites')} ${item.label}`}
             tabIndex={0}
           >
             <Star
@@ -240,7 +255,7 @@ export function Sidebar() {
               <h1 className="text-lg font-bold text-white tracking-tight whitespace-nowrap">
                 MiniMart
               </h1>
-              <p className="text-xs text-slate-400 whitespace-nowrap">Admin Panel</p>
+              <p className="text-xs text-slate-400 whitespace-nowrap">{t('sidebar.adminPanel')}</p>
             </div>
           </div>
         </div>
@@ -269,7 +284,7 @@ export function Sidebar() {
                 isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
               }`}
             >
-              Dashboard
+              {t('sidebar.dashboard')}
             </span>
           </NavLink>
 
@@ -293,7 +308,7 @@ export function Sidebar() {
           {/* MiniMart Section */}
           {!isCollapsed && (
             <div className="px-4 py-2">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('sidebar.minimart')}</p>
             </div>
           )}
           {nonFavoriteMinimartItems.map((item) => {
@@ -305,7 +320,7 @@ export function Sidebar() {
           {/* Hotel Section */}
           {!isCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('sidebar.hotel')}</p>
             </div>
           )}
           {nonFavoriteHotelItems.map((item) => {
