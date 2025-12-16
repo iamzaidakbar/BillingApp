@@ -151,8 +151,8 @@ export function Sidebar() {
         >
           <Icon className="w-5 h-5 flex-shrink-0" />
           <span
-            className={`whitespace-nowrap transition-all duration-300 ${
-              isCollapsed ? 'w-0 opacity-0 hidden' : 'w-auto opacity-100'
+            className={`whitespace-nowrap overflow-hidden transition-all duration-300 ${
+              isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100'
             }`}
           >
             {item.label}
@@ -218,7 +218,7 @@ export function Sidebar() {
           transition-all duration-300 ease-in-out
           ${isMobile 
             ? `w-60 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`
-            : `${isCollapsed ? 'w-[70px]' : 'w-60'}`
+            : `${isCollapsed ? 'w-[70px]' : 'w-[300px]'}`
           }
         `}
       >
@@ -234,7 +234,7 @@ export function Sidebar() {
             </div>
             <div
               className={`overflow-hidden transition-all duration-300 ${
-                isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'
+                isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[180px] opacity-100'
               }`}
             >
               <h1 className="text-lg font-bold text-white tracking-tight whitespace-nowrap">
@@ -316,27 +316,32 @@ export function Sidebar() {
         </nav>
 
         {/* Footer */}
-        <div
-          className={`border-t border-slate-700/50 transition-all duration-300 overflow-hidden ${
-            isCollapsed ? 'p-0 h-0' : 'p-3'
-          }`}
-        >
-          <div className="px-3 py-3 rounded-2xl bg-slate-900/80 border border-slate-700/60">
-            <div className="flex items-center gap-3">
-              <div className="w-[60px] h-[60px] rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md">
+        <div className="border-t border-slate-700/50 cursor-pointer">
+          <div className={`px-3 rounded-2xl bg-slate-900/80 ${isCollapsed ? 'py-0' : 'py-3'}`}>
+            <div className={`flex items-center ${isCollapsed ? 'gap-1' : 'gap-3'}`}>
+              <div
+                className={`rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md transition-all duration-300 ${
+                  isCollapsed ? 'w-9 h-9' : 'w-[60px] h-[60px]'
+                }`}
+              >
                 <img
                   src="https://res.cloudinary.com/dzpzi0pk2/image/upload/v1765877514/aadhaar-cards/Vouge_01_db18vb.jpg"
                   alt="Zaid Akbar"
-                  className="w-[60px] h-[60px] rounded-full object-cover border shadow-sm"
+                  className="w-full h-full rounded-full object-cover border shadow-sm"
                 />
                 <span className="sr-only">ZA</span>
               </div>
-              <div className="flex-1 min-w-0">
+              <div
+                className={`flex-1 min-w-0 overflow-hidden transition-all duration-300 ${
+                  isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[200px] opacity-100'
+                }`}
+              >
                 <p className="text-xs font-semibold text-slate-200 truncate">Zaid Akbar</p>
-                <p className="text-[10px] text-slate-300 truncate">Fullstack Engineer</p>
-                <p className="text-[9px] text-slate-500 truncate">Entrepreneur</p>
+                <p className="text-[10px] text-slate-400 truncate">
+                  Fullstack Engineer &amp; Entrepreneur
+                </p>
 
-                <div className="mt-2 flex flex-col items-center justify-between gap-2">
+                <div className="mt-2 flex flex-col items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <a
                       href="mailto:iamzaidakbar"
