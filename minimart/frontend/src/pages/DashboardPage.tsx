@@ -318,7 +318,11 @@ export function DashboardPage() {
   ];
 
   if (loading) {
-    return <Loader text="Loading dashboard..." />;
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader text="Loading dashboard..." />
+      </div>
+    );
   }
 
   return (
