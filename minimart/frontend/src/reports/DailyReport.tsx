@@ -12,6 +12,7 @@ import api from '../lib/api';
 import { getLocalDateString, formatDate } from '../lib/date';
 import { DateFilter } from './ReportFilters';
 import { exportCSV, formatDateForFilename } from './ExportCSV';
+import { Loader } from '../components/ui/Loader';
 
 interface DailySummary {
   totalSalesCount: number;
@@ -153,10 +154,7 @@ export function DailyReport() {
       {/* Loading */}
       {loading && (
         <div className="bg-slate-900 rounded-2xl p-12 border border-slate-800">
-          <div className="flex flex-col items-center justify-center text-slate-400">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-            <p>Loading report...</p>
-          </div>
+          <Loader text="Loading report..." />
         </div>
       )}
 

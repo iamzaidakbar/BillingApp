@@ -4,6 +4,7 @@ import { UserCircle, Mail, Phone, FileText, Upload, X, Save, Github, Linkedin, G
 import { auth } from '../lib/api';
 import { uploadImageToCloudinary } from '../utils/cloudinary';
 import showToast from '../lib/toast';
+import { Loader } from '../components/ui/Loader';
 
 interface ProfileData {
   _id: string;
@@ -160,14 +161,7 @@ export function ManageProfilePage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="flex flex-col items-center text-slate-400">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-sm">Loading profile...</p>
-        </div>
-      </div>
-    );
+    return <Loader text="Loading profile..." fullScreen />;
   }
 
   return (

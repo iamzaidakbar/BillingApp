@@ -3,6 +3,7 @@ import { Plus, RefreshCw, Bed, Edit2 } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Room, CreateRoomDTO, RoomStatus } from '../../types/hotel';
 import showToast from '../../lib/toast';
+import { Loader } from '../../components/ui/Loader';
 
 export function RoomsPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -145,10 +146,7 @@ export function RoomsPage() {
       {/* Rooms Grid */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading rooms...</p>
-          </div>
+          <Loader text="Loading rooms..." />
         </div>
       ) : rooms.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

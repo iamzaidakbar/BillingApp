@@ -4,6 +4,7 @@ import { minimart } from '../../lib/api';
 import { Purchase } from '../../types/minimart';
 import showToast from '../../lib/toast';
 import { PurchaseDetailModal } from '../../components/minimart/PurchaseDetailModal';
+import { Loader } from '../../components/ui/Loader';
 
 type SortField = 'createdAt' | 'totalAmount';
 type SortDirection = 'asc' | 'desc';
@@ -166,10 +167,7 @@ export function PurchasesPage() {
       {/* Purchases Table */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-start gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading purchases...</p>
-          </div>
+          <Loader text="Loading purchases..." />
         </div>
       ) : sortedPurchases.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

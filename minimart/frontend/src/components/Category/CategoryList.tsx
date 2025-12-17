@@ -1,5 +1,6 @@
 import { Edit2, Trash2, FolderTree } from 'lucide-react';
 import { Category } from '../../types';
+import { Loader } from '../ui/Loader';
 
 interface CategoryListProps {
   categories: Category[];
@@ -12,10 +13,7 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
   if (isLoading) {
     return (
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
-        <div className="flex flex-col items-center justify-center text-slate-400">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-          <p>Loading categories...</p>
-        </div>
+        <Loader text="Loading categories..." />
       </div>
     );
   }

@@ -23,6 +23,7 @@ import { SaleResponse } from '../types/pos';
 import { Room, Booking, HotelStats } from '../types/hotel';
 import { Notification } from '../types/notification';
 import SilentCheckinQRModal from '../components/hotel/SilentCheckinQRModal';
+import { Loader } from '../components/ui/Loader';
 
 interface SalesListResponse {
   success: boolean;
@@ -317,14 +318,7 @@ export function DashboardPage() {
   ];
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-400">Loading dashboard...</p>
-        </div>
-      </div>
-    );
+    return <Loader text="Loading dashboard..." />;
   }
 
   return (

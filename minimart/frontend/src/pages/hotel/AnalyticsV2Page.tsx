@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { hotel } from '../../lib/api';
-import { Loader2 } from 'lucide-react';
 import showToast from '../../lib/toast';
+import { Loader } from '../../components/ui/Loader';
 
 interface AnalyticsData {
   occupancyTrend: Array<{ date: string; occupancy: number }>;
@@ -62,11 +62,7 @@ const AnalyticsV2Page: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
-      </div>
-    );
+    return <Loader text="Loading analytics..." fullScreen />;
   }
 
   if (error) {

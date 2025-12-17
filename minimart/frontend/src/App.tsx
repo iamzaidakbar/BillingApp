@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AdminLayout from './pages/AdminLayout';
+import { BlurOverlay } from './components/ui/BlurOverlay';
 
 // Lazy load page components for code splitting
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -37,16 +38,9 @@ const ManageProfilePage = lazy(() => import('./pages/ManageProfilePage'));
 const PasswordSecurityPage = lazy(() => import('./pages/PasswordSecurityPage'));
 const AccountInfoPage = lazy(() => import('./pages/AccountInfoPage'));
 
-// Loading fallback component
+// Blur overlay for Suspense fallbacks
 function PageLoader() {
-  return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="flex flex-col items-center text-slate-400">
-        <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-sm">Loading...</p>
-      </div>
-    </div>
-  );
+  return <BlurOverlay />;
 }
 
 function App() {

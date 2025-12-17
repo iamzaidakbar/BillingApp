@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Receipt, Eye, Calendar, User, Search, RefreshCw } from 'lucide-react';
 import api from '../lib/api';
 import { SaleResponse } from '../types/pos';
+import { Loader } from '../components/ui/Loader';
 
 interface BillsResponse {
   success: boolean;
@@ -120,7 +121,7 @@ export function BillsPage() {
       {/* Loading State */}
       {loading && (
         <div className="flex items-center justify-center py-12">
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+          <Loader size="sm" />
         </div>
       )}
 

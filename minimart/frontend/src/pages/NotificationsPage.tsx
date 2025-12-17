@@ -4,6 +4,7 @@ import { notifications } from '../lib/api';
 import { Notification, NotificationType, NotificationSeverity } from '../types/notification';
 import showToast from '../lib/toast';
 import { DatePickerComponent } from '../components/ui/DatePicker';
+import { Loader } from '../components/ui/Loader';
 
 export function NotificationsPage() {
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
@@ -264,10 +265,7 @@ export function NotificationsPage() {
       {/* Notifications List */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading notifications...</p>
-          </div>
+          <Loader text="Loading notifications..." />
         </div>
       ) : notificationList.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

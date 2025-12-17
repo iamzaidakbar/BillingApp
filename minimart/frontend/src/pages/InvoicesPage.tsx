@@ -6,6 +6,7 @@ import { Invoice } from '../types/minimart';
 import { SaleResponse } from '../types/pos';
 import showToast from '../lib/toast';
 import InvoicePreviewModal from '../components/InvoicePreviewModal';
+import { Loader } from '../components/ui/Loader';
 
 export function InvoicesPage() {
   const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
@@ -136,10 +137,7 @@ export function InvoicesPage() {
       {/* Invoices List */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading invoices...</p>
-          </div>
+          <Loader text="Loading invoices..." />
         </div>
       ) : invoicesList.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

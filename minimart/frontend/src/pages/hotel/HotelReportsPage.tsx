@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BarChart3, RefreshCw, TrendingUp, Users, Calendar, Clock } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
+import { Loader } from '../../components/ui/Loader';
 
 interface HotelReportSummary {
   totalRooms: number;
@@ -74,10 +75,7 @@ export function HotelReportsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading reports...</p>
-          </div>
+          <Loader text="Loading reports..." />
         </div>
       ) : summary ? (
         <>

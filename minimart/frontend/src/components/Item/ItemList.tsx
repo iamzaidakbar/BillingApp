@@ -1,5 +1,6 @@
 import { Edit2, Trash2, Package } from 'lucide-react';
 import { Item, Category } from '../../types';
+import { Loader } from '../ui/Loader';
 
 interface ItemListProps {
   items: Item[];
@@ -25,10 +26,7 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
   if (isLoading) {
     return (
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
-        <div className="flex flex-col items-center justify-center text-slate-400">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-          <p>Loading items...</p>
-        </div>
+        <Loader text="Loading items..." />
       </div>
     );
   }

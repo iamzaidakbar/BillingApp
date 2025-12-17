@@ -5,6 +5,7 @@ import { StayReport, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
 import { DatePickerComponent } from '../../components/ui/DatePicker';
+import { Loader } from '../../components/ui/Loader';
 
 export function StayReportsPage() {
   const [reports, setReports] = useState<StayReport[]>([]);
@@ -180,10 +181,7 @@ export function StayReportsPage() {
       {/* Reports Table */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading stay reports...</p>
-          </div>
+          <Loader text="Loading stay reports..." />
         </div>
       ) : reports.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Download, Printer, Loader2 } from 'lucide-react';
+import { X, Download, Printer } from 'lucide-react';
 import { Invoice } from '../types/minimart';
 import { hotel } from '../lib/api';
 import api from '../lib/api';
@@ -8,6 +8,7 @@ import { InvoiceData } from '../types/hotel';
 import { downloadPDFReceipt } from '../utils/pdfReceipt';
 import { downloadHotelInvoicePDF } from '../utils/hotelInvoicePDF';
 import showToast from '../lib/toast';
+import Loader from './ui/Loader';
 
 interface InvoicePreviewModalProps {
   invoice: Invoice;
@@ -85,10 +86,7 @@ export function InvoicePreviewModal({ invoice, onClose }: InvoicePreviewModalPro
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="bg-slate-900 rounded-2xl w-full max-w-2xl border border-slate-700 shadow-2xl p-12">
-          <div className="flex flex-col items-center gap-4">
-            <Loader2 className="w-10 h-10 animate-spin text-emerald-400" />
-            <p className="text-slate-400">Loading invoice...</p>
-          </div>
+          <Loader text="Loading invoice..." />
         </div>
       </div>
     );
@@ -156,9 +154,9 @@ export function InvoicePreviewModal({ invoice, onClose }: InvoicePreviewModalPro
             disabled={generatingPDF}
             className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
           >
-            {generatingPDF ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
+              {generatingPDF ? (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
               <Download className="w-4 h-4" />
             )}
             Download PDF

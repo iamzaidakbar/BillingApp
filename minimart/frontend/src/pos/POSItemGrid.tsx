@@ -3,6 +3,7 @@ import { FixedSizeGrid as Grid, GridChildComponentProps } from 'react-window';
 import { Package } from 'lucide-react';
 import { Item, Category } from '../types';
 import POSItemCard from './POSItemCard';
+import { Loader } from '../components/ui/Loader';
 
 interface POSItemGridProps {
   items: Item[];
@@ -154,10 +155,7 @@ export function POSItemGrid({
     if (isLoading) {
       return (
         <div className="flex-1 flex items-center justify-center h-full">
-          <div className="flex flex-col items-center text-slate-400">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-sm">Loading items...</p>
-          </div>
+          <Loader text="Loading items..." size="md" />
         </div>
       );
     }
@@ -179,7 +177,7 @@ export function POSItemGrid({
     if (dimensions.width === 0 || dimensions.height === 0) {
       return (
         <div className="flex items-center justify-center h-full">
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+          <Loader size="sm" />
         </div>
       );
     }

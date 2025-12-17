@@ -6,6 +6,7 @@ import { MiniMartCustomer, CreateMiniMartCustomerDTO } from '../../types/minimar
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Loader } from '../../components/ui/Loader';
 
 type TabType = 'hotel' | 'minimart';
 
@@ -444,10 +445,7 @@ export function CustomersPage() {
       {/* Customers List */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading customers...</p>
-          </div>
+          <Loader text="Loading customers..." />
         </div>
       ) : currentCustomers.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

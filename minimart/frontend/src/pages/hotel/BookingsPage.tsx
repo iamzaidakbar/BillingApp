@@ -7,6 +7,7 @@ import { BookingDetailModal } from '../../components/hotel/BookingDetailModal';
 import CancelBookingModal from '../../components/hotel/CancelBookingModal';
 import EditBookingModal from '../../components/hotel/EditBookingModal';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
+import { Loader } from '../../components/ui/Loader';
 
 type FilterType = 'all' | 'active' | 'checked-out' | 'cancelled';
 type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
@@ -351,10 +352,7 @@ export function BookingsPage() {
       {/* Bookings Table */}
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="flex flex-col items-start gap-4">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-slate-400">Loading bookings...</p>
-          </div>
+          <Loader text="Loading bookings..." />
         </div>
       ) : sortedBookings.length === 0 ? (
         <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">

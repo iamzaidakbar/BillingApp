@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Users, Bed, Calendar, ShoppingBag, FileText, BarChart3, Package, ShoppingCart, X, ArrowRight, Clock, Star, StarOff, Filter } from 'lucide-react';
 import { hotel, minimart } from '../../lib/api';
+import { Loader } from './Loader';
 
 interface SearchResult {
   id: string;
@@ -770,10 +771,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         >
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-slate-400">Searching...</p>
-              </div>
+              <Loader size="sm" text="Searching..." />
             </div>
           ) : results.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-4">

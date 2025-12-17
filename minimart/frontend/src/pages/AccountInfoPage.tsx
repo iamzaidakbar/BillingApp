@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Info, User, Calendar, Star, Hash } from 'lucide-react';
 import { auth } from '../lib/api';
 import showToast from '../lib/toast';
+import { Loader } from '../components/ui/Loader';
 
 interface ProfileData {
   _id: string;
@@ -36,14 +37,7 @@ export function AccountInfoPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="flex flex-col items-center text-slate-400">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-sm">Loading account information...</p>
-        </div>
-      </div>
-    );
+    return <Loader text="Loading account information..." fullScreen />;
   }
 
   return (

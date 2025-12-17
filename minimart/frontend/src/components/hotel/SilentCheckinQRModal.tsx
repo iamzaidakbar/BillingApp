@@ -3,6 +3,7 @@ import { X, QrCode, Copy, Check } from 'lucide-react';
 import QRCodeSVG from 'react-qr-code';
 import { hotel } from '../../lib/api';
 import showToast from '../../lib/toast';
+import { Loader } from '../ui/Loader';
 
 interface SilentCheckinQRModalProps {
   isOpen: boolean;
@@ -77,8 +78,7 @@ export function SilentCheckinQRModal({ isOpen, onClose }: SilentCheckinQRModalPr
         <div className="p-6 space-y-4">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-              <p className="text-slate-400">Generating QR code...</p>
+              <Loader text="Generating QR code..." />
             </div>
           ) : qrUrl ? (
             <>

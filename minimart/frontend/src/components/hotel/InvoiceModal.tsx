@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Printer, Download, Loader2 } from 'lucide-react';
+import { X, Printer, Download } from 'lucide-react';
 import { InvoiceData } from '../../types/hotel';
 import { downloadHotelInvoicePDF } from '../../utils/hotelInvoicePDF';
 import showToast from '../../lib/toast';
@@ -262,7 +262,7 @@ export function InvoiceModal({ invoiceData, onClose }: InvoiceModalProps) {
               className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
             >
               {generatingPDF ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <Download className="w-4 h-4" />
               )}

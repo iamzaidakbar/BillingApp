@@ -4,6 +4,7 @@ import { Basket, Payment } from '../types/pos';
 import { hotel } from '../lib/api';
 import { Booking } from '../types/hotel';
 import showToast from '../lib/toast';
+import { Loader } from '../components/ui/Loader';
 
 type PaymentMethod = 'CASH' | 'CARD' | 'UPI' | 'OTHER';
 
@@ -432,7 +433,7 @@ export function PaymentModal({ basket, onConfirm, onChargeToRoom, onCancel, isLo
                 {/* Booking List */}
                 {loadingBookings ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                    <Loader size="sm" />
                   </div>
                 ) : filteredBookings.length === 0 ? (
                   <div className="text-center py-12 text-slate-400">

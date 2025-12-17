@@ -4,6 +4,7 @@ import { ArrowLeft, Star, Calendar, Phone, Mail, MapPin, Hash } from 'lucide-rea
 import { hotel } from '../../lib/api';
 import { Customer, Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
+import { Loader } from '../../components/ui/Loader';
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -100,14 +101,7 @@ export function CustomerDetailPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-400">Loading customer data...</p>
-        </div>
-      </div>
-    );
+    return <Loader text="Loading customer data..." fullScreen />;
   }
 
   if (!customer) {
