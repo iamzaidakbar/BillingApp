@@ -592,7 +592,7 @@ export function BookingsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4">
-                        <div className="flex items-center justify-center gap-2">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleViewDetails(booking)}
                             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"

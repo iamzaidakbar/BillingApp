@@ -520,11 +520,11 @@ export function CustomersPage() {
                       </td>
                     )}
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
-                      <div className="flex items-center justify-end gap-1 sm:gap-2">
+                      <div className="flex items-center justify-end gap-2">
                         {customer.phone && !customer.phone.startsWith('TEMP-') && (
                           <button
                             onClick={() => handleOpenWhatsApp(customer.phone)}
-                            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            className="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 hover:text-emerald-300 transition-colors"
                             title="Open WhatsApp"
                           >
                             <MessageCircle className="w-4 h-4" />
@@ -533,7 +533,7 @@ export function CustomersPage() {
                         {isHotelTab && (
                           <button
                             onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
-                            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-blue-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
                             title="View Details"
                           >
                             <Eye className="w-4 h-4" />
@@ -541,14 +541,14 @@ export function CustomersPage() {
                         )}
                         <button
                           onClick={() => handleOpenEdit(customer)}
-                          className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                          className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
                           title="Edit"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteClick(customer)}
-                          className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                          className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
                           title="Delete"
                         >
                           <Trash2 className="w-4 h-4" />
