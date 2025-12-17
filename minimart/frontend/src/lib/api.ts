@@ -764,6 +764,9 @@ export const auth = {
     gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
     bio?: string;
     profileImage?: string;
+    github?: string;
+    linkedin?: string;
+    portfolio?: string;
     favorites: string[];
     createdAt: string;
     updatedAt: string;
