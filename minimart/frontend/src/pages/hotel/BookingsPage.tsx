@@ -9,12 +9,14 @@ import CancelBookingModal from '../../components/hotel/CancelBookingModal';
 import EditBookingModal from '../../components/hotel/EditBookingModal';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 import { Loader } from '../../components/ui/Loader';
+import { useRole } from '../../hooks/useRole';
 
 type FilterType = 'all' | 'active' | 'checked-out' | 'cancelled';
 type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
 type SortDirection = 'asc' | 'desc';
 
 export function BookingsPage() {
+  const { isAdmin } = useRole();
   const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -600,7 +602,7 @@ export function BookingsPage() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          {isEditable && (
+                          {isAdmin && isEditable && (
                             <button
                               onClick={() => handleEditClick(booking)}
                               className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
@@ -609,7 +611,7 @@ export function BookingsPage() {
                               <Edit className="w-4 h-4" />
                             </button>
                           )}
-                          {isExtendable && (
+                          {isAdmin && isExtendable && (
                             <button
                               onClick={() => handleExtendClick(booking)}
                               className="p-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 hover:text-purple-300 transition-colors"
@@ -618,7 +620,7 @@ export function BookingsPage() {
                               <Calendar className="w-4 h-4" />
                             </button>
                           )}
-                          {isCancellable && (
+                          {isAdmin && isCancellable && (
                             <button
                               onClick={() => handleCancelClick(booking)}
                               className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"

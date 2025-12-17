@@ -5,14 +5,12 @@ import {
   LogIn,
   LogOut,
   Calendar,
-  TrendingUp,
-  Clock,
   ArrowUpRight,
   RefreshCw,
 } from 'lucide-react';
 import api, { hotel } from '../lib/api';
 import { SaleResponse } from '../types/pos';
-import { Booking, Room } from '../types/hotel';
+import { Booking } from '../types/hotel';
 import { Loader } from '../components/ui/Loader';
 
 interface SalesListResponse {
@@ -261,35 +259,39 @@ export function StaffDashboardPage() {
             <p className="text-slate-400 text-center py-8">No active bookings</p>
           ) : (
             <div className="space-y-3">
-              {activeBookings.map((booking) => (
-                <Link
-                  key={booking._id}
-                  to={`/staff/hotel/bookings/${booking._id}`}
-                  className="block p-3 bg-slate-700/30 rounded-lg hover:bg-slate-700/50 transition-colors border border-transparent hover:border-blue-500/30"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <p className="text-white font-medium">{booking.customer.fullName}</p>
-                      <p className="text-sm text-slate-400 mt-1">
-                        Room {booking.room.roomNumber} • Check-in: {formatDate(booking.checkInDate)}
-                      </p>
-                      {booking.checkOutDate && (
-                        <p className="text-sm text-slate-400">
-                          Check-out: {formatDate(booking.checkOutDate)}
+              {activeBookings.map((booking) => {
+                const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
+                const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+                return (
+                  <Link
+                    key={booking._id}
+                    to={`/staff/hotel/bookings/${booking._id}`}
+                    className="block p-3 bg-slate-700/30 rounded-lg hover:bg-slate-700/50 transition-colors border border-transparent hover:border-blue-500/30"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="text-white font-medium">{customer?.fullName || 'Unknown Customer'}</p>
+                        <p className="text-sm text-slate-400 mt-1">
+                          Room {room?.roomNumber || 'N/A'} • Check-in: {formatDate(booking.checkInDate)}
                         </p>
-                      )}
+                        {booking.checkOutDate && (
+                          <p className="text-sm text-slate-400">
+                            Check-out: {formatDate(booking.checkOutDate)}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-white">
+                          {formatPrice(booking.totalAmount)}
+                        </p>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {booking.status}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-white">
-                        {formatPrice(booking.totalAmount)}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        {booking.status}
-                      </p>
-                    </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
@@ -319,7 +321,7 @@ export function StaffDashboardPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <ShoppingCart className="w-4 h-4 text-slate-400" />
-                        <p className="text-white font-medium">Sale #{sale.saleNumber}</p>
+                        <p className="text-white font-medium">Sale #{sale.invoiceNumber}</p>
                       </div>
                       <p className="text-sm text-slate-400 mt-1">
                         {formatDate(sale.createdAt)} at {formatTime(sale.createdAt)}

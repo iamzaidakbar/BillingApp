@@ -4,8 +4,8 @@ import { Loader } from '../ui/Loader';
 
 interface CategoryListProps {
   categories: Category[];
-  onEdit: (category: Category) => void;
-  onDelete: (category: Category) => void;
+  onEdit?: (category: Category) => void;
+  onDelete?: (category: Category) => void;
   isLoading?: boolean;
 }
 
@@ -39,7 +39,9 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
               <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Name</th>
               <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden sm:table-cell">Order</th>
               <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Status</th>
-              <th className="text-right px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Actions</th>
+              {(onEdit || onDelete) && (
+                <th className="text-right px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Actions</th>
+              )}
             </tr>
           </thead>
         <tbody>
@@ -74,25 +76,31 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
                   </span>
                 )}
               </td>
-              <td className="px-3 sm:px-6 py-3 sm:py-4">
-                <div className="flex items-center justify-end gap-1 sm:gap-2">
-                  <button
-                    onClick={() => onEdit(category)}
-                    className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
-                    title="Edit"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(category)}
-                    disabled={!category.isActive}
-                    className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </td>
+              {(onEdit || onDelete) && (
+                <td className="px-3 sm:px-6 py-3 sm:py-4">
+                  <div className="flex items-center justify-end gap-1 sm:gap-2">
+                    {onEdit && (
+                      <button
+                        onClick={() => onEdit(category)}
+                        className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
+                        title="Edit"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        onClick={() => onDelete(category)}
+                        disabled={!category.isActive}
+                        className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
           </tbody>

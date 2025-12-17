@@ -22,6 +22,7 @@ import {
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
 import showToast from '../../lib/toast';
+import { useRole } from '../../hooks/useRole';
 
 interface SidebarItem {
   to: string;
@@ -58,6 +59,7 @@ const staffItems: SidebarItem[] = [
 const allItems: SidebarItem[] = [...minimartItems, ...hotelItems, ...staffItems];
 
 export function Sidebar() {
+  const { isAdmin } = useRole();
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
   const location = useLocation();
   const [userFavorites, setUserFavorites] = useState<string[]>([]);
@@ -297,11 +299,19 @@ export function Sidebar() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
             </div>
           )}
-          {nonFavoriteMinimartItems.map((item) => {
-            const isActive = isItemActive(item);
-            const isFavorite = userFavorites.includes(item.to);
-            return renderSidebarItem(item, isActive, isFavorite, true);
-          })}
+          {nonFavoriteMinimartItems
+            .filter((item) => {
+              // Hide Reports for staff
+              if (!isAdmin && item.to === '/admin/reports') {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
+              const isActive = isItemActive(item);
+              const isFavorite = userFavorites.includes(item.to);
+              return renderSidebarItem(item, isActive, isFavorite, true);
+            })}
 
           {/* Hotel Section */}
           {!isCollapsed && (
@@ -309,23 +319,35 @@ export function Sidebar() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
             </div>
           )}
-          {nonFavoriteHotelItems.map((item) => {
-            const isActive = isItemActive(item);
-            const isFavorite = userFavorites.includes(item.to);
-            return renderSidebarItem(item, isActive, isFavorite, true);
-          })}
+          {nonFavoriteHotelItems
+            .filter((item) => {
+              // Hide Reports and Analytics for staff
+              if (!isAdmin && (item.to === '/admin/hotel/reports/stays' || item.to === '/admin/hotel/reports' || item.to === '/admin/hotel/analytics-v2')) {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
+              const isActive = isItemActive(item);
+              const isFavorite = userFavorites.includes(item.to);
+              return renderSidebarItem(item, isActive, isFavorite, true);
+            })}
 
-          {/* Staff Section */}
-          {!isCollapsed && (
-            <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Staff</p>
-            </div>
+          {/* Staff Section - Only show to admins */}
+          {isAdmin && (
+            <>
+              {!isCollapsed && (
+                <div className="px-4 py-2 mt-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Staff</p>
+                </div>
+              )}
+              {nonFavoriteStaffItems.map((item) => {
+                const isActive = isItemActive(item);
+                const isFavorite = userFavorites.includes(item.to);
+                return renderSidebarItem(item, isActive, isFavorite, true);
+              })}
+            </>
           )}
-          {nonFavoriteStaffItems.map((item) => {
-            const isActive = isItemActive(item);
-            const isFavorite = userFavorites.includes(item.to);
-            return renderSidebarItem(item, isActive, isFavorite, true);
-          })}
         </nav>
       </aside>
     </>
