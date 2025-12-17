@@ -17,6 +17,7 @@ import {
   Star,
   QrCode,
   FileCheck,
+  Shield,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -35,6 +36,7 @@ const minimartItems: SidebarItem[] = [
   { to: '/admin/minimart/purchases', icon: ShoppingBag, label: 'Purchases' },
   { to: '/admin/invoices', icon: FileCheck, label: 'Invoices' },
   { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
+  { to: '/admin/staff', icon: Shield, label: 'Staff Management' },
 ];
 
 const hotelItems: SidebarItem[] = [

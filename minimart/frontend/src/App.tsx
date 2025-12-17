@@ -7,11 +7,13 @@ import StaffLoginPage from './pages/StaffLoginPage';
 import SignupPage from './pages/SignupPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AdminLayout from './pages/AdminLayout';
+import StaffLayout from './pages/StaffLayout';
 import { BlurOverlay } from './components/ui/BlurOverlay';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Lazy load page components for code splitting
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const StaffDashboardPage = lazy(() => import('./pages/StaffDashboardPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
 const ItemsPage = lazy(() => import('./pages/ItemsPage'));
 const POSPage = lazy(() => import('./pos/POSPage'));
@@ -39,6 +41,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const ManageProfilePage = lazy(() => import('./pages/ManageProfilePage'));
 const PasswordSecurityPage = lazy(() => import('./pages/PasswordSecurityPage'));
 const AccountInfoPage = lazy(() => import('./pages/AccountInfoPage'));
+const StaffManagementPage = lazy(() => import('./pages/StaffManagementPage'));
 
 // Blur overlay for Suspense fallbacks
 function PageLoader() {
@@ -312,6 +315,90 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <AccountInfoPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="staff"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <StaffManagementPage />
+                </Suspense>
+              }
+            />
+          </Route>
+
+          {/* Protected Staff Routes */}
+          <Route
+            path="/staff"
+            element={
+              <ProtectedRoute requiredRole="staff">
+                <StaffLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route
+              index
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <StaffDashboardPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="pos"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <POSPage />
+                </Suspense>
+              }
+            />
+            {/* Hotel Routes for Staff */}
+            <Route
+              path="hotel/checkin"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CheckInPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/checkout"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CheckOutPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/bookings"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <BookingsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/customers"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CustomersPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/customers/:id"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <CustomerDetailPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="hotel/rooms"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <RoomsPage />
                 </Suspense>
               }
             />

@@ -8,6 +8,7 @@ import showToast from '../../lib/toast';
 import NotificationBell from '../NotificationBell';
 import SilentCheckinQRModal from '../hotel/SilentCheckinQRModal';
 import { CommandPalette } from '../ui/CommandPalette';
+import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
   title?: string;
@@ -15,6 +16,7 @@ interface NavbarProps {
 
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const navigate = useNavigate();
+  const { role, logout: logoutAuth } = useAuth();
   const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
   const [showQRModal, setShowQRModal] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -94,14 +96,15 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   }, [isProfileOpen]);
 
   const handleLogout = () => {
-    // Remove token
-    localStorage.removeItem('token');
+    // Use auth context logout (removes token and clears user state)
+    logoutAuth();
     
     // Show success message
     showToast.success('Logged out successfully');
     
-    // Redirect to login
-    navigate('/login', { replace: true });
+    // Redirect to appropriate login page based on role
+    const loginPath = role === 'staff' ? '/staff/login' : '/login';
+    navigate(loginPath, { replace: true });
   };
 
   return (
