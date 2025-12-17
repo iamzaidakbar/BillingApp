@@ -42,6 +42,7 @@ const ManageProfilePage = lazy(() => import('./pages/ManageProfilePage'));
 const PasswordSecurityPage = lazy(() => import('./pages/PasswordSecurityPage'));
 const AccountInfoPage = lazy(() => import('./pages/AccountInfoPage'));
 const StaffManagementPage = lazy(() => import('./pages/StaffManagementPage'));
+const AuditTrailPage = lazy(() => import('./pages/AuditTrailPage'));
 
 // Blur overlay for Suspense fallbacks
 function PageLoader() {
@@ -315,6 +316,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <AccountInfoPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="audit-trail"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AuditTrailPage />
                 </Suspense>
               }
             />

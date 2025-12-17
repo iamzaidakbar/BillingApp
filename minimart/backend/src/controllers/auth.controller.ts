@@ -2,8 +2,10 @@ import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import Admin from '../models/Admin';
+import auditLogService from '../services/auditLog.service';
 import { LoginDTO, SignupDTO, ForgotPasswordDTO, ResetPasswordDTO, UpdateProfileDTO, CreateStaffDTO, UpdateStaffDTO, JWTPayload, AuthRequest } from '../types/auth.types';
 import { sendPasswordResetEmail, isEmailConfigured } from '../utils/email';
+import { getClientIp, getUserAgent } from '../utils/audit';
 
 const JWT_SECRET: string = process.env.JWT_SECRET || 'fallback-secret-change-in-production';
 const JWT_EXPIRES_IN: string = process.env.JWT_EXPIRES_IN || '7d';
@@ -698,6 +700,24 @@ export const authController = {
 
       await staff.save();
 
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'create',
+            resourceType: 'Staff',
+            resourceId: staff._id.toString(),
+            changes: { after: { username: staff.username, role: staff.role } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
+      }
+
       res.status(201).json({
         success: true,
         staff: {
@@ -910,6 +930,24 @@ export const authController = {
       staff.deletedBy = req.admin?.adminId as any;
 
       await staff.save();
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'delete',
+            resourceType: 'Staff',
+            resourceId: staff._id.toString(),
+            changes: { before: { username: staff.username, isActive: true } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
+      }
 
       res.json({
         success: true,

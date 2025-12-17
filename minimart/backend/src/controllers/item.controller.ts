@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import itemService from '../services/item.service';
+import auditLogService from '../services/auditLog.service';
 import { CreateItemDTO, UpdateItemDTO } from '../types/item.types';
+import { AuthRequest } from '../types/auth.types';
+import { getClientIp, getUserAgent } from '../utils/audit';
 
 export const itemController = {
   /**
@@ -70,7 +73,7 @@ export const itemController = {
    * POST /api/items
    * Create a new item
    */
-  async create(req: Request, res: Response): Promise<void> {
+  async create(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { name, categoryId, unitPrice, taxRate, sku, stockLevel } = req.body as CreateItemDTO;
 
@@ -102,14 +105,35 @@ export const itemController = {
         return;
       }
 
-      const item = await itemService.create({
-        name: name.trim(),
-        categoryId,
-        unitPrice,
-        taxRate: taxRate ?? 0,
-        sku: sku?.trim(),
-        stockLevel: stockLevel ?? 0,
-      });
+      const item = await itemService.create(
+        {
+          name: name.trim(),
+          categoryId,
+          unitPrice,
+          taxRate: taxRate ?? 0,
+          sku: sku?.trim(),
+          stockLevel: stockLevel ?? 0,
+        },
+        req.admin?.adminId
+      );
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'create',
+            resourceType: 'Item',
+            resourceId: item._id.toString(),
+            changes: { after: { name: item.name, unitPrice: item.unitPrice } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
+      }
 
       res.status(201).json({
         success: true,
@@ -130,7 +154,7 @@ export const itemController = {
    * PUT /api/items/:id
    * Update an item
    */
-  async update(req: Request, res: Response): Promise<void> {
+  async update(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
       const { name, categoryId, unitPrice, taxRate, sku, isActive, stockLevel } = req.body as UpdateItemDTO;
@@ -198,7 +222,7 @@ export const itemController = {
         updateData.stockLevel = stockLevel;
       }
 
-      const item = await itemService.update(id, updateData);
+      const item = await itemService.update(id, updateData, req.admin?.adminId);
 
       if (!item) {
         res.status(404).json({
@@ -207,6 +231,24 @@ export const itemController = {
           message: 'Item not found',
         });
         return;
+      }
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'update',
+            resourceType: 'Item',
+            resourceId: item._id.toString(),
+            changes: { after: updateData },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
       }
 
       res.json({
@@ -228,7 +270,7 @@ export const itemController = {
    * DELETE /api/items/:id
    * Soft delete an item (set isActive = false)
    */
-  async delete(req: Request, res: Response): Promise<void> {
+  async delete(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
       const item = await itemService.softDelete(id);
@@ -240,6 +282,24 @@ export const itemController = {
           message: 'Item not found',
         });
         return;
+      }
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'delete',
+            resourceType: 'Item',
+            resourceId: item._id.toString(),
+            changes: { before: { name: item.name, isActive: true } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
       }
 
       res.json({

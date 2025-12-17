@@ -18,6 +18,7 @@ import {
   QrCode,
   FileCheck,
   Shield,
+  FileText,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -53,6 +54,7 @@ const hotelItems: SidebarItem[] = [
 
 const staffItems: SidebarItem[] = [
   { to: '/admin/staff', icon: Shield, label: 'Staff Management' },
+  { to: '/admin/audit-trail', icon: FileText, label: 'Audit Trail' },
 ];
 
 // Combine all items for easy access

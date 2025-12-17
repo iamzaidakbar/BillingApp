@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import Customer from '../models/Customer';
 import Booking from '../models/Booking';
 import { ICustomerDocument, CreateCustomerDTO, UpdateCustomerDTO } from '../../types/hotel.types';
@@ -133,7 +134,7 @@ export const customerService = {
   /**
    * Create a new customer
    */
-  async create(data: CreateCustomerDTO): Promise<ICustomerDocument> {
+  async create(data: CreateCustomerDTO, createdBy?: string): Promise<ICustomerDocument> {
     // Validate phone
     const phoneValidation = validatePhone(data.phone);
     if (!phoneValidation.valid) {
@@ -162,7 +163,10 @@ export const customerService = {
       }
     }
 
-    const customer = new Customer(normalizedData);
+    const customer = new Customer({
+      ...normalizedData,
+      createdBy: createdBy ? new Types.ObjectId(createdBy) : undefined,
+    });
     const savedCustomer = await customer.save();
     
     // Verify customer was saved
@@ -176,7 +180,7 @@ export const customerService = {
   /**
    * Update customer by ID
    */
-  async update(id: string, data: UpdateCustomerDTO): Promise<ICustomerDocument | null> {
+  async update(id: string, data: UpdateCustomerDTO, updatedBy?: string): Promise<ICustomerDocument | null> {
     const updateData: any = { ...data };
 
     // Normalize and validate if provided
@@ -194,6 +198,10 @@ export const customerService = {
         throw new Error(phoneValidation.message);
       }
       updateData.phone = normalizePhone(data.phone);
+    }
+
+    if (updatedBy) {
+      updateData.updatedBy = new Types.ObjectId(updatedBy);
     }
 
     return Customer.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true });

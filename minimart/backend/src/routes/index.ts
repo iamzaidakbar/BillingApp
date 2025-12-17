@@ -13,6 +13,7 @@ import favoritesRoutes from './favorites.routes';
 import minimartCustomerRoutes from './minimart-customer.routes';
 import invoiceRoutes from './invoice.routes';
 import purchaseRoutes from './purchase.routes';
+import auditLogRoutes from './auditLog.routes';
 
 const router = Router();
 
@@ -63,5 +64,8 @@ router.use('/invoices', authMiddleware, invoiceRoutes);
 
 // Purchase routes - protected
 router.use('/minimart/purchases', authMiddleware, purchaseRoutes);
+
+// Audit log routes - protected (Admin only)
+router.use('/audit-logs', auditLogRoutes);
 
 export default router;

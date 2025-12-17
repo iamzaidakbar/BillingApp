@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { Types } from 'mongoose';
 import Sale from '../models/Sale';
 import Item from '../models/Item';
 import itemService from './item.service';
@@ -19,7 +20,7 @@ export const saleService = {
    * - Bulk stock update
    * - Minimal field selection
    */
-  async create(data: CreateSaleDTO): Promise<CreateSaleResponse> {
+  async create(data: CreateSaleDTO, createdBy?: string): Promise<CreateSaleResponse> {
     const startTime = Date.now();
 
     // Fetch all items from DB in a single query with minimal fields
@@ -152,6 +153,7 @@ export const saleService = {
       payments,
       changeGiven,
       customerName: data.customerName.trim(),
+      createdBy: createdBy ? new Types.ObjectId(createdBy) : undefined,
     });
 
     // Save the sale

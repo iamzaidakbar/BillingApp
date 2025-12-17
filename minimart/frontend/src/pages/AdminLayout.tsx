@@ -22,6 +22,7 @@ const pageTitles: Record<string, string> = {
   '/admin/hotel/silent-checkin/requests': 'Silent Check-In Requests',
   '/admin/hotel/audit-logs': 'Audit Logs',
   '/admin/notifications': 'Notifications',
+  '/admin/audit-trail': 'Audit Trail',
 };
 
 function AdminLayoutContent() {

@@ -702,6 +702,70 @@ export const invoices = {
 };
 
 // ============================================
+// Audit Log API
+// ============================================
+
+export interface AuditLog {
+  _id: string;
+  userId: {
+    _id: string;
+    username: string;
+    nickname?: string;
+  };
+  userRole: 'admin' | 'staff';
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  changes?: {
+    before?: any;
+    after?: any;
+  };
+  ipAddress?: string;
+  userAgent?: string;
+  timestamp: string;
+  createdAt: string;
+}
+
+export const auditLogs = {
+  getAll: async (params?: {
+    page?: number;
+    limit?: number;
+    userId?: string;
+    userRole?: 'admin' | 'staff';
+    action?: string;
+    resourceType?: string;
+    resourceId?: string;
+    from?: string;
+    to?: string;
+  }): Promise<{
+    logs: AuditLog[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  }> => {
+    const response = await api.get<ApiResponse<AuditLog[]> & {
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    }>('/audit-logs', { params });
+    return {
+      logs: response.data.data,
+      pagination: response.data.pagination,
+    };
+  },
+  getByResource: async (resourceType: string, resourceId: string): Promise<AuditLog[]> => {
+    const response = await api.get<ApiResponse<AuditLog[]>>(`/audit-logs/${resourceType}/${resourceId}`);
+    return response.data.data;
+  },
+};
+
+// ============================================
 // Staff Management API
 // ============================================
 
