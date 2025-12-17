@@ -227,17 +227,7 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                     <UserCircle className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
                     <span className="text-sm font-medium">View Profile</span>
                   </button>
-                  <button
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      navigate('/admin/manage-profile');
-                    }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
-                  >
-                    <Settings className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
-                    <span className="text-sm font-medium">Manage Profile</span>
-                  </button>
-                </div>
+s                </div>
 
                 {/* Settings Section */}
                 <div className="px-2 mt-1">

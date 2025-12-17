@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserCircle, Mail, Phone, FileText, Edit, Github, Linkedin, Globe2, Calendar } from 'lucide-react';
+import { UserCircle, Mail, Phone, FileText, Edit, Github, Linkedin, Globe2, Calendar, User, Hash } from 'lucide-react';
 import { auth } from '../lib/api';
 import showToast from '../lib/toast';
 
@@ -69,7 +69,7 @@ export function ProfilePage() {
     <div className="min-h-screen bg-slate-950 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
               <UserCircle className="w-8 h-8 text-emerald-400" />
@@ -86,183 +86,178 @@ export function ProfilePage() {
           </button>
         </div>
 
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
-          <div className="space-y-6">
-            {/* Profile Image Section */}
-            <div className="pb-6 border-b border-slate-800">
-              <label className="block text-sm font-medium text-slate-300 mb-4">
-                Profile Image
-              </label>
-              <div className="flex items-start gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Profile Card */}
+          <div className="lg:col-span-1">
+            <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+              {/* Profile Image */}
+              <div className="flex flex-col items-center mb-6">
                 {profile?.profileImage ? (
                   <img
                     src={profile.profileImage}
                     alt="Profile"
-                    className="w-32 h-32 rounded-xl object-cover border-2 border-slate-700 shadow-lg"
+                    className="w-32 h-32 rounded-full object-cover border-4 border-emerald-500/20 shadow-xl mb-4"
                   />
                 ) : (
-                  <div className="w-32 h-32 rounded-xl bg-slate-800 border-2 border-slate-700 flex items-center justify-center shadow-lg">
-                    <UserCircle className="w-16 h-16 text-slate-500" />
+                  <div className="w-32 h-32 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 border-4 border-emerald-500/20 flex items-center justify-center shadow-xl mb-4">
+                    <UserCircle className="w-16 h-16 text-white" />
+                  </div>
+                )}
+                <h2 className="text-xl font-bold text-white">
+                  {profile?.nickname || profile?.username || 'User'}
+                </h2>
+                {profile?.nickname && (
+                  <p className="text-sm text-slate-400">@{profile.username}</p>
+                )}
+              </div>
+
+              {/* Contact Info Cards */}
+              <div className="space-y-3">
+                {profile?.email && (
+                  <a
+                    href={`mailto:${profile.email}`}
+                    className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-colors group"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
+                      <Mail className="w-5 h-5 text-emerald-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-slate-500">Email</p>
+                      <p className="text-sm font-medium text-white truncate">{profile.email}</p>
+                    </div>
+                  </a>
+                )}
+
+                {profile?.phone && (
+                  <a
+                    href={`tel:${profile.phone}`}
+                    className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-colors group"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
+                      <Phone className="w-5 h-5 text-blue-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-slate-500">Phone</p>
+                      <p className="text-sm font-medium text-white">{profile.phone}</p>
+                    </div>
+                  </a>
+                )}
+
+                <div className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                  <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                    <Calendar className="w-5 h-5 text-purple-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-slate-500">Member Since</p>
+                    <p className="text-sm font-medium text-white">
+                      {profile?.createdAt
+                        ? new Date(profile.createdAt).toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'short',
+                          })
+                        : 'N/A'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Social Media Links */}
+              {(profile?.github || profile?.linkedin || profile?.portfolio) && (
+                <div className="mt-6 pt-6 border-t border-slate-800">
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                    Social Media
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {profile?.github && (
+                      <a
+                        href={profile.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 rounded-lg transition-colors group"
+                        title="GitHub"
+                      >
+                        <Github className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
+                        <span className="text-sm font-medium text-slate-300 group-hover:text-white">GitHub</span>
+                      </a>
+                    )}
+                    {profile?.linkedin && (
+                      <a
+                        href={profile.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 rounded-lg transition-colors group"
+                        title="LinkedIn"
+                      >
+                        <Linkedin className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
+                        <span className="text-sm font-medium text-slate-300 group-hover:text-white">LinkedIn</span>
+                      </a>
+                    )}
+                    {profile?.portfolio && (
+                      <a
+                        href={profile.portfolio}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 rounded-lg transition-colors group"
+                        title="Portfolio"
+                      >
+                        <Globe2 className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
+                        <span className="text-sm font-medium text-slate-300 group-hover:text-white">Portfolio</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column - Details */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Personal Information */}
+            <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+              <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+                <User className="w-5 h-5 text-emerald-400" />
+                Personal Information
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Username */}
+                <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                  <p className="text-xs text-slate-500 mb-1 flex items-center gap-2">
+                    <Hash className="w-3 h-3" />
+                    Username
+                  </p>
+                  <p className="text-sm font-medium text-white">{profile?.username || 'N/A'}</p>
+                </div>
+
+                {/* Nickname */}
+                {profile?.nickname && (
+                  <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                    <p className="text-xs text-slate-500 mb-1 flex items-center gap-2">
+                      <UserCircle className="w-3 h-3" />
+                      Nickname
+                    </p>
+                    <p className="text-sm font-medium text-white">{profile.nickname}</p>
+                  </div>
+                )}
+
+                {/* Gender */}
+                {profile?.gender && (
+                  <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                    <p className="text-xs text-slate-500 mb-1">Gender</p>
+                    <p className="text-sm font-medium text-white">{getGenderLabel(profile.gender)}</p>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Personal Information - Horizontal Layout */}
-            <div>
-              <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
-                Personal Information
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Username */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Username
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {profile?.username || 'N/A'}
-                  </div>
-                </div>
-
-                {/* Nickname */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Nickname
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {profile?.nickname || 'Not set'}
-                  </div>
-                </div>
-
-                {/* Gender */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Gender
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {getGenderLabel(profile?.gender)}
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                    <Mail className="w-4 h-4" />
-                    Email
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {profile?.email || 'Not set'}
-                  </div>
-                </div>
-
-                {/* Phone */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    Phone
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {profile?.phone || 'Not set'}
-                  </div>
-                </div>
-
-                {/* Account Created */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    Account Created
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white">
-                    {profile?.createdAt
-                      ? new Date(profile.createdAt).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })
-                      : 'N/A'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bio - Full Width */}
+            {/* Bio */}
             {profile?.bio && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
+              <div className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-400" />
                   About
                 </h3>
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    Bio
-                  </label>
-                  <div className="px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white whitespace-pre-wrap">
-                    {profile.bio}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Social Links - Horizontal Layout */}
-            {(profile?.github || profile?.linkedin || profile?.portfolio) && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
-                  Social Links
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* GitHub */}
-                  {profile?.github && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                        <Github className="w-4 h-4" />
-                        GitHub
-                      </label>
-                      <a
-                        href={profile.github}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-emerald-400 hover:text-emerald-300 hover:border-emerald-500/50 transition-colors truncate"
-                      >
-                        {profile.github}
-                      </a>
-                    </div>
-                  )}
-
-                  {/* LinkedIn */}
-                  {profile?.linkedin && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                        <Linkedin className="w-4 h-4" />
-                        LinkedIn
-                      </label>
-                      <a
-                        href={profile.linkedin}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-emerald-400 hover:text-emerald-300 hover:border-emerald-500/50 transition-colors truncate"
-                      >
-                        {profile.linkedin}
-                      </a>
-                    </div>
-                  )}
-
-                  {/* Portfolio */}
-                  {profile?.portfolio && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                        <Globe2 className="w-4 h-4" />
-                        Portfolio
-                      </label>
-                      <a
-                        href={profile.portfolio}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-emerald-400 hover:text-emerald-300 hover:border-emerald-500/50 transition-colors truncate"
-                      >
-                        {profile.portfolio}
-                      </a>
-                    </div>
-                  )}
+                <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                  <p className="text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">{profile.bio}</p>
                 </div>
               </div>
             )}

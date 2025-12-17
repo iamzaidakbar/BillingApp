@@ -6,10 +6,10 @@ export function SettingsPage() {
 
   const settingsCards = [
     {
-      title: 'Profile',
+      title: 'Manage Profile',
       description: 'Manage your profile information, image, and social links',
       icon: UserCircle,
-      route: '/admin/profile',
+      route: '/admin/manage-profile',
       iconBg: 'bg-emerald-500/10 group-hover:bg-emerald-500/20',
       iconColor: 'text-emerald-400',
     },
