@@ -36,7 +36,6 @@ const minimartItems: SidebarItem[] = [
   { to: '/admin/minimart/purchases', icon: ShoppingBag, label: 'Purchases' },
   { to: '/admin/invoices', icon: FileCheck, label: 'Invoices' },
   { to: '/admin/reports', icon: BarChart3, label: 'Sales Reports' },
-  { to: '/admin/staff', icon: Shield, label: 'Staff Management' },
 ];
 
 const hotelItems: SidebarItem[] = [
@@ -51,8 +50,12 @@ const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },
 ];
 
+const staffItems: SidebarItem[] = [
+  { to: '/admin/staff', icon: Shield, label: 'Staff Management' },
+];
+
 // Combine all items for easy access
-const allItems: SidebarItem[] = [...minimartItems, ...hotelItems];
+const allItems: SidebarItem[] = [...minimartItems, ...hotelItems, ...staffItems];
 
 export function Sidebar() {
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
@@ -118,6 +121,7 @@ export function Sidebar() {
   // Get non-favorite items (excluding favorites)
   const nonFavoriteMinimartItems = minimartItems.filter((item) => !userFavorites.includes(item.to));
   const nonFavoriteHotelItems = hotelItems.filter((item) => !userFavorites.includes(item.to));
+  const nonFavoriteStaffItems = staffItems.filter((item) => !userFavorites.includes(item.to));
 
   // Render a sidebar item with favorite star
   const renderSidebarItem = (
@@ -306,6 +310,18 @@ export function Sidebar() {
             </div>
           )}
           {nonFavoriteHotelItems.map((item) => {
+            const isActive = isItemActive(item);
+            const isFavorite = userFavorites.includes(item.to);
+            return renderSidebarItem(item, isActive, isFavorite, true);
+          })}
+
+          {/* Staff Section */}
+          {!isCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Staff</p>
+            </div>
+          )}
+          {nonFavoriteStaffItems.map((item) => {
             const isActive = isItemActive(item);
             const isFavorite = userFavorites.includes(item.to);
             return renderSidebarItem(item, isActive, isFavorite, true);
