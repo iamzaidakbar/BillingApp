@@ -3,10 +3,12 @@ import { Suspense, lazy } from 'react';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import StaffLoginPage from './pages/StaffLoginPage';
 import SignupPage from './pages/SignupPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AdminLayout from './pages/AdminLayout';
 import { BlurOverlay } from './components/ui/BlurOverlay';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Lazy load page components for code splitting
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -43,9 +45,31 @@ function PageLoader() {
   return <BlurOverlay />;
 }
 
+// Component to handle root redirect based on role
+function RootRedirect() {
+  const { role, isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return <PageLoader />;
+  }
+
+  // If no user/token, redirect to login
+  if (!user || !role) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Redirect based on role
+  if (role === 'staff') {
+    return <Navigate to="/staff" replace />;
+  }
+
+  // Default to admin
+  return <Navigate to="/admin" replace />;
+}
+
 function App() {
   return (
-    <>
+    <AuthProvider>
       {/* Global Toast Provider */}
       <Toaster
         position="top-right"
@@ -72,6 +96,7 @@ function App() {
         <Routes>
           {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/staff/login" element={<StaffLoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           
@@ -85,23 +110,14 @@ function App() {
             }
           />
 
-          {/* Redirect root to login or admin based on auth */}
-          <Route
-            path="/"
-            element={
-              localStorage.getItem('token') ? (
-                <Navigate to="/admin" replace />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+          {/* Redirect root to login or dashboard based on auth and role */}
+          <Route path="/" element={<RootRedirect />} />
 
           {/* Protected Admin Routes */}
           <Route
             path="/admin"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requiredRole="admin">
                 <AdminLayout />
               </ProtectedRoute>
             }
@@ -331,7 +347,7 @@ function App() {
           />
         </Routes>
       </BrowserRouter>
-    </>
+    </AuthProvider>
   );
 }
 

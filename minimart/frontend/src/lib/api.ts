@@ -39,8 +39,9 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // Clear token and redirect to login
       localStorage.removeItem('token');
-      // Only redirect if not already on login page
-      if (window.location.pathname !== '/login') {
+      // Only redirect if not already on login page or staff login page
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/login' && currentPath !== '/staff/login') {
         window.location.href = '/login';
       }
     }
