@@ -17,11 +17,6 @@ import {
   Star,
   QrCode,
   FileCheck,
-  Github,
-  Linkedin,
-  Globe2,
-  Mail,
-  Phone,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -314,86 +309,6 @@ export function Sidebar() {
             return renderSidebarItem(item, isActive, isFavorite, true);
           })}
         </nav>
-
-        {/* Footer */}
-        <div className="border-t border-slate-700/50 cursor-pointer">
-          <div className={`px-3 rounded-2xl bg-slate-900/80 ${isCollapsed ? 'py-0' : 'py-3'}`}>
-            <div className={`flex items-center ${isCollapsed ? 'gap-1' : 'gap-3'}`}>
-              <div
-                className={`rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md transition-all duration-300 ${
-                  isCollapsed ? 'w-9 h-9' : 'w-[60px] h-[60px]'
-                }`}
-              >
-                <img
-                  src="https://res.cloudinary.com/dzpzi0pk2/image/upload/v1765877514/aadhaar-cards/Vouge_01_db18vb.jpg"
-                  alt="Zaid Akbar"
-                  className="w-full h-full rounded-full object-cover border shadow-sm"
-                />
-                <span className="sr-only">ZA</span>
-              </div>
-              <div
-                className={`flex-1 min-w-0 overflow-hidden transition-all duration-300 ${
-                  isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[200px] opacity-100'
-                }`}
-              >
-                <p className="text-xs font-semibold text-slate-200 truncate">Zaid Akbar</p>
-                <p className="text-[10px] text-slate-400 truncate">
-                  Fullstack Engineer &amp; Entrepreneur
-                </p>
-
-                <div className="mt-2 flex flex-col items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <a
-                      href="mailto:iamzaidakbar"
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors"
-                      title="Email"
-                    >
-                      <Mail className="w-3 h-3" />
-                    </a>
-                    <a
-                      href="tel:+917006186256"
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors"
-                      title="Call"
-                    >
-                      <Phone className="w-3 h-3" />
-                    </a>
-                    <a
-                      href="https://github.com/iamzaidakbar"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors"
-                      title="GitHub"
-                    >
-                      <Github className="w-3 h-3" />
-                    </a>
-                    <a
-                      href="https://www.linkedin.com/in/zaidakbar/"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors"
-                      title="LinkedIn"
-                    >
-                      <Linkedin className="w-3 h-3" />
-                    </a>
-                    <a
-                      href="https://zaidakbar.vercel.app/"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors"
-                      title="Portfolio"
-                    >
-                      <Globe2 className="w-3 h-3" />
-                    </a>
-                  </div>
-                  <div className="text-left flex gap-2">
-                    <p className="text-[10px] text-slate-500 leading-tight">v1.0.0</p>
-                    <p className="text-[10px] text-slate-600 leading-tight">© 2025 MiniMart</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </aside>
     </>
   );

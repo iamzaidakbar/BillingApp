@@ -5,6 +5,19 @@ export interface IAdminDocument extends mongoose.Document {
   username: string;
   password: string;
   favorites: string[];
+  // Profile fields
+  nickname?: string;
+  email?: string;
+  phone?: string;
+  gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+  bio?: string;
+  profileImage?: string;
+  github?: string;
+  linkedin?: string;
+  portfolio?: string;
+  // Password reset fields
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -30,6 +43,62 @@ const AdminSchema = new Schema<IAdminDocument>(
     favorites: {
       type: [String],
       default: [],
+    },
+    // Profile fields
+    nickname: {
+      type: String,
+      trim: true,
+      maxlength: [50, 'Nickname cannot exceed 50 characters'],
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+    },
+    phone: {
+      type: String,
+      trim: true,
+      sparse: true,
+    },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other', 'prefer-not-to-say'],
+      default: undefined,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Bio cannot exceed 500 characters'],
+    },
+    profileImage: {
+      type: String,
+      trim: true,
+    },
+    github: {
+      type: String,
+      trim: true,
+      sparse: true,
+    },
+    linkedin: {
+      type: String,
+      trim: true,
+      sparse: true,
+    },
+    portfolio: {
+      type: String,
+      trim: true,
+      sparse: true,
+    },
+    // Password reset fields
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
     },
   },
   {

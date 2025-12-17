@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Menu, X, QrCode, Search, Settings, ChevronDown } from 'lucide-react';
+import { User, LogOut, Menu, X, QrCode, Search, Settings, ChevronDown, Github, Linkedin, Globe2 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import api from '../../lib/api';
 import showToast from '../../lib/toast';
@@ -19,7 +19,13 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const [showQRModal, setShowQRModal] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [userInfo, setUserInfo] = useState({ username: 'Admin', role: 'Super User' });
+  const [userInfo, setUserInfo] = useState({ 
+    username: 'Admin', 
+    role: 'Super User',
+    github: '',
+    linkedin: '',
+    portfolio: '',
+  });
   const profileRef = useRef<HTMLDivElement>(null);
 
   // Handle Ctrl+K / Cmd+K to open command palette
@@ -40,11 +46,22 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   useEffect(() => {
     const fetchUserInfo = async () => {
       try {
-        const response = await api.get<{ success: boolean; admin: { username: string } }>('/auth/me');
+        const response = await api.get<{ 
+          success: boolean; 
+          admin: { 
+            username: string;
+            github?: string;
+            linkedin?: string;
+            portfolio?: string;
+          } 
+        }>('/auth/me');
         if (response.data.success && response.data.admin) {
           setUserInfo({
             username: response.data.admin.username || 'Admin',
             role: 'Super User',
+            github: response.data.admin.github || '',
+            linkedin: response.data.admin.linkedin || '',
+            portfolio: response.data.admin.portfolio || '',
           });
         }
       } catch (error) {
@@ -171,14 +188,61 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                 <button
                   onClick={() => {
                     setIsProfileOpen(false);
-                    // Navigate to settings page or open settings modal
-                    showToast.info('Settings coming soon');
+                    navigate('/admin/settings');
                   }}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
                 >
                   <Settings className="w-4 h-4" />
                   <span className="text-sm font-medium">Settings</span>
                 </button>
+
+                {/* Social Links */}
+                {(userInfo.github || userInfo.linkedin || userInfo.portfolio) && (
+                  <>
+                    <div className="h-px bg-slate-700 my-1" />
+                    <div className="px-3 py-2">
+                      <p className="text-xs text-slate-500 mb-2">Social Links</p>
+                      <div className="flex items-center gap-2">
+                        {userInfo.github && (
+                          <a
+                            href={userInfo.github}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setIsProfileOpen(false)}
+                            className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white transition-colors"
+                            title="GitHub"
+                          >
+                            <Github className="w-4 h-4" />
+                          </a>
+                        )}
+                        {userInfo.linkedin && (
+                          <a
+                            href={userInfo.linkedin}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setIsProfileOpen(false)}
+                            className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white transition-colors"
+                            title="LinkedIn"
+                          >
+                            <Linkedin className="w-4 h-4" />
+                          </a>
+                        )}
+                        {userInfo.portfolio && (
+                          <a
+                            href={userInfo.portfolio}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setIsProfileOpen(false)}
+                            className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white transition-colors"
+                            title="Portfolio"
+                          >
+                            <Globe2 className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {/* Divider */}
                 <div className="h-px bg-slate-700 my-1" />

@@ -700,4 +700,105 @@ export const invoices = {
   },
 };
 
+// ============================================
+// Auth API (Profile & Password Reset)
+// ============================================
+
+export const auth = {
+  // Get current user profile
+  getProfile: async (): Promise<{
+    _id: string;
+    username: string;
+    nickname?: string;
+    email?: string;
+    phone?: string;
+    gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+    bio?: string;
+    profileImage?: string;
+    github?: string;
+    linkedin?: string;
+    portfolio?: string;
+    favorites: string[];
+    createdAt: string;
+    updatedAt: string;
+  }> => {
+    const response = await api.get<{
+      success: boolean;
+      admin: {
+        _id: string;
+        username: string;
+        nickname?: string;
+        email?: string;
+        phone?: string;
+        gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+        bio?: string;
+        profileImage?: string;
+        github?: string;
+        linkedin?: string;
+        portfolio?: string;
+        favorites: string[];
+        createdAt: string;
+        updatedAt: string;
+      };
+    }>('/auth/me');
+    return response.data.admin;
+  },
+
+  // Update profile
+  updateProfile: async (data: {
+    nickname?: string;
+    email?: string;
+    phone?: string;
+    gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+    bio?: string;
+    profileImage?: string;
+    github?: string;
+    linkedin?: string;
+    portfolio?: string;
+  }): Promise<{
+    _id: string;
+    username: string;
+    nickname?: string;
+    email?: string;
+    phone?: string;
+    gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+    bio?: string;
+    profileImage?: string;
+    favorites: string[];
+    createdAt: string;
+    updatedAt: string;
+  }> => {
+    const response = await api.put<{
+      success: boolean;
+      admin: {
+        _id: string;
+        username: string;
+        nickname?: string;
+        email?: string;
+        phone?: string;
+        gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+        bio?: string;
+        profileImage?: string;
+        github?: string;
+        linkedin?: string;
+        portfolio?: string;
+        favorites: string[];
+        createdAt: string;
+        updatedAt: string;
+      };
+    }>('/auth/profile', data);
+    return response.data.admin;
+  },
+
+  // Forgot password
+  forgotPassword: async (username: string): Promise<void> => {
+    await api.post<ApiResponse<void>>('/auth/forgot-password', { username });
+  },
+
+  // Reset password
+  resetPassword: async (token: string, newPassword: string): Promise<void> => {
+    await api.post<ApiResponse<void>>('/auth/reset-password', { token, newPassword });
+  },
+};
+
 export default api;

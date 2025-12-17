@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import AdminLayout from './pages/AdminLayout';
 
 // Lazy load page components for code splitting
@@ -30,6 +31,7 @@ const SilentCheckinFormPage = lazy(() => import('./pages/silent-checkin/SilentCh
 const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckinRequestsPage'));
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
 const PurchasesPage = lazy(() => import('./pages/minimart/PurchasesPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -73,6 +75,7 @@ function App() {
           {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           
           {/* Public Silent Check-In Form */}
           <Route
@@ -255,6 +258,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <SilentCheckinRequestsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <SettingsPage />
                 </Suspense>
               }
             />

@@ -26,10 +26,31 @@ router.post('/login', authController.login);
 router.post('/logout', authController.logout);
 
 /**
+ * @route   POST /api/auth/forgot-password
+ * @desc    Request password reset
+ * @access  Public
+ */
+router.post('/forgot-password', authController.forgotPassword);
+
+/**
+ * @route   POST /api/auth/reset-password
+ * @desc    Reset password with token
+ * @access  Public
+ */
+router.post('/reset-password', authController.resetPassword);
+
+/**
  * @route   GET /api/auth/me
  * @desc    Get current authenticated admin info
  * @access  Protected
  */
 router.get('/me', authMiddleware, authController.me);
+
+/**
+ * @route   PUT /api/auth/profile
+ * @desc    Update admin profile
+ * @access  Protected
+ */
+router.put('/profile', authMiddleware, authController.updateProfile);
 
 export default router;

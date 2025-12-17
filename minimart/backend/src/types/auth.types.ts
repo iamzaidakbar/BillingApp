@@ -9,6 +9,27 @@ export interface SignupDTO {
   signupSecret?: string;
 }
 
+export interface ForgotPasswordDTO {
+  username: string;
+}
+
+export interface ResetPasswordDTO {
+  token: string;
+  newPassword: string;
+}
+
+export interface UpdateProfileDTO {
+  nickname?: string;
+  email?: string;
+  phone?: string;
+  gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+  bio?: string;
+  profileImage?: string;
+  github?: string;
+  linkedin?: string;
+  portfolio?: string;
+}
+
 export interface LoginResponse {
   success: boolean;
   token: string;

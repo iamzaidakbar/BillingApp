@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { LogIn, Lock, User } from 'lucide-react';
-import api from '../lib/api';
+import { LogIn, Lock, User, Mail, X } from 'lucide-react';
+import api, { auth } from '../lib/api';
 import showToast from '../lib/toast';
 
 interface LoginResponse {
@@ -18,6 +18,9 @@ export function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotPasswordUsername, setForgotPasswordUsername] = useState('');
+  const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -65,6 +68,30 @@ export function LoginPage() {
       showToast.error(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: FormEvent) => {
+    e.preventDefault();
+
+    if (!forgotPasswordUsername.trim()) {
+      showToast.error('Username is required');
+      return;
+    }
+
+    setForgotPasswordLoading(true);
+
+    try {
+      await auth.forgotPassword(forgotPasswordUsername.trim());
+      showToast.success('Password reset email sent! Please check your email.');
+      setShowForgotPassword(false);
+      setForgotPasswordUsername('');
+    } catch (error: any) {
+      console.error('Forgot password error:', error);
+      const message = error.response?.data?.message || 'Failed to send password reset email';
+      showToast.error(message);
+    } finally {
+      setForgotPasswordLoading(false);
     }
   };
 
@@ -123,6 +150,17 @@ export function LoginPage() {
               </div>
             </div>
 
+            {/* Forgot Password Link */}
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setShowForgotPassword(true)}
+                className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
             {/* Submit Button */}
             <button
               type="submit"
@@ -157,6 +195,71 @@ export function LoginPage() {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotPassword && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 sm:p-8 max-w-md w-full">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                  <Mail className="w-5 h-5 text-emerald-400" />
+                </div>
+                <h2 className="text-xl font-semibold text-white">Forgot Password</h2>
+              </div>
+              <button
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setForgotPasswordUsername('');
+                }}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-slate-400 mb-6">
+              Enter your username and we'll send you a password reset link via email.
+            </p>
+
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <label htmlFor="forgot-username" className="block text-sm font-medium text-slate-300 mb-2">
+                  Username
+                </label>
+                <input
+                  id="forgot-username"
+                  type="text"
+                  value={forgotPasswordUsername}
+                  onChange={(e) => setForgotPasswordUsername(e.target.value)}
+                  placeholder="Enter your username"
+                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
+                  autoComplete="username"
+                  disabled={forgotPasswordLoading}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={forgotPasswordLoading}
+                className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {forgotPasswordLoading ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="w-5 h-5" />
+                    Send Reset Link
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
