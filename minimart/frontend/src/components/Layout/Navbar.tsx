@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogOut, Menu, X, QrCode, Search, Settings, ChevronDown, Github, Linkedin, Globe2, UserCircle, Lock, Mail, Phone } from 'lucide-react';
+import { User, LogOut, Menu, X, QrCode, Search, Settings, ChevronDown, Github, Linkedin, Globe2, UserCircle, Lock, Mail, Phone, Info } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { auth } from '../../lib/api';
 import showToast from '../../lib/toast';
@@ -220,12 +220,22 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                   <button
                     onClick={() => {
                       setIsProfileOpen(false);
-                      navigate('/admin/settings');
+                      navigate('/admin/profile');
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
                   >
                     <UserCircle className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
                     <span className="text-sm font-medium">View Profile</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      navigate('/admin/manage-profile');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
+                  >
+                    <Settings className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
+                    <span className="text-sm font-medium">Manage Profile</span>
                   </button>
                 </div>
 
@@ -247,12 +257,22 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                   <button
                     onClick={() => {
                       setIsProfileOpen(false);
-                      navigate('/admin/settings');
+                      navigate('/admin/password-security');
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
                   >
                     <Lock className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
                     <span className="text-sm font-medium">Password & Security</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      navigate('/admin/account-info');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
+                  >
+                    <Info className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
+                    <span className="text-sm font-medium">Account Information</span>
                   </button>
                 </div>
 

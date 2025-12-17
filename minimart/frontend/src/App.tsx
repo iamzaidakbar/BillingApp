@@ -32,6 +32,10 @@ const SilentCheckinRequestsPage = lazy(() => import('./pages/hotel/SilentCheckin
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
 const PurchasesPage = lazy(() => import('./pages/minimart/PurchasesPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ManageProfilePage = lazy(() => import('./pages/ManageProfilePage'));
+const PasswordSecurityPage = lazy(() => import('./pages/PasswordSecurityPage'));
+const AccountInfoPage = lazy(() => import('./pages/AccountInfoPage'));
 
 // Loading fallback component
 function PageLoader() {
@@ -266,6 +270,38 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <SettingsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="profile"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ProfilePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="manage-profile"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ManageProfilePage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="password-security"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <PasswordSecurityPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="account-info"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AccountInfoPage />
                 </Suspense>
               }
             />
