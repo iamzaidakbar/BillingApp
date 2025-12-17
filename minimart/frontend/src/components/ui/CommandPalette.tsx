@@ -368,6 +368,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           )
           .slice(0, 5)
           .forEach((customer) => {
+            // Add customer detail page result
             matchedResults.push({
               id: `customer-${customer._id}`,
               type: 'customer',
@@ -376,6 +377,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               icon: Users,
               action: () => {
                 navigate(`/admin/hotel/customers/${customer._id}`);
+                onClose();
+              },
+            });
+            // Add "View Bookings" option for this customer
+            matchedResults.push({
+              id: `customer-bookings-${customer._id}`,
+              type: 'booking',
+              title: `${customer.fullName} - View Bookings`,
+              subtitle: `View all bookings for ${customer.fullName}`,
+              icon: Calendar,
+              action: () => {
+                navigate(`/admin/hotel/bookings?customerId=${customer._id}`);
                 onClose();
               },
             });
@@ -405,7 +418,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               subtitle: `${customer?.fullName || 'Unknown'} - Room ${room?.roomNumber || 'N/A'}`,
               icon: Calendar,
               action: () => {
-                navigate('/admin/hotel/bookings');
+                navigate(`/admin/hotel/bookings?bookingId=${booking._id}`);
                 onClose();
               },
             });

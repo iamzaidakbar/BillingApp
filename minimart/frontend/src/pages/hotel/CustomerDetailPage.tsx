@@ -241,7 +241,7 @@ export function CustomerDetailPage() {
                     <td className="px-4 py-3 text-slate-300">{rating.notes || '—'}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        to={`/admin/hotel/bookings`}
+                        to={`/admin/hotel/bookings?bookingId=${rating.bookingId}`}
                         className="text-emerald-400 hover:text-emerald-300 text-sm"
                       >
                         View Booking
@@ -257,9 +257,19 @@ export function CustomerDetailPage() {
 
       {/* Stay History */}
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Calendar className="w-5 h-5 text-blue-400" />
-          <h3 className="text-lg font-semibold text-white">Stay History</h3>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <Calendar className="w-5 h-5 text-blue-400" />
+            <h3 className="text-lg font-semibold text-white">Stay History</h3>
+          </div>
+          {bookings.length > 0 && (
+            <Link
+              to={`/admin/hotel/bookings?customerId=${id}`}
+              className="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 hover:text-emerald-300 rounded-lg text-sm font-medium transition-colors border border-emerald-500/30"
+            >
+              View All Bookings
+            </Link>
+          )}
         </div>
         {bookings.length === 0 ? (
           <p className="text-slate-400 text-center py-8">No bookings found</p>
@@ -274,6 +284,7 @@ export function CustomerDetailPage() {
                   <th className="text-left px-4 py-3 text-slate-400 font-medium">Nights</th>
                   <th className="text-right px-4 py-3 text-slate-400 font-medium">Amount</th>
                   <th className="text-left px-4 py-3 text-slate-400 font-medium">Status</th>
+                  <th className="text-right px-4 py-3 text-slate-400 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -307,6 +318,14 @@ export function CustomerDetailPage() {
                         >
                           {status}
                         </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          to={`/admin/hotel/bookings?bookingId=${booking._id}`}
+                          className="text-emerald-400 hover:text-emerald-300 text-sm"
+                        >
+                          View Booking
+                        </Link>
                       </td>
                     </tr>
                   );

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar, XCircle } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
@@ -14,6 +15,7 @@ type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
 type SortDirection = 'asc' | 'desc';
 
 export function BookingsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('all');
@@ -37,6 +39,18 @@ export function BookingsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
+  // Get URL params for filtering
+  const customerIdFilter = searchParams.get('customerId');
+  const bookingIdFilter = searchParams.get('bookingId');
+
+  // Initialize search query from URL params (optional - for better UX)
+  useEffect(() => {
+    if (bookingIdFilter && !searchQuery) {
+      // Set search query to show the booking ID being filtered
+      setSearchQuery(bookingIdFilter);
+    }
+  }, [bookingIdFilter]);
+
   useEffect(() => {
     fetchBookings();
     // Check for overdue checkouts on page load
@@ -51,7 +65,7 @@ export function BookingsPage() {
         });
       });
     }
-  }, [filter, page, limit, searchQuery]);
+  }, [filter, page, limit, searchQuery, customerIdFilter, bookingIdFilter]);
 
   // Reset to page 1 when filter or search changes
   useEffect(() => {
@@ -69,16 +83,30 @@ export function BookingsPage() {
         'cancelled': 'CANCELLED',
       };
 
-      const result = await hotel.bookings.getAllPaginated({
-        status: statusMap[filter],
-        search: searchQuery.trim() || undefined,
-        page,
-        limit,
-      });
-      
-      setBookings(result.data);
-      setTotalCount(result.totalCount);
-      setTotalPages(result.totalPages);
+      // If filtering by customerId, fetch all bookings (not paginated)
+      // to ensure we get all matching results for client-side filtering
+      // For bookingId, we can use the search query which the backend supports
+      if (customerIdFilter) {
+        const allBookings = await hotel.bookings.getAll(statusMap[filter]);
+        setBookings(allBookings);
+        // We'll calculate the count after filtering
+        setTotalCount(allBookings.length);
+        setTotalPages(1);
+      } else {
+        // Normal paginated fetch
+        // Use bookingIdFilter in search if provided, otherwise use searchQuery
+        const searchTerm = bookingIdFilter || searchQuery.trim() || undefined;
+        const result = await hotel.bookings.getAllPaginated({
+          status: statusMap[filter],
+          search: searchTerm,
+          page,
+          limit,
+        });
+        
+        setBookings(result.data);
+        setTotalCount(result.totalCount);
+        setTotalPages(result.totalPages);
+      }
     } catch (error) {
       console.error('Failed to fetch bookings:', error);
       showToast.error('Failed to load bookings');
@@ -87,9 +115,35 @@ export function BookingsPage() {
     }
   };
 
+  // Filter bookings by customerId and/or bookingId from URL params
+  // Note: bookingId filtering can also be handled via search query in fetchBookings,
+  // but we also filter client-side to ensure accuracy
+  const filteredBookings = useMemo(() => {
+    let filtered = [...bookings];
+
+    // Filter by customerId if provided in URL
+    if (customerIdFilter) {
+      filtered = filtered.filter((booking) => {
+        const customerId = typeof booking.customerId === 'object' 
+          ? booking.customerId._id 
+          : booking.customerId;
+        return customerId === customerIdFilter;
+      });
+    }
+
+    // Filter by bookingId if provided in URL (in addition to customerId filter if both are set)
+    if (bookingIdFilter) {
+      filtered = filtered.filter((booking) => 
+        booking._id === bookingIdFilter || booking._id.includes(bookingIdFilter)
+      );
+    }
+
+    return filtered;
+  }, [bookings, customerIdFilter, bookingIdFilter]);
+
   // Client-side sorting (since backend doesn't support sort params yet)
   const sortedBookings = useMemo(() => {
-    return [...bookings].sort((a, b) => {
+    return [...filteredBookings].sort((a, b) => {
       let aValue: any;
       let bValue: any;
 
@@ -110,7 +164,12 @@ export function BookingsPage() {
         return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
       }
     });
-  }, [bookings, sortField, sortDirection]);
+  }, [filteredBookings, sortField, sortDirection]);
+
+  const clearFilters = () => {
+    setSearchParams({});
+    setSearchQuery('');
+  };
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -318,6 +377,48 @@ export function BookingsPage() {
 
       {/* Search and Filters */}
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
+        {/* Active Filters */}
+        {(customerIdFilter || bookingIdFilter) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm text-slate-400 font-medium">Active filters:</span>
+            {customerIdFilter && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-sm border border-emerald-500/30">
+                Customer ID: {customerIdFilter.slice(-8)}
+                <button
+                  onClick={() => {
+                    searchParams.delete('customerId');
+                    setSearchParams(searchParams);
+                  }}
+                  className="ml-1 hover:text-emerald-300"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
+            {bookingIdFilter && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 text-purple-400 rounded-lg text-sm border border-purple-500/30">
+                Booking ID: {bookingIdFilter.slice(-8)}
+                <button
+                  onClick={() => {
+                    searchParams.delete('bookingId');
+                    setSearchParams(searchParams);
+                    setSearchQuery('');
+                  }}
+                  className="ml-1 hover:text-purple-300"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
+            <button
+              onClick={clearFilters}
+              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm transition-colors"
+            >
+              Clear All
+            </button>
+          </div>
+        )}
+
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -359,7 +460,9 @@ export function BookingsPage() {
           <div className="flex flex-col items-center justify-center text-slate-400">
             <Calendar className="w-12 h-12 mb-4 opacity-50" />
             <p className="text-lg font-medium mb-1">No bookings found</p>
-            {searchQuery && <p className="text-sm">Try adjusting your search or filters</p>}
+            {(searchQuery || customerIdFilter || bookingIdFilter) && (
+              <p className="text-sm">Try adjusting your search or filters</p>
+            )}
           </div>
         </div>
       ) : (
@@ -537,46 +640,64 @@ export function BookingsPage() {
           {totalCount > 0 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
               <div className="text-sm text-slate-400">
-                Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
-                <span className="font-medium text-white">{Math.min(page * limit, totalCount)}</span> of{' '}
-                <span className="font-medium text-white">{totalCount}</span> bookings
+                {customerIdFilter ? (
+                  // When filtering by customer, show filtered count
+                  <>
+                    Showing <span className="font-medium text-white">{sortedBookings.length}</span> booking{sortedBookings.length !== 1 ? 's' : ''}
+                    <span className="ml-2 text-xs text-slate-500">(filtered by customer)</span>
+                  </>
+                ) : (
+                  // Normal pagination display
+                  <>
+                    Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
+                    <span className="font-medium text-white">{Math.min(page * limit, bookingIdFilter ? sortedBookings.length : totalCount)}</span> of{' '}
+                    <span className="font-medium text-white">{bookingIdFilter ? sortedBookings.length : totalCount}</span> bookings
+                    {bookingIdFilter && (
+                      <span className="ml-2 text-xs text-slate-500">(filtered)</span>
+                    )}
+                  </>
+                )}
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-slate-400">Rows per page:</span>
-                  <select
-                    value={limit}
-                    onChange={(e) => {
-                      setLimit(Number(e.target.value));
-                      setPage(1);
-                    }}
-                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-                  >
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
-                    Page {page} of {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={page === totalPages}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Next
-                  </button>
-                </div>
+                {!customerIdFilter && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-slate-400">Rows per page:</span>
+                      <select
+                        value={limit}
+                        onChange={(e) => {
+                          setLimit(Number(e.target.value));
+                          setPage(1);
+                        }}
+                        className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      >
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                        <option value={100}>100</option>
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={page === 1}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-sm text-slate-400 min-w-[80px] text-center">
+                        Page {page} of {totalPages}
+                      </span>
+                      <button
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={page === totalPages}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
