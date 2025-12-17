@@ -16,6 +16,17 @@ export function CheckInPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Helper function to get default checkout time (today at 11 AM)
+  const getDefaultCheckoutTime = (): string => {
+    const today = new Date();
+    today.setHours(11, 0, 0, 0); // Set to 11:00 AM
+    // If current time is past 11 AM, set to tomorrow at 11 AM
+    if (today.getTime() <= new Date().getTime()) {
+      today.setDate(today.getDate() + 1);
+    }
+    return today.toISOString();
+  };
+
   const [formData, setFormData] = useState<
     Omit<CheckInDTO, 'expectedCheckOutAt'> & { expectedCheckOutAt: string }
   >({
@@ -24,7 +35,7 @@ export function CheckInPage() {
     // New multi-room support: prefer roomIds, keep roomId for backward compatibility
     roomIds: [],
     roomId: '',
-    expectedCheckOutAt: '', // ISO datetime string
+    expectedCheckOutAt: getDefaultCheckoutTime(), // Default to 11 AM (today or tomorrow)
     reasonForVisit: '',
     numberOfGuests: 1,
     idProofType: 'adhaar',

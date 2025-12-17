@@ -77,10 +77,12 @@ export const silentCheckinService = {
       throw new Error('Room not found');
     }
 
-    // Check if room is already occupied
+    // Check if room is already occupied (exclude cancelled bookings)
     const activeBooking = await Booking.findOne({
       roomId: data.roomId,
       checkOutDate: null,
+      cancelledAt: null,
+      status: { $ne: 'CANCELLED' },
     });
 
     if (activeBooking) {

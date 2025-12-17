@@ -532,9 +532,11 @@ export const bookingService = {
       throw new Error(`Rooms ${numbers} are not available for check-in`);
     }
 
-    // Ensure no active bookings already using any of these rooms
+    // Ensure no active bookings already using any of these rooms (exclude cancelled bookings)
     const conflictingBookings = await Booking.find({
       checkOutDate: null,
+      cancelledAt: null,
+      status: { $ne: 'CANCELLED' },
       $or: [
         { roomId: { $in: requestedRoomIds } },
         { roomIds: { $in: requestedRoomIds } },
@@ -898,6 +900,8 @@ export const bookingService = {
     const conflictingBooking = await Booking.findOne({
       _id: { $ne: bookingId },
       checkOutDate: null,
+      cancelledAt: null,
+      status: { $ne: 'CANCELLED' },
       $or: [
         { roomId },
         { roomIds: roomId },
@@ -1248,18 +1252,24 @@ export const bookingService = {
     const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
 
     // Find active bookings (no checkout date) that overlap (only if newCheckOut is provided)
+    // Exclude cancelled bookings
     const activeOverlapping = newCheckOut ? await Booking.findOne({
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: null,
+      cancelledAt: null,
+      status: { $ne: 'CANCELLED' },
       checkInDate: { $lte: newCheckOut },
     }) : null;
 
     // Find completed bookings that overlap (only if newCheckOut is provided)
+    // Exclude cancelled bookings
     const completedOverlapping = newCheckOut ? await Booking.findOne({
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: { $ne: null },
+      cancelledAt: null,
+      status: { $ne: 'CANCELLED' },
       $or: [
         {
           checkInDate: { $lte: newCheckOut },
@@ -1366,12 +1376,13 @@ export const bookingService = {
       throw new Error('Check-out date must be after check-in date');
     }
 
-    // Check for overlapping bookings if extending
+    // Check for overlapping bookings if extending (exclude cancelled bookings)
     const roomId = typeof booking.roomId === 'object' ? booking.roomId._id : booking.roomId;
     const overlapping = await Booking.findOne({
       _id: { $ne: data.bookingId },
       roomId: roomId,
       checkOutDate: null,
+      cancelledAt: null,
       status: 'ACTIVE',
       $or: [
         {

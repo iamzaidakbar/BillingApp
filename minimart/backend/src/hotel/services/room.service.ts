@@ -83,6 +83,8 @@ export const roomService = {
         if (room.status === 'occupied') {
           const activeBooking = await Booking.findOne({
             checkOutDate: null,
+            cancelledAt: null,
+            status: { $ne: 'CANCELLED' },
             $or: [
               { roomId: room._id },
               { roomIds: room._id },
