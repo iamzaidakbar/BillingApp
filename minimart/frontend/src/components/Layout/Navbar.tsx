@@ -227,7 +227,7 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                     <UserCircle className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
                     <span className="text-sm font-medium">View Profile</span>
                   </button>
-s                </div>
+                </div>
 
                 {/* Settings Section */}
                 <div className="px-2 mt-1">
