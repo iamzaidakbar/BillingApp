@@ -76,10 +76,11 @@ export const itemService = {
   /**
    * Create a new item
    */
-  async create(data: CreateItemDTO): Promise<IItemDocument> {
+  async create(data: CreateItemDTO, createdBy?: string): Promise<IItemDocument> {
     const item = new Item({
       ...data,
       categoryId: new Types.ObjectId(data.categoryId),
+      createdBy: createdBy ? new Types.ObjectId(createdBy) : undefined,
     });
     const saved = await item.save();
     // Invalidate cache
@@ -90,11 +91,15 @@ export const itemService = {
   /**
    * Update an item by ID
    */
-  async update(id: string, data: UpdateItemDTO): Promise<IItemDocument | null> {
+  async update(id: string, data: UpdateItemDTO, updatedBy?: string): Promise<IItemDocument | null> {
     const updateData: Record<string, unknown> = { ...data };
 
     if (data.categoryId) {
       updateData.categoryId = new Types.ObjectId(data.categoryId);
+    }
+
+    if (updatedBy) {
+      updateData.updatedBy = new Types.ObjectId(updatedBy);
     }
 
     const result = await Item.findByIdAndUpdate(

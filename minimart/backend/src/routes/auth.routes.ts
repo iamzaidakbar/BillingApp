@@ -49,7 +49,7 @@ router.get('/me', authMiddleware, authController.me);
 
 /**
  * @route   PUT /api/auth/profile
- * @desc    Update admin profile
+ * @desc    Update admin/staff profile (staff can update own profile)
  * @access  Protected
  */
 router.put('/profile', authMiddleware, authController.updateProfile);
