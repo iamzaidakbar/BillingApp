@@ -79,7 +79,7 @@ export const analyticsService = {
         const checkIn = new Date(b.checkInDate);
         const checkOut = new Date(b.checkOutDate!);
         const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
-        const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        const nights = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
         const bookingRoomIds = getRoomIds(b as unknown as IBookingDocument);
         if (!bookingRoomIds || bookingRoomIds.length === 0) {
@@ -146,7 +146,7 @@ export const analyticsService = {
       const checkIn = new Date(b.checkInDate);
       const checkOut = new Date(b.checkOutDate!);
       const diffTime = Math.abs(checkOut.getTime() - checkIn.getTime());
-      return sum + Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return sum + Math.floor(diffTime / (1000 * 60 * 60 * 24));
     }, 0);
     const avgStayDuration = completedBookings.length > 0 ? totalNights / completedBookings.length : 0;
 

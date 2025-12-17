@@ -138,7 +138,7 @@ export const bookingService = {
       const checkInDate = new Date(booking.checkInDate);
       const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
       const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      const nights = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
@@ -245,7 +245,7 @@ export const bookingService = {
       const checkInDate = new Date(booking.checkInDate);
       const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
       const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      const nights = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
@@ -336,7 +336,7 @@ export const bookingService = {
       const checkInDate = new Date(booking.checkInDate);
       const now = new Date();
       const diffTime = now.getTime() - checkInDate.getTime();
-      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      const nights = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
@@ -414,7 +414,7 @@ export const bookingService = {
       const checkInDate = new Date(booking.checkInDate);
       const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
       const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      const nights = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
       const roomPricePerNight = booking.roomId?.pricePerNight || 0;
       const roomTotal = nights * roomPricePerNight;
@@ -588,7 +588,7 @@ export const bookingService = {
 
     // Calculate intended nights (difference in nights, minimum 1)
     const diffTime = expectedCheckOutAt.getTime() - checkInDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const intendedNights = Math.max(1, diffDays);
 
     // Calculate initial base room charge using all selected rooms
@@ -927,7 +927,7 @@ export const bookingService = {
     let remainingNights = 1;
     if (expectedCheckOutAt > now) {
       const diffTime = expectedCheckOutAt.getTime() - now.getTime();
-      remainingNights = Math.max(1, Math.ceil(diffTime / dayMs));
+      remainingNights = Math.max(1, Math.floor(diffTime / dayMs));
     }
 
     // Additional base room charge only for remaining nights for this new room
@@ -1017,7 +1017,7 @@ export const bookingService = {
     let remainingNights = 1;
     if (expectedCheckOutAt > now) {
       const diffTime = expectedCheckOutAt.getTime() - now.getTime();
-      remainingNights = Math.max(1, Math.ceil(diffTime / dayMs));
+      remainingNights = Math.max(1, Math.floor(diffTime / dayMs));
     }
 
     const reduction = remainingNights * (room.pricePerNight || 0);
@@ -1278,7 +1278,7 @@ export const bookingService = {
     let nights = 0;
     if (newCheckOut) {
       const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
-      nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      nights = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     }
 
     // Preserve checkOutDate state - if booking was active (no checkout), keep it null
@@ -1297,7 +1297,7 @@ export const bookingService = {
     if (newCheckOut) {
       // Recalculate intendedNights based on new dates
       const diffTime = newCheckOut.getTime() - newCheckIn.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
       const intendedNights = Math.max(1, diffDays);
       updateData.expectedCheckOutAt = newCheckOut;
       updateData.intendedNights = intendedNights;
@@ -1395,7 +1395,7 @@ export const bookingService = {
 
     // Calculate new intended nights
     const diffTime = newCheckOut.getTime() - checkIn.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const newIntendedNights = Math.max(1, diffDays);
 
     // Recalculate baseRoomCharge based on new intended nights
@@ -1476,7 +1476,7 @@ export const bookingService = {
     const checkInDate = new Date(booking.checkInDate);
     const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
     const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-    const stayDuration = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const stayDuration = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
     // Get room number
     const roomNumber = typeof booking.roomId === 'object'

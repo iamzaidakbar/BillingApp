@@ -83,7 +83,7 @@ export const invoiceService = {
     const checkInDate = new Date(booking.checkInDate);
     const checkOutDate = booking.checkOutDate ? new Date(booking.checkOutDate) : new Date();
     const diffTime = checkOutDate.getTime() - checkInDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const numberOfNights = Math.max(1, diffDays);
 
     // Room charges (support multi-room bookings)

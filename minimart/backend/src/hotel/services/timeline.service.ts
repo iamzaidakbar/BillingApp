@@ -79,10 +79,10 @@ export const timelineService = {
     const calculateNights = (checkIn: Date, checkOut: Date | null): number => {
       if (!checkOut) {
         const diffTime = now.getTime() - checkIn.getTime();
-        return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        return Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
       }
       const diffTime = checkOut.getTime() - checkIn.getTime();
-      return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      return Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
     };
 
     // Group bookings by room

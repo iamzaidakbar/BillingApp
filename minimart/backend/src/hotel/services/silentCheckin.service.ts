@@ -117,7 +117,7 @@ export const silentCheckinService = {
 
     // Calculate intended nights (difference in nights, minimum 1)
     const diffTime = expectedCheckOutAt.getTime() - checkInDate.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const intendedNights = Math.max(1, diffDays);
 
     // Create booking
