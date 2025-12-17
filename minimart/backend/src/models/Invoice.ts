@@ -34,6 +34,17 @@ const InvoiceSchema = new Schema<IInvoiceDocument>(
       required: [true, 'Reference ID is required'],
       index: true,
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

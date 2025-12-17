@@ -38,6 +38,17 @@ const ItemSchema = new Schema<IItemDocument>(
       default: 0,
       min: [0, 'Stock level cannot be negative'],
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

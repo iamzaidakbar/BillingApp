@@ -54,6 +54,17 @@ const PurchaseSchema = new Schema<IPurchaseDocument>(
       type: Date,
       default: Date.now,
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

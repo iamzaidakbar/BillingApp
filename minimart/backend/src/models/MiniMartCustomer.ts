@@ -35,6 +35,17 @@ const MiniMartCustomerSchema = new Schema<IMiniMartCustomerDocument>(
       default: 0,
       min: 0,
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

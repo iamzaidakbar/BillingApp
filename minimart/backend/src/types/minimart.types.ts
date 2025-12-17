@@ -15,6 +15,8 @@ export interface IMiniMartCustomer {
 
 export interface IMiniMartCustomerDocument extends IMiniMartCustomer, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +51,8 @@ export interface IInvoice {
 
 export interface IInvoiceDocument extends IInvoice, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   updatedAt: Date;
 }
 
@@ -79,5 +83,7 @@ export interface IPurchase {
 
 export interface IPurchaseDocument extends IPurchase, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   updatedAt: Date;
 }

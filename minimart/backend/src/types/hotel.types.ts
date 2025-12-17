@@ -30,6 +30,8 @@ export interface ICustomer {
 
 export interface ICustomerDocument extends ICustomer, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,6 +68,8 @@ export interface IRoom {
 
 export interface IRoomDocument extends IRoom, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -149,6 +153,8 @@ export interface IBooking {
 
 export interface IBookingDocument extends IBooking, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }

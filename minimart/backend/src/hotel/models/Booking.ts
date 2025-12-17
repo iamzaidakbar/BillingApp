@@ -201,6 +201,17 @@ const BookingSchema = new Schema<IBookingDocument>(
       default: 0,
       min: [0, 'MiniMart total cannot be negative'],
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,
