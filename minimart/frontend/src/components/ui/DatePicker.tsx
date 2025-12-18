@@ -40,13 +40,13 @@ export function DatePickerComponent({
   };
 
   return (
-    <div className={className}>
+    <div className={`relative z-10 ${className}`}>
       {label && (
         <label className="block text-sm font-medium text-slate-300 mb-2">
           {label} {required && <span className="text-red-400">*</span>}
         </label>
       )}
-      <div className="relative">
+      <div className="relative z-50">
         <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none z-10" />
         <DatePicker
           selected={selectedDate}
@@ -60,11 +60,13 @@ export function DatePickerComponent({
           }`}
           wrapperClassName="w-full"
           required={required}
+          popperClassName="date-picker-popper"
         />
       </div>
       <style>{`
         .react-datepicker-wrapper {
           width: 100%;
+          position: relative;
         }
         .react-datepicker__input-container input {
           background-color: rgb(30 41 59) !important;
@@ -88,6 +90,15 @@ export function DatePickerComponent({
           border: 1px solid rgb(51 65 85);
           border-radius: 0.75rem;
           font-family: inherit;
+        }
+        .date-picker-popper {
+          z-index: 9999 !important;
+        }
+        .date-picker-popper .react-datepicker {
+          z-index: 9999 !important;
+        }
+        .react-datepicker__triangle {
+          z-index: 9999 !important;
         }
         .react-datepicker__header {
           background-color: rgb(30 41 59);

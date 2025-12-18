@@ -4,7 +4,7 @@ import { auditLogs, AuditLog } from '../lib/api';
 import showToast from '../lib/toast';
 import { Loader } from '../components/ui/Loader';
 import { DatePickerComponent } from '../components/ui/DatePicker';
-import { FilterSection, FilterField, ActiveFilters } from '../components/ui/FilterSection';
+import { FilterSection, FilterField, ActiveFilters, filterInputClass, filterSelectClass } from '../components/ui/FilterSection';
 
 export function AuditTrailPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -186,7 +186,7 @@ export function AuditTrailPage() {
             <select
               value={filters.userRole}
               onChange={(e) => handleFilterChange('userRole', e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              className={filterSelectClass}
             >
               <option value="">All Roles</option>
               <option value="admin">Admin</option>
@@ -200,7 +200,7 @@ export function AuditTrailPage() {
               value={filters.action}
               onChange={(e) => handleFilterChange('action', e.target.value)}
               placeholder="create, update, delete..."
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              className={filterInputClass}
             />
           </FilterField>
 
@@ -208,7 +208,7 @@ export function AuditTrailPage() {
             <select
               value={filters.resourceType}
               onChange={(e) => handleFilterChange('resourceType', e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              className={filterSelectClass}
             >
               <option value="">All Types</option>
               {resourceTypes.map((type) => (
@@ -225,7 +225,7 @@ export function AuditTrailPage() {
               value={filters.resourceId}
               onChange={(e) => handleFilterChange('resourceId', e.target.value)}
               placeholder="Enter resource ID..."
-              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              className={filterInputClass}
             />
           </FilterField>
 
