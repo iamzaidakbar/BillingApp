@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { 
-  Bell, Filter, CheckCheck, Trash2, RefreshCw, Info,
+  Bell, CheckCheck, Trash2, RefreshCw, Info,
   Hotel, Package, TrendingUp, Calendar, Clock, CheckCircle2, Bed, ShoppingCart
 } from 'lucide-react';
 import { notifications } from '../lib/api';
@@ -9,6 +9,7 @@ import showToast from '../lib/toast';
 import { DatePickerComponent } from '../components/ui/DatePicker';
 import { Loader } from '../components/ui/Loader';
 import { useNavigate } from 'react-router-dom';
+import { FilterSection, FilterField, ActiveFilters } from '../components/ui/FilterSection';
 
 type NotificationCategory = 'all' | 'hotel' | 'inventory' | 'sales' | 'bookings';
 
@@ -328,14 +329,49 @@ export function NotificationsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-300">Filters</h3>
-        </div>
+      <FilterSection
+        title="Filters"
+        activeFilterCount={
+          (filters.type ? 1 : 0) +
+          (filters.severity ? 1 : 0) +
+          (filters.isRead !== '' ? 1 : 0) +
+          (filters.startDate ? 1 : 0) +
+          (filters.endDate ? 1 : 0)
+        }
+        onClear={handleResetFilters}
+      >
+        <ActiveFilters
+          filters={[
+            filters.type && {
+              label: 'Type',
+              value: filters.type.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+              onRemove: () => handleFilterChange('type', ''),
+            },
+            filters.severity && {
+              label: 'Severity',
+              value: filters.severity.charAt(0).toUpperCase() + filters.severity.slice(1),
+              onRemove: () => handleFilterChange('severity', ''),
+            },
+            filters.isRead !== '' && {
+              label: 'Status',
+              value: filters.isRead === 'true' ? 'Read' : 'Unread',
+              onRemove: () => handleFilterChange('isRead', ''),
+            },
+            filters.startDate && {
+              label: 'Start Date',
+              value: new Date(filters.startDate).toLocaleDateString(),
+              onRemove: () => handleFilterChange('startDate', ''),
+            },
+            filters.endDate && {
+              label: 'End Date',
+              value: new Date(filters.endDate).toLocaleDateString(),
+              onRemove: () => handleFilterChange('endDate', ''),
+            },
+          ].filter(Boolean) as any}
+          onClearAll={handleResetFilters}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Type</label>
+          <FilterField label="Type">
             <select
               value={filters.type}
               onChange={(e) => handleFilterChange('type', e.target.value)}
@@ -348,9 +384,8 @@ export function NotificationsPage() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Severity</label>
+          </FilterField>
+          <FilterField label="Severity">
             <select
               value={filters.severity}
               onChange={(e) => handleFilterChange('severity', e.target.value)}
@@ -361,9 +396,8 @@ export function NotificationsPage() {
               <option value="warning">Warning</option>
               <option value="danger">Danger</option>
             </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Status</label>
+          </FilterField>
+          <FilterField label="Status">
             <select
               value={filters.isRead}
               onChange={(e) => handleFilterChange('isRead', e.target.value)}
@@ -373,25 +407,23 @@ export function NotificationsPage() {
               <option value="false">Unread</option>
               <option value="true">Read</option>
             </select>
-          </div>
-          <div>
+          </FilterField>
+          <FilterField label="Start Date">
             <DatePickerComponent
-              label="Start Date"
               value={filters.startDate}
               onChange={(value) => handleFilterChange('startDate', value)}
               max={filters.endDate || undefined}
             />
-          </div>
-          <div>
+          </FilterField>
+          <FilterField label="End Date">
             <DatePickerComponent
-              label="End Date"
               value={filters.endDate}
               onChange={(value) => handleFilterChange('endDate', value)}
               min={filters.startDate || undefined}
             />
-          </div>
+          </FilterField>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 mt-4">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-800">
           <button
             onClick={handleApplyFilters}
             className="flex-1 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
@@ -405,7 +437,7 @@ export function NotificationsPage() {
             Reset
           </button>
         </div>
-      </div>
+      </FilterSection>
 
       {/* Category Tabs */}
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-2">

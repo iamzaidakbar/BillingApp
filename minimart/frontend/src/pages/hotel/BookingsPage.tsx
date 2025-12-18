@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar, XCircle } from 'lucide-react';
+import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
@@ -10,6 +10,7 @@ import EditBookingModal from '../../components/hotel/EditBookingModal';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
 import { Loader } from '../../components/ui/Loader';
 import { useRole } from '../../hooks/useRole';
+import { ActiveFilters } from '../../components/ui/FilterSection';
 
 type FilterType = 'all' | 'active' | 'checked-out' | 'cancelled';
 type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
@@ -381,44 +382,30 @@ export function BookingsPage() {
       <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         {/* Active Filters */}
         {(customerIdFilter || bookingIdFilter) && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm text-slate-400 font-medium">Active filters:</span>
-            {customerIdFilter && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-sm border border-emerald-500/30">
-                Customer ID: {customerIdFilter.slice(-8)}
-                <button
-                  onClick={() => {
-                    searchParams.delete('customerId');
-                    setSearchParams(searchParams);
-                  }}
-                  className="ml-1 hover:text-emerald-300"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                </button>
-              </span>
-            )}
-            {bookingIdFilter && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 text-purple-400 rounded-lg text-sm border border-purple-500/30">
-                Booking ID: {bookingIdFilter.slice(-8)}
-                <button
-                  onClick={() => {
-                    searchParams.delete('bookingId');
-                    setSearchParams(searchParams);
-                    setSearchQuery('');
-                  }}
-                  className="ml-1 hover:text-purple-300"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                </button>
-              </span>
-            )}
-            <button
-              onClick={clearFilters}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm transition-colors"
-            >
-              Clear All
-            </button>
-          </div>
+          <ActiveFilters
+            filters={[
+              customerIdFilter && {
+                label: 'Customer ID',
+                value: customerIdFilter.slice(-8),
+                onRemove: () => {
+                  searchParams.delete('customerId');
+                  setSearchParams(searchParams);
+                },
+                color: 'emerald' as const,
+              },
+              bookingIdFilter && {
+                label: 'Booking ID',
+                value: bookingIdFilter.slice(-8),
+                onRemove: () => {
+                  searchParams.delete('bookingId');
+                  setSearchParams(searchParams);
+                  setSearchQuery('');
+                },
+                color: 'purple' as const,
+              },
+            ].filter(Boolean) as any}
+            onClearAll={clearFilters}
+          />
         )}
 
         {/* Search */}
@@ -433,17 +420,17 @@ export function BookingsPage() {
           />
         </div>
 
-        {/* Filters */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-sm text-slate-400 font-medium">Filter:</span>
+        {/* Status Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">Status:</span>
           {(['all', 'active', 'checked-out', 'cancelled'] as FilterType[]).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors min-h-[44px] capitalize ${
+              className={`px-4 py-2 rounded-lg font-medium transition-all min-h-[44px] capitalize ${
                 filter === f
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
               }`}
             >
               {f === 'checked-out' ? 'Checked Out' : f}

@@ -6,6 +6,7 @@ import showToast from '../../lib/toast';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
 import { DatePickerComponent } from '../../components/ui/DatePicker';
 import { Loader } from '../../components/ui/Loader';
+import { FilterSection, FilterField, ActiveFilters } from '../../components/ui/FilterSection';
 
 export function StayReportsPage() {
   const [reports, setReports] = useState<StayReport[]>([]);
@@ -120,10 +121,47 @@ export function StayReportsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6">
+      <FilterSection
+        title="Filters"
+        activeFilterCount={
+          (filters.customerName ? 1 : 0) +
+          (filters.roomNumber ? 1 : 0) +
+          (filters.startDate ? 1 : 0) +
+          (filters.endDate ? 1 : 0)
+        }
+        onClear={handleResetFilters}
+      >
+        <ActiveFilters
+          filters={[
+            filters.customerName && {
+              label: 'Customer',
+              value: filters.customerName,
+              onRemove: () => handleFilterChange('customerName', ''),
+              color: 'emerald' as const,
+            },
+            filters.roomNumber && {
+              label: 'Room',
+              value: filters.roomNumber,
+              onRemove: () => handleFilterChange('roomNumber', ''),
+              color: 'blue' as const,
+            },
+            filters.startDate && {
+              label: 'Start Date',
+              value: new Date(filters.startDate).toLocaleDateString(),
+              onRemove: () => handleFilterChange('startDate', ''),
+              color: 'purple' as const,
+            },
+            filters.endDate && {
+              label: 'End Date',
+              value: new Date(filters.endDate).toLocaleDateString(),
+              onRemove: () => handleFilterChange('endDate', ''),
+              color: 'purple' as const,
+            },
+          ].filter(Boolean) as any}
+          onClearAll={handleResetFilters}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Customer Name</label>
+          <FilterField label="Customer Name">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
@@ -134,9 +172,8 @@ export function StayReportsPage() {
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Room Number</label>
+          </FilterField>
+          <FilterField label="Room Number">
             <input
               type="text"
               value={filters.roomNumber}
@@ -144,25 +181,23 @@ export function StayReportsPage() {
               placeholder="e.g., 101"
               className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
             />
-          </div>
-          <div>
+          </FilterField>
+          <FilterField label="Start Date">
             <DatePickerComponent
-              label="Start Date"
-                value={filters.startDate}
+              value={filters.startDate}
               onChange={(value) => handleFilterChange('startDate', value)}
               max={filters.endDate || undefined}
-              />
-          </div>
-          <div>
+            />
+          </FilterField>
+          <FilterField label="End Date">
             <DatePickerComponent
-              label="End Date"
-                value={filters.endDate}
+              value={filters.endDate}
               onChange={(value) => handleFilterChange('endDate', value)}
               min={filters.startDate || undefined}
-              />
-          </div>
+            />
+          </FilterField>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 mt-4">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-800">
           <button
             onClick={handleApplyFilters}
             className="flex-1 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
@@ -176,7 +211,7 @@ export function StayReportsPage() {
             Reset
           </button>
         </div>
-      </div>
+      </FilterSection>
 
       {/* Reports Table */}
       {loading ? (

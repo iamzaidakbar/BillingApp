@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { RefreshCw, Filter, Eye, User, Shield } from 'lucide-react';
+import { RefreshCw, Eye, User, Shield } from 'lucide-react';
 import { auditLogs, AuditLog } from '../lib/api';
 import showToast from '../lib/toast';
 import { Loader } from '../components/ui/Loader';
 import { DatePickerComponent } from '../components/ui/DatePicker';
+import { FilterSection, FilterField, ActiveFilters } from '../components/ui/FilterSection';
 
 export function AuditTrailPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -60,6 +61,19 @@ export function AuditTrailPage() {
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
+  const handleResetFilters = () => {
+    setFilters({
+      userId: '',
+      userRole: '',
+      action: '',
+      resourceType: '',
+      resourceId: '',
+      from: '',
+      to: '',
+    });
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
   useEffect(() => {
     // Debounce filter changes
     const timer = setTimeout(() => {
@@ -113,45 +127,88 @@ export function AuditTrailPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Filter className="w-5 h-5 text-slate-400" />
-          <h2 className="text-lg font-semibold text-white">Filters</h2>
-        </div>
+      <FilterSection
+        title="Filters"
+        activeFilterCount={
+          (filters.userRole ? 1 : 0) +
+          (filters.action ? 1 : 0) +
+          (filters.resourceType ? 1 : 0) +
+          (filters.resourceId ? 1 : 0) +
+          (filters.from ? 1 : 0) +
+          (filters.to ? 1 : 0) +
+          (filters.userId ? 1 : 0)
+        }
+        onClear={handleResetFilters}
+      >
+        <ActiveFilters
+          filters={[
+            filters.userRole && {
+              label: 'Role',
+              value: filters.userRole.charAt(0).toUpperCase() + filters.userRole.slice(1),
+              onRemove: () => handleFilterChange('userRole', ''),
+              color: 'blue' as const,
+            },
+            filters.action && {
+              label: 'Action',
+              value: filters.action,
+              onRemove: () => handleFilterChange('action', ''),
+              color: 'emerald' as const,
+            },
+            filters.resourceType && {
+              label: 'Resource Type',
+              value: filters.resourceType,
+              onRemove: () => handleFilterChange('resourceType', ''),
+              color: 'purple' as const,
+            },
+            filters.resourceId && {
+              label: 'Resource ID',
+              value: filters.resourceId.slice(-8),
+              onRemove: () => handleFilterChange('resourceId', ''),
+              color: 'amber' as const,
+            },
+            filters.from && {
+              label: 'From',
+              value: new Date(filters.from).toLocaleDateString(),
+              onRemove: () => handleFilterChange('from', ''),
+              color: 'blue' as const,
+            },
+            filters.to && {
+              label: 'To',
+              value: new Date(filters.to).toLocaleDateString(),
+              onRemove: () => handleFilterChange('to', ''),
+              color: 'blue' as const,
+            },
+          ].filter(Boolean) as any}
+          onClearAll={handleResetFilters}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* User Role Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">User Role</label>
+          <FilterField label="User Role">
             <select
               value={filters.userRole}
               onChange={(e) => handleFilterChange('userRole', e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
             >
               <option value="">All Roles</option>
               <option value="admin">Admin</option>
               <option value="staff">Staff</option>
             </select>
-          </div>
+          </FilterField>
 
-          {/* Action Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Action</label>
+          <FilterField label="Action">
             <input
               type="text"
               value={filters.action}
               onChange={(e) => handleFilterChange('action', e.target.value)}
               placeholder="create, update, delete..."
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
             />
-          </div>
+          </FilterField>
 
-          {/* Resource Type Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Resource Type</label>
+          <FilterField label="Resource Type">
             <select
               value={filters.resourceType}
               onChange={(e) => handleFilterChange('resourceType', e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
             >
               <option value="">All Types</option>
               {resourceTypes.map((type) => (
@@ -160,43 +217,35 @@ export function AuditTrailPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </FilterField>
 
-          {/* Resource ID Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Resource ID</label>
+          <FilterField label="Resource ID">
             <input
               type="text"
               value={filters.resourceId}
               onChange={(e) => handleFilterChange('resourceId', e.target.value)}
               placeholder="Enter resource ID..."
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
             />
-          </div>
+          </FilterField>
 
-          {/* Date From */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Date From</label>
+          <FilterField label="Date From">
             <DatePickerComponent
               value={filters.from}
               onChange={(value) => handleFilterChange('from', value)}
-              placeholder="Select start date"
-              className="w-full"
+              max={filters.to || undefined}
             />
-          </div>
+          </FilterField>
 
-          {/* Date To */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Date To</label>
+          <FilterField label="Date To">
             <DatePickerComponent
               value={filters.to}
               onChange={(value) => handleFilterChange('to', value)}
-              placeholder="Select end date"
-              className="w-full"
+              min={filters.from || undefined}
             />
-          </div>
+          </FilterField>
         </div>
-      </div>
+      </FilterSection>
 
       {/* Logs Table */}
       {loading ? (

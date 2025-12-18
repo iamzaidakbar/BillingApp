@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Filter } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import ItemList from '../components/Item/ItemList';
 import ItemForm from '../components/Item/ItemForm';
 import useItems from '../hooks/useItems';
@@ -7,6 +7,7 @@ import useCategories from '../hooks/useCategories';
 import { Item, CreateItemDTO, UpdateItemDTO } from '../types';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useRole } from '../hooks/useRole';
+import { FilterSection, FilterField, ActiveFilters } from '../components/ui/FilterSection';
 
 export function ItemsPage() {
   const { isAdmin } = useRole();
@@ -133,40 +134,67 @@ export function ItemsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-6">
-        {/* Category Filter */}
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <select
-            value={selectedCategory}
-            onChange={(e) => handleCategoryFilter(e.target.value)}
-            className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          >
-            <option value="">All Categories</option>
-            {activeCategories.map((category) => (
-              <option key={category._id} value={category._id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
+      <FilterSection
+        title="Filters"
+        activeFilterCount={(selectedCategory ? 1 : 0) + (showInactive ? 1 : 0)}
+        onClear={() => {
+          handleCategoryFilter('');
+          setShowInactive(false);
+        }}
+      >
+        <ActiveFilters
+          filters={[
+            selectedCategory && {
+              label: 'Category',
+              value: activeCategories.find((c) => c._id === selectedCategory)?.name || selectedCategory,
+              onRemove: () => handleCategoryFilter(''),
+              color: 'emerald' as const,
+            },
+            showInactive && {
+              label: 'Show Inactive',
+              value: 'Yes',
+              onRemove: () => setShowInactive(false),
+              color: 'amber' as const,
+            },
+          ].filter(Boolean) as any}
+          onClearAll={() => {
+            handleCategoryFilter('');
+            setShowInactive(false);
+          }}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FilterField label="Category">
+            <select
+              value={selectedCategory}
+              onChange={(e) => handleCategoryFilter(e.target.value)}
+              className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+            >
+              <option value="">All Categories</option>
+              {activeCategories.map((category) => (
+                <option key={category._id} value={category._id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+          <FilterField label="Options">
+            <label className="flex items-center gap-3 p-3 bg-slate-800 border border-slate-700 rounded-xl cursor-pointer hover:bg-slate-800/80 transition-colors">
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/50"
+              />
+              <span className="text-sm text-slate-300">Show inactive items</span>
+            </label>
+          </FilterField>
         </div>
-
-        {/* Show Inactive Toggle */}
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={(e) => setShowInactive(e.target.checked)}
-            className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/50"
-          />
-          <span className="text-sm text-slate-300">Show inactive items</span>
-        </label>
-
-        {/* Item Count */}
-        <div className="text-sm text-slate-400">
-          Showing {filteredItems.length} items
+        <div className="pt-2 border-t border-slate-800">
+          <div className="text-sm text-slate-400">
+            Showing <span className="font-medium text-white">{filteredItems.length}</span> item{filteredItems.length !== 1 ? 's' : ''}
+          </div>
         </div>
-      </div>
+      </FilterSection>
 
       {/* Error Message */}
       {itemsError && (

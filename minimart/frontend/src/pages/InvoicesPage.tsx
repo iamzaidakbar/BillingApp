@@ -7,6 +7,7 @@ import { SaleResponse } from '../types/pos';
 import showToast from '../lib/toast';
 import InvoicePreviewModal from '../components/InvoicePreviewModal';
 import { Loader } from '../components/ui/Loader';
+import { FilterSection, FilterField, ActiveFilters } from '../components/ui/FilterSection';
 
 export function InvoicesPage() {
   const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
@@ -110,29 +111,60 @@ export function InvoicesPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by invoice number, customer name, or phone..."
-            className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-          />
+      <FilterSection
+        title="Search & Filters"
+        activeFilterCount={(searchQuery ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0)}
+        onClear={() => {
+          setSearchQuery('');
+          setTypeFilter('all');
+        }}
+      >
+        <ActiveFilters
+          filters={[
+            searchQuery && {
+              label: 'Search',
+              value: searchQuery,
+              onRemove: () => setSearchQuery(''),
+              color: 'emerald' as const,
+            },
+            typeFilter !== 'all' && {
+              label: 'Type',
+              value: typeFilter.charAt(0).toUpperCase() + typeFilter.slice(1),
+              onRemove: () => setTypeFilter('all'),
+              color: 'blue' as const,
+            },
+          ].filter(Boolean) as any}
+          onClearAll={() => {
+            setSearchQuery('');
+            setTypeFilter('all');
+          }}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FilterField label="Search">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Invoice number, customer name, or phone..."
+                className="w-full pl-12 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+              />
+            </div>
+          </FilterField>
+          <FilterField label="Invoice Type">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as 'all' | 'hotel' | 'minimart')}
+              className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
+            >
+              <option value="all">All Types</option>
+              <option value="hotel">Hotel</option>
+              <option value="minimart">MiniMart</option>
+            </select>
+          </FilterField>
         </div>
-        <div className="sm:w-48">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'hotel' | 'minimart')}
-            className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-          >
-            <option value="all">All Types</option>
-            <option value="hotel">Hotel</option>
-            <option value="minimart">MiniMart</option>
-          </select>
-        </div>
-      </div>
+      </FilterSection>
 
       {/* Invoices List */}
       {loading ? (
