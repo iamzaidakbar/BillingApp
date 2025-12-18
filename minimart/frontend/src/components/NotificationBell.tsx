@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import { Bell, X, Check, CheckCheck, AlertCircle, Info, AlertTriangle } from 'lucide-react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { 
+  Bell, X, Check, CheckCheck, AlertCircle, Info, AlertTriangle,
+  Hotel, Package, TrendingUp, Calendar, Clock, Bed, ShoppingCart, CheckCircle2
+} from 'lucide-react';
 import { notifications } from '../lib/api';
-import { Notification, NotificationSeverity } from '../types/notification';
+import { Notification, NotificationSeverity, NotificationType } from '../types/notification';
 import showToast from '../lib/toast';
 import { useNavigate } from 'react-router-dom';
 
@@ -99,16 +102,26 @@ export function NotificationBell() {
     }
   };
 
-  const getSeverityIcon = (severity: NotificationSeverity) => {
-    switch (severity) {
-      case 'danger':
-        return <AlertCircle className="w-4 h-4 text-red-400" />;
-      case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-amber-400" />;
-      case 'info':
-        return <Info className="w-4 h-4 text-blue-400" />;
+  const getTypeIcon = (type: NotificationType) => {
+    switch (type) {
+      case 'checkout_overdue':
+        return <Clock className="w-3.5 h-3.5 text-red-400" />;
+      case 'cleaning_required':
+        return <Bed className="w-3.5 h-3.5 text-amber-400" />;
+      case 'room_occupied':
+        return <Hotel className="w-3.5 h-3.5 text-blue-400" />;
+      case 'low_stock':
+        return <Package className="w-3.5 h-3.5 text-amber-400" />;
+      case 'high_sale':
+        return <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />;
+      case 'payment_pending':
+        return <ShoppingCart className="w-3.5 h-3.5 text-blue-400" />;
+      case 'booking_created':
+        return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />;
+      case 'booking_completed':
+        return <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />;
       default:
-        return <Info className="w-4 h-4 text-slate-400" />;
+        return <Info className="w-3.5 h-3.5 text-slate-400" />;
     }
   };
 
@@ -124,6 +137,35 @@ export function NotificationBell() {
         return 'border-slate-500/30 bg-slate-500/10';
     }
   };
+
+  // Group notifications by category
+  const groupedNotifications = useMemo(() => {
+    const groups: { hotel: Notification[]; inventory: Notification[]; sales: Notification[]; bookings: Notification[] } = {
+      hotel: [],
+      inventory: [],
+      sales: [],
+      bookings: [],
+    };
+
+    notificationList.forEach((notification) => {
+      const hotelTypes: NotificationType[] = ['checkout_overdue', 'cleaning_required', 'room_occupied'];
+      const inventoryTypes: NotificationType[] = ['low_stock'];
+      const salesTypes: NotificationType[] = ['high_sale', 'payment_pending'];
+      const bookingTypes: NotificationType[] = ['booking_created', 'booking_completed'];
+
+      if (hotelTypes.includes(notification.type)) {
+        groups.hotel.push(notification);
+      } else if (inventoryTypes.includes(notification.type)) {
+        groups.inventory.push(notification);
+      } else if (salesTypes.includes(notification.type)) {
+        groups.sales.push(notification);
+      } else if (bookingTypes.includes(notification.type)) {
+        groups.bookings.push(notification);
+      }
+    });
+
+    return groups;
+  }, [notificationList]);
 
   const formatTime = (dateString: string): string => {
     const date = new Date(dateString);
@@ -201,47 +243,163 @@ export function NotificationBell() {
               </div>
             ) : (
               <div className="divide-y divide-slate-800">
-                {notificationList.map((notification) => (
-                  <div
-                    key={notification._id}
-                    className={`p-4 hover:bg-slate-800/50 transition-colors ${
-                      !notification.isRead ? 'bg-slate-800/30' : ''
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-lg border ${getSeverityColor(notification.severity)}`}>
-                        {getSeverityIcon(notification.severity)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-white">{notification.message}</p>
-                        <p className="text-xs text-slate-400 mt-1">{formatTime(notification.createdAt)}</p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {!notification.isRead && (
-                          <button
-                            onClick={(e) => handleMarkAsRead(notification._id, e)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-emerald-400 transition-colors"
-                            title="Mark as read"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        <button
-                          onClick={(e) => handleDelete(notification._id, e)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-red-400 transition-colors"
-                          title="Delete"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                {/* Hotel Notifications */}
+                {groupedNotifications.hotel.length > 0 && (
+                  <>
+                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
+                      <div className="flex items-center gap-2">
+                        <Hotel className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="text-xs font-semibold text-blue-400">Hotel ({groupedNotifications.hotel.length})</span>
                       </div>
                     </div>
-                  </div>
-                ))}
+                    {groupedNotifications.hotel.map((notification) => (
+                      <NotificationItem
+                        key={notification._id}
+                        notification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    ))}
+                  </>
+                )}
+
+                {/* Inventory Notifications */}
+                {groupedNotifications.inventory.length > 0 && (
+                  <>
+                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
+                      <div className="flex items-center gap-2">
+                        <Package className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="text-xs font-semibold text-amber-400">Inventory ({groupedNotifications.inventory.length})</span>
+                      </div>
+                    </div>
+                    {groupedNotifications.inventory.map((notification) => (
+                      <NotificationItem
+                        key={notification._id}
+                        notification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    ))}
+                  </>
+                )}
+
+                {/* Sales Notifications */}
+                {groupedNotifications.sales.length > 0 && (
+                  <>
+                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-xs font-semibold text-emerald-400">Sales ({groupedNotifications.sales.length})</span>
+                      </div>
+                    </div>
+                    {groupedNotifications.sales.map((notification) => (
+                      <NotificationItem
+                        key={notification._id}
+                        notification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    ))}
+                  </>
+                )}
+
+                {/* Bookings Notifications */}
+                {groupedNotifications.bookings.length > 0 && (
+                  <>
+                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                        <span className="text-xs font-semibold text-purple-400">Bookings ({groupedNotifications.bookings.length})</span>
+                      </div>
+                    </div>
+                    {groupedNotifications.bookings.map((notification) => (
+                      <NotificationItem
+                        key={notification._id}
+                        notification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    ))}
+                  </>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Notification Item Component
+interface NotificationItemProps {
+  notification: Notification;
+  onMarkAsRead: (id: string, e: React.MouseEvent) => void;
+  onDelete: (id: string, e: React.MouseEvent) => void;
+  getTypeIcon: (type: NotificationType) => React.ReactNode;
+  getSeverityColor: (severity: NotificationSeverity) => string;
+  formatTime: (dateString: string) => string;
+}
+
+function NotificationItem({
+  notification,
+  onMarkAsRead,
+  onDelete,
+  getTypeIcon,
+  getSeverityColor,
+  formatTime,
+}: NotificationItemProps) {
+  return (
+    <div
+      className={`p-4 hover:bg-slate-800/50 transition-colors ${
+        !notification.isRead ? 'bg-slate-800/20' : ''
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div className={`p-2 rounded-lg border flex-shrink-0 ${getSeverityColor(notification.severity)}`}>
+          {getTypeIcon(notification.type)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <p className={`text-sm ${!notification.isRead ? 'text-white font-medium' : 'text-slate-300'}`}>
+                {notification.message}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">{formatTime(notification.createdAt)}</p>
+            </div>
+            <div className="flex items-center gap-1">
+              {!notification.isRead && (
+                <button
+                  onClick={(e) => onMarkAsRead(notification._id, e)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-emerald-400 transition-colors"
+                  title="Mark as read"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                onClick={(e) => onDelete(notification._id, e)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-red-400 transition-colors"
+                title="Delete"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
