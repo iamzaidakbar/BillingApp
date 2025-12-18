@@ -232,39 +232,39 @@ export function StayReportsPage() {
             <table className="w-full">
               <thead className="bg-slate-800/50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Customer</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Room</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Check-In</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Check-Out</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Nights</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase">Room Total</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase">MiniMart</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase">Grand Total</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-400 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Customer</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Room</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Check-In</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Check-Out</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Nights</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Room Total</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">MiniMart</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Grand Total</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {reports.map((report) => (
                   <tr key={report._id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div>
                         <p className="text-sm font-medium text-white">{report.customerName}</p>
                         <p className="text-xs text-slate-400">{report.customerPhone}</p>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <span className="text-sm text-white">{report.roomNumber}</span>
                       <span className="text-xs text-slate-400 ml-2 capitalize">({report.roomType})</span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-300">{formatDate(report.checkInDate)}</td>
-                    <td className="px-4 py-3 text-sm text-slate-300">{formatDate(report.checkOutDate)}</td>
-                    <td className="px-4 py-3 text-sm text-white font-medium">{report.numberOfNights}</td>
-                    <td className="px-4 py-3 text-sm text-white text-right">{formatPrice(report.roomTotal)}</td>
-                    <td className="px-4 py-3 text-sm text-white text-right">{formatPrice(report.miniMartTotal)}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-emerald-400 text-right">
+                    <td className="px-4 py-3 text-sm text-slate-300 whitespace-nowrap">{formatDate(report.checkInDate)}</td>
+                    <td className="px-4 py-3 text-sm text-slate-300 whitespace-nowrap">{formatDate(report.checkOutDate)}</td>
+                    <td className="px-4 py-3 text-sm text-white font-medium whitespace-nowrap">{report.numberOfNights}</td>
+                    <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.roomTotal)}</td>
+                    <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.miniMartTotal)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-emerald-400 text-right whitespace-nowrap">
                       {formatPrice(report.grandTotal)}
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-4 py-3 text-center whitespace-nowrap">
                       <button
                         onClick={() => handleViewDetails(report)}
                         disabled={loadingInvoice}

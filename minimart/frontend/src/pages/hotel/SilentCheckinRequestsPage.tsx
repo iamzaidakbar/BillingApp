@@ -144,14 +144,14 @@ export function SilentCheckinRequestsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Guest Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Phone</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Aadhaar</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Guests</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Reason</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Submitted</th>
-                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Aadhaar</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Guest Name</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Phone</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell whitespace-nowrap">Aadhaar</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Guests</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Reason</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Submitted</th>
+                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Aadhaar</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,7 +160,7 @@ export function SilentCheckinRequestsPage() {
                     key={request._id}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
                           <User className="w-4 h-4 text-emerald-400" />
@@ -173,25 +173,25 @@ export function SilentCheckinRequestsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <Phone className="w-4 h-4 text-slate-400" />
                         <span className="text-slate-300">{request.phone}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <Hash className="w-4 h-4 text-slate-400" />
                         <span className="text-slate-300 font-mono">{request.aadhaar}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
                       <span className="text-slate-300">{request.noOfGuests}</span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
                       <span className="text-slate-300">{request.reason}</span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-slate-400" />
                         <span className="text-slate-300 text-xs">
@@ -204,7 +204,7 @@ export function SilentCheckinRequestsPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center justify-center">
                         {request.aadhaarImages && (request.aadhaarImages.frontUrl || request.aadhaarImages.backUrl) ? (
                           <button
@@ -219,7 +219,7 @@ export function SilentCheckinRequestsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleApprove(request)}

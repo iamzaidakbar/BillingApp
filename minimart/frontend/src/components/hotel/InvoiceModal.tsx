@@ -167,10 +167,10 @@ export function InvoiceModal({ invoiceData, onClose }: InvoiceModalProps) {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200">
-                      <th className="text-left py-2">Description</th>
-                      <th className="text-center py-2">Qty</th>
-                      <th className="text-right py-2">Rate</th>
-                      <th className="text-right py-2">Total</th>
+                      <th className="text-left py-2 whitespace-nowrap">Description</th>
+                      <th className="text-center py-2 whitespace-nowrap">Qty</th>
+                      <th className="text-right py-2 whitespace-nowrap">Rate</th>
+                      <th className="text-right py-2 whitespace-nowrap">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -189,10 +189,10 @@ export function InvoiceModal({ invoiceData, onClose }: InvoiceModalProps) {
                     {invoiceData.miniMartCharges.map((charge, chargeIndex) => (
                       charge.items.map((item, itemIndex) => (
                         <tr key={`${chargeIndex}-${itemIndex}`} className="border-b border-slate-100">
-                          <td className="py-2 pr-2 max-w-[200px] break-words">{item.name}</td>
-                          <td className="py-2 text-center">{item.qty}</td>
-                          <td className="py-2 text-right">{formatPrice(item.price)}</td>
-                          <td className="py-2 text-right font-medium">{formatPrice(item.total)}</td>
+                          <td className="py-2 pr-2 max-w-[200px] break-words whitespace-nowrap">{item.name}</td>
+                          <td className="py-2 text-center whitespace-nowrap">{item.qty}</td>
+                          <td className="py-2 text-right whitespace-nowrap">{formatPrice(item.price)}</td>
+                          <td className="py-2 text-right font-medium whitespace-nowrap">{formatPrice(item.total)}</td>
                         </tr>
                       ))
                     ))}

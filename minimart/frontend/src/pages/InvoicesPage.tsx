@@ -185,12 +185,12 @@ export function InvoicesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Invoice #</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Type</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Customer Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Amount</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Date</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Invoice #</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Type</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Customer Name</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Amount</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Date</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -199,10 +199,10 @@ export function InvoicesPage() {
                     key={invoice._id}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <span className="text-white font-mono text-sm">{invoice.invoiceNumber}</span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
                         invoice.type === 'hotel' 
                           ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' 
@@ -211,7 +211,7 @@ export function InvoicesPage() {
                         {invoice.type === 'hotel' ? 'Hotel' : 'MiniMart'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div>
                         <span className="text-white">{invoice.customerName}</span>
                         {invoice.customerPhone && (
@@ -219,12 +219,12 @@ export function InvoicesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <span className="text-emerald-400 font-semibold">
                         ₹{invoice.totalAmount.toLocaleString('en-IN')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <span className="text-slate-300 text-sm">
                         {new Date(invoice.createdAt).toLocaleDateString('en-IN', {
                           day: '2-digit',
@@ -233,7 +233,7 @@ export function InvoicesPage() {
                         })}
                       </span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleViewInvoice(invoice)}

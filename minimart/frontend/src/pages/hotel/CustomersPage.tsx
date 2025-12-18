@@ -465,16 +465,16 @@ export function CustomersPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Phone</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell">Email</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Name</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Phone</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell whitespace-nowrap">Email</th>
                   {isHotelTab && (
-                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Aadhaar</th>
+                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Aadhaar</th>
                   )}
                   {isHotelTab && (
-                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Rating</th>
+                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Rating</th>
                   )}
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -483,7 +483,7 @@ export function CustomersPage() {
                     key={customer._id}
                     className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
                           <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
@@ -507,23 +507,23 @@ export function CustomersPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <span className="text-slate-300 text-sm">{customer.phone}</span>
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell whitespace-nowrap">
                       <span className="text-slate-300 text-sm">{customer.email || '—'}</span>
                     </td>
                     {isHotelTab && (
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
                         <span className="text-slate-300 text-sm font-mono">{(customer as Customer).adhaarNumber}</span>
                       </td>
                     )}
                     {isHotelTab && (
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         {renderStars(calculateAverageRating(customer as Customer))}
                       </td>
                     )}
-                    <td className="px-4 py-3 sm:px-6 sm:py-4">
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
                         {customer.phone && !customer.phone.startsWith('TEMP-') && (
                           <button

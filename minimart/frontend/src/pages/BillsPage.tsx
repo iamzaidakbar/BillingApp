@@ -166,10 +166,10 @@ export function BillsPage() {
               <tbody className="divide-y divide-slate-800">
                 {filteredBills.map((bill) => (
                   <tr key={bill._id} className="hover:bg-slate-800/50 transition-colors">
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className="font-mono text-sm text-white">{bill.invoiceNumber}</span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {bill.customerName ? (
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4 text-slate-500" />
@@ -179,22 +179,22 @@ export function BillsPage() {
                         <span className="text-slate-500 italic">Walk-in</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2 text-slate-300">
                         <Calendar className="w-4 h-4 text-slate-500" />
                         <span>{formatDate(bill.createdAt)}</span>
                         <span className="text-slate-500">{formatTime(bill.createdAt)}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">
                         {bill.paymentMethod}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 text-right whitespace-nowrap">
                       <span className="font-semibold text-emerald-400">{formatPrice(bill.total)}</span>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-6 py-4 text-center whitespace-nowrap">
                       <button
                         onClick={() => setSelectedBill(bill)}
                         className="p-2 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"

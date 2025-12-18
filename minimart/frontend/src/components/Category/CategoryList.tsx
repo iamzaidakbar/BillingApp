@@ -36,11 +36,11 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
         <table className="w-full min-w-[500px]">
           <thead>
             <tr className="border-b border-slate-800">
-              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Name</th>
-              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden sm:table-cell">Order</th>
-              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Status</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 whitespace-nowrap">Name</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 hidden sm:table-cell whitespace-nowrap">Order</th>
+              <th className="text-left px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 whitespace-nowrap">Status</th>
               {(onEdit || onDelete) && (
-                <th className="text-right px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400">Actions</th>
+                <th className="text-right px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium text-slate-400 whitespace-nowrap">Actions</th>
               )}
             </tr>
           </thead>
@@ -50,7 +50,7 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
               key={category._id}
               className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
             >
-              <td className="px-3 sm:px-6 py-3 sm:py-4">
+              <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
                     <FolderTree className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
@@ -62,10 +62,10 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
                   </div>
                 </div>
               </td>
-              <td className="px-3 sm:px-6 py-3 sm:py-4 hidden sm:table-cell">
+              <td className="px-3 sm:px-6 py-3 sm:py-4 hidden sm:table-cell whitespace-nowrap">
                 <span className="text-slate-300 text-sm">{category.order}</span>
               </td>
-              <td className="px-3 sm:px-6 py-3 sm:py-4">
+              <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                 {category.isActive ? (
                   <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                     Active
@@ -77,7 +77,7 @@ export function CategoryList({ categories, onEdit, onDelete, isLoading }: Catego
                 )}
               </td>
               {(onEdit || onDelete) && (
-                <td className="px-3 sm:px-6 py-3 sm:py-4">
+                <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                   <div className="flex items-center justify-end gap-1 sm:gap-2">
                     {onEdit && (
                       <button

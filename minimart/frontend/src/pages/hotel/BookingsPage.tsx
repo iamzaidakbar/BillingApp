@@ -460,7 +460,7 @@ export function BookingsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">
                     <button
                       onClick={() => handleSort('checkInDate')}
                       className="flex items-center hover:text-slate-300 transition-colors"
@@ -469,17 +469,17 @@ export function BookingsPage() {
                       <SortIcon field="checkInDate" />
                     </button>
                   </th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Guest Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Room</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Check-In</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Expected Check-Out</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden xl:table-cell">Actual Check-Out</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Guest Name</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Room</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Check-In</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Expected Check-Out</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden xl:table-cell whitespace-nowrap">Actual Check-Out</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">
                     Total Payable
                   </th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Payment Status</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Booking Status</th>
-                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Actions</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Payment Status</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Booking Status</th>
+                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -509,16 +509,16 @@ export function BookingsPage() {
                       key={booking._id}
                       className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
                     >
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs text-slate-400">{booking._id.slice(-8)}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <p className="font-medium text-white text-sm">{customer?.fullName || 'Unknown'}</p>
                         <p className="text-xs text-slate-500">{customer?.phone || ''}</p>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         {room ? (
                           <div className="flex flex-col">
                             <span className="text-slate-300 text-sm">
@@ -545,20 +545,20 @@ export function BookingsPage() {
                           <span className="text-slate-400 text-sm">N/A</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <span className="text-slate-300 text-sm">{formatDateTime(booking.checkInDate)}</span>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
                         <span className="text-slate-300 text-sm">
                           {booking.expectedCheckOutAt ? formatDateTime(booking.expectedCheckOutAt) : '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden xl:table-cell">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden xl:table-cell whitespace-nowrap">
                         <span className="text-slate-300 text-sm">
                           {booking.checkOutDate ? formatDateTime(booking.checkOutDate) : '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
                         <div className="flex flex-col items-end">
                           <span className="font-semibold text-emerald-400 text-sm">
                             ₹{calculateTotalPayable(booking).toLocaleString()}
@@ -568,7 +568,7 @@ export function BookingsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium ${
                             booking.paymentStatus === 'paid'
@@ -581,12 +581,12 @@ export function BookingsPage() {
                           {booking.paymentStatus.toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <span className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium border ${status.bg} ${status.color}`}>
                           {status.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleViewDetails(booking)}
