@@ -486,6 +486,7 @@ export function BookingsPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Room</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">Check-In</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell">Expected Check-Out</th>
+                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden xl:table-cell">Actual Check-Out</th>
                   <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400">
                     Total Payable
                   </th>
@@ -563,6 +564,11 @@ export function BookingsPage() {
                       <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell">
                         <span className="text-slate-300 text-sm">
                           {booking.expectedCheckOutAt ? formatDateTime(booking.expectedCheckOutAt) : '—'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden xl:table-cell">
+                        <span className="text-slate-300 text-sm">
+                          {booking.checkOutDate ? formatDateTime(booking.checkOutDate) : '—'}
                         </span>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4 text-right">
