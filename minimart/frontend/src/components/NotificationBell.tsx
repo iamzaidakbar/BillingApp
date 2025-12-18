@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { 
-  Bell, X, Check, CheckCheck, AlertCircle, Info, AlertTriangle,
+  Bell, X, Check, CheckCheck, Info,
   Hotel, Package, TrendingUp, Calendar, Clock, Bed, ShoppingCart, CheckCircle2
 } from 'lucide-react';
 import { notifications } from '../lib/api';
@@ -8,10 +8,13 @@ import { Notification, NotificationSeverity, NotificationType } from '../types/n
 import showToast from '../lib/toast';
 import { useNavigate } from 'react-router-dom';
 
+type NotificationCategory = 'all' | 'hotel' | 'inventory' | 'sales' | 'bookings';
+
 export function NotificationBell() {
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -138,6 +141,20 @@ export function NotificationBell() {
     }
   };
 
+  // Get notification category
+  const getNotificationCategory = (type: NotificationType): NotificationCategory => {
+    const hotelTypes: NotificationType[] = ['checkout_overdue', 'cleaning_required', 'room_occupied'];
+    const inventoryTypes: NotificationType[] = ['low_stock'];
+    const salesTypes: NotificationType[] = ['high_sale', 'payment_pending'];
+    const bookingTypes: NotificationType[] = ['booking_created', 'booking_completed'];
+    
+    if (hotelTypes.includes(type)) return 'hotel';
+    if (inventoryTypes.includes(type)) return 'inventory';
+    if (salesTypes.includes(type)) return 'sales';
+    if (bookingTypes.includes(type)) return 'bookings';
+    return 'all';
+  };
+
   // Group notifications by category
   const groupedNotifications = useMemo(() => {
     const groups: { hotel: Notification[]; inventory: Notification[]; sales: Notification[]; bookings: Notification[] } = {
@@ -148,24 +165,43 @@ export function NotificationBell() {
     };
 
     notificationList.forEach((notification) => {
-      const hotelTypes: NotificationType[] = ['checkout_overdue', 'cleaning_required', 'room_occupied'];
-      const inventoryTypes: NotificationType[] = ['low_stock'];
-      const salesTypes: NotificationType[] = ['high_sale', 'payment_pending'];
-      const bookingTypes: NotificationType[] = ['booking_created', 'booking_completed'];
-
-      if (hotelTypes.includes(notification.type)) {
-        groups.hotel.push(notification);
-      } else if (inventoryTypes.includes(notification.type)) {
-        groups.inventory.push(notification);
-      } else if (salesTypes.includes(notification.type)) {
-        groups.sales.push(notification);
-      } else if (bookingTypes.includes(notification.type)) {
-        groups.bookings.push(notification);
+      const category = getNotificationCategory(notification.type);
+      if (category !== 'all') {
+        groups[category].push(notification);
       }
     });
 
     return groups;
   }, [notificationList]);
+
+  // Category counts (including unread)
+  const categoryCounts = useMemo(() => {
+    const counts: Record<NotificationCategory, { total: number; unread: number }> = {
+      all: { total: notificationList.length, unread: unreadCount },
+      hotel: { total: 0, unread: 0 },
+      inventory: { total: 0, unread: 0 },
+      sales: { total: 0, unread: 0 },
+      bookings: { total: 0, unread: 0 },
+    };
+
+    notificationList.forEach((notification) => {
+      const category = getNotificationCategory(notification.type);
+      if (category !== 'all') {
+        counts[category].total++;
+        if (!notification.isRead) {
+          counts[category].unread++;
+        }
+      }
+    });
+
+    return counts;
+  }, [notificationList, unreadCount]);
+
+  // Filter notifications by selected category
+  const filteredNotifications = useMemo(() => {
+    if (selectedCategory === 'all') return notificationList;
+    return notificationList.filter((n) => getNotificationCategory(n.type) === selectedCategory);
+  }, [notificationList, selectedCategory]);
 
   const formatTime = (dateString: string): string => {
     const date = new Date(dateString);
@@ -197,7 +233,7 @@ export function NotificationBell() {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl z-50 max-h-[500px] flex flex-col">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-[42rem] bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl z-50 max-h-[500px] flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-slate-700">
             <div>
@@ -234,25 +270,128 @@ export function NotificationBell() {
             </div>
           </div>
 
+          {/* Category Tabs */}
+          {notificationList.length > 0 && (
+            <div className="px-3 pt-3 pb-2 border-b border-slate-700">
+              <div className="flex items-center gap-1 overflow-x-auto">
+                {(['all', 'hotel', 'inventory', 'sales', 'bookings'] as NotificationCategory[]).map((category) => {
+                  const count = categoryCounts[category];
+                  const isActive = selectedCategory === category;
+                  const categoryIcons = {
+                    all: <Bell className="w-3 h-3" />,
+                    hotel: <Hotel className="w-3 h-3" />,
+                    inventory: <Package className="w-3 h-3" />,
+                    sales: <TrendingUp className="w-3 h-3" />,
+                    bookings: <Calendar className="w-3 h-3" />,
+                  };
+                  const categoryColors = {
+                    all: 'text-slate-300',
+                    hotel: 'text-blue-400',
+                    inventory: 'text-amber-400',
+                    sales: 'text-emerald-400',
+                    bookings: 'text-purple-400',
+                  };
+
+                  return (
+                    <button
+                      key={category}
+                      onClick={() => setSelectedCategory(category)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
+                        isActive
+                          ? `${categoryColors[category]} bg-slate-800`
+                          : 'text-slate-400 hover:text-slate-300 hover:bg-slate-800/50'
+                      }`}
+                    >
+                      {categoryIcons[category]}
+                      <span className="capitalize">{category === 'all' ? 'All' : category}</span>
+                      {count.total > 0 && (
+                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                          isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-800 text-slate-400'
+                        }`}>
+                          {count.total}
+                        </span>
+                      )}
+                      {count.unread > 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Notifications List */}
           <div className="flex-1 overflow-y-auto">
-            {notificationList.length === 0 ? (
+            {filteredNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4">
                 <Bell className="w-12 h-12 text-slate-600 mb-3 opacity-50" />
-                <p className="text-sm text-slate-400">No notifications</p>
+                <p className="text-sm text-slate-400">
+                  {selectedCategory === 'all' ? 'No notifications' : `No ${selectedCategory} notifications`}
+                </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-800">
-                {/* Hotel Notifications */}
-                {groupedNotifications.hotel.length > 0 && (
-                  <>
-                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <Hotel className="w-3.5 h-3.5 text-blue-400" />
-                        <span className="text-xs font-semibold text-blue-400">Hotel ({groupedNotifications.hotel.length})</span>
-                      </div>
-                    </div>
-                    {groupedNotifications.hotel.map((notification) => (
+              <div>
+                {selectedCategory === 'all' ? (
+                  // Show grouped by category when "all" is selected
+                  <div>
+                    {groupedNotifications.hotel.length > 0 && (
+                      <CategorySection
+                        title="Hotel"
+                        icon={<Hotel className="w-3.5 h-3.5 text-blue-400" />}
+                        color="text-blue-400"
+                        notifications={groupedNotifications.hotel}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    )}
+                    {groupedNotifications.inventory.length > 0 && (
+                      <CategorySection
+                        title="Inventory"
+                        icon={<Package className="w-3.5 h-3.5 text-amber-400" />}
+                        color="text-amber-400"
+                        notifications={groupedNotifications.inventory}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    )}
+                    {groupedNotifications.sales.length > 0 && (
+                      <CategorySection
+                        title="Sales"
+                        icon={<TrendingUp className="w-3.5 h-3.5 text-emerald-400" />}
+                        color="text-emerald-400"
+                        notifications={groupedNotifications.sales}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    )}
+                    {groupedNotifications.bookings.length > 0 && (
+                      <CategorySection
+                        title="Bookings"
+                        icon={<Calendar className="w-3.5 h-3.5 text-purple-400" />}
+                        color="text-purple-400"
+                        notifications={groupedNotifications.bookings}
+                        onMarkAsRead={handleMarkAsRead}
+                        onDelete={handleDelete}
+                        getTypeIcon={getTypeIcon}
+                        getSeverityColor={getSeverityColor}
+                        formatTime={formatTime}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  // Show filtered list when a specific category is selected
+                  <div className="divide-y divide-slate-800">
+                    {filteredNotifications.map((notification) => (
                       <NotificationItem
                         key={notification._id}
                         notification={notification}
@@ -263,76 +402,7 @@ export function NotificationBell() {
                         formatTime={formatTime}
                       />
                     ))}
-                  </>
-                )}
-
-                {/* Inventory Notifications */}
-                {groupedNotifications.inventory.length > 0 && (
-                  <>
-                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <Package className="w-3.5 h-3.5 text-amber-400" />
-                        <span className="text-xs font-semibold text-amber-400">Inventory ({groupedNotifications.inventory.length})</span>
-                      </div>
-                    </div>
-                    {groupedNotifications.inventory.map((notification) => (
-                      <NotificationItem
-                        key={notification._id}
-                        notification={notification}
-                        onMarkAsRead={handleMarkAsRead}
-                        onDelete={handleDelete}
-                        getTypeIcon={getTypeIcon}
-                        getSeverityColor={getSeverityColor}
-                        formatTime={formatTime}
-                      />
-                    ))}
-                  </>
-                )}
-
-                {/* Sales Notifications */}
-                {groupedNotifications.sales.length > 0 && (
-                  <>
-                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-xs font-semibold text-emerald-400">Sales ({groupedNotifications.sales.length})</span>
-                      </div>
-                    </div>
-                    {groupedNotifications.sales.map((notification) => (
-                      <NotificationItem
-                        key={notification._id}
-                        notification={notification}
-                        onMarkAsRead={handleMarkAsRead}
-                        onDelete={handleDelete}
-                        getTypeIcon={getTypeIcon}
-                        getSeverityColor={getSeverityColor}
-                        formatTime={formatTime}
-                      />
-                    ))}
-                  </>
-                )}
-
-                {/* Bookings Notifications */}
-                {groupedNotifications.bookings.length > 0 && (
-                  <>
-                    <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                        <span className="text-xs font-semibold text-purple-400">Bookings ({groupedNotifications.bookings.length})</span>
-                      </div>
-                    </div>
-                    {groupedNotifications.bookings.map((notification) => (
-                      <NotificationItem
-                        key={notification._id}
-                        notification={notification}
-                        onMarkAsRead={handleMarkAsRead}
-                        onDelete={handleDelete}
-                        getTypeIcon={getTypeIcon}
-                        getSeverityColor={getSeverityColor}
-                        formatTime={formatTime}
-                      />
-                    ))}
-                  </>
+                  </div>
                 )}
               </div>
             )}
@@ -399,6 +469,64 @@ function NotificationItem({
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Category Section Component
+interface CategorySectionProps {
+  title: string;
+  icon: React.ReactNode;
+  color: string;
+  notifications: Notification[];
+  onMarkAsRead: (id: string, e: React.MouseEvent) => void;
+  onDelete: (id: string, e: React.MouseEvent) => void;
+  getTypeIcon: (type: NotificationType) => React.ReactNode;
+  getSeverityColor: (severity: NotificationSeverity) => string;
+  formatTime: (dateString: string) => string;
+}
+
+function CategorySection({
+  title,
+  icon,
+  color,
+  notifications,
+  onMarkAsRead,
+  onDelete,
+  getTypeIcon,
+  getSeverityColor,
+  formatTime,
+}: CategorySectionProps) {
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  return (
+    <div className="border-b border-slate-800 last:border-b-0">
+      <div className="px-4 py-2 bg-slate-800/20 border-b border-slate-700/50">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {icon}
+            <span className={`text-xs font-semibold ${color}`}>
+              {title} ({notifications.length})
+            </span>
+          </div>
+          {unreadCount > 0 && (
+            <span className="text-xs text-emerald-400 font-medium">{unreadCount} unread</span>
+          )}
+        </div>
+      </div>
+      <div className="divide-y divide-slate-800/50">
+        {notifications.map((notification) => (
+          <NotificationItem
+            key={notification._id}
+            notification={notification}
+            onMarkAsRead={onMarkAsRead}
+            onDelete={onDelete}
+            getTypeIcon={getTypeIcon}
+            getSeverityColor={getSeverityColor}
+            formatTime={formatTime}
+          />
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { 
-  Bell, Filter, CheckCheck, Trash2, RefreshCw, AlertCircle, Info, AlertTriangle,
+  Bell, Filter, CheckCheck, Trash2, RefreshCw, Info,
   Hotel, Package, TrendingUp, Calendar, Clock, CheckCircle2, Bed, ShoppingCart
 } from 'lucide-react';
 import { notifications } from '../lib/api';
