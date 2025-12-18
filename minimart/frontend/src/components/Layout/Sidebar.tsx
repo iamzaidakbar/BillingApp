@@ -19,6 +19,8 @@ import {
   FileCheck,
   Shield,
   FileText,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
@@ -60,12 +62,64 @@ const staffItems: SidebarItem[] = [
 // Combine all items for easy access
 const allItems: SidebarItem[] = [...minimartItems, ...hotelItems, ...staffItems];
 
+type SectionKey = 'favorites' | 'minimart' | 'hotel' | 'staff';
+
+interface SectionState {
+  favorites: boolean;
+  minimart: boolean;
+  hotel: boolean;
+  staff: boolean;
+}
+
+const STORAGE_KEY = 'sidebar-sections-state';
+const DEFAULT_STATE: SectionState = {
+  favorites: true,
+  minimart: true,
+  hotel: true,
+  staff: true,
+};
+
+// Helper function to load section states from localStorage
+const loadSectionStates = (): SectionState => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Merge with default to ensure all keys exist
+      return { ...DEFAULT_STATE, ...parsed };
+    }
+  } catch (error) {
+    console.error('Failed to load sidebar section states:', error);
+  }
+  return DEFAULT_STATE;
+};
+
 export function Sidebar() {
   const { isAdmin } = useRole();
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
   const location = useLocation();
   const [userFavorites, setUserFavorites] = useState<string[]>([]);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  
+  // Initialize state from localStorage using lazy initializer
+  const [sectionStates, setSectionStates] = useState<SectionState>(() => loadSectionStates());
+
+  // Save section states to localStorage whenever they change
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sectionStates));
+    } catch (error) {
+      console.error('Failed to save sidebar section states:', error);
+    }
+  }, [sectionStates]);
+
+  // Toggle section collapsed state
+  const toggleSection = (section: SectionKey) => {
+    setSectionStates((prev) => ({
+      ...prev,
+      [section]: !prev[section],
+    }));
+  };
 
   // Fetch favorites on mount
   useEffect(() => {
@@ -204,6 +258,45 @@ export function Sidebar() {
     }
   };
 
+  // Render section header with collapse functionality
+  const renderSectionHeader = (
+    label: string,
+    section: SectionKey,
+    itemCount: number,
+    showWhenCollapsed: boolean = false
+  ) => {
+    if (isCollapsed && !showWhenCollapsed) return null;
+    
+    const isExpanded = sectionStates[section];
+    const Icon = isExpanded ? ChevronDown : ChevronRight;
+
+    return (
+      <button
+        onClick={() => toggleSection(section)}
+        className={`w-full flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 hover:bg-slate-800/50 group ${
+          isCollapsed ? 'justify-center' : 'justify-between'
+        }`}
+        title={isCollapsed ? label : undefined}
+      >
+        <div className="flex items-center gap-2 flex-1">
+          <Icon className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-400 transition-colors flex-shrink-0" />
+          {!isCollapsed && (
+            <>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-slate-400 transition-colors">
+                {label}
+              </p>
+              {itemCount > 0 && (
+                <span className="text-xs text-slate-600 group-hover:text-slate-500">
+                  ({itemCount})
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      </button>
+    );
+  };
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -279,75 +372,87 @@ export function Sidebar() {
           </NavLink>
 
           {/* Favorites Section */}
-          {!isCollapsed && favoriteItems.length > 0 && (
+          {favoriteItems.length > 0 && (
             <>
-              <div className="px-4 py-2">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Favorites</p>
-              </div>
-              {favoriteItems.map((item) => {
-                const isActive = isItemActive(item);
-                const isFavorite = userFavorites.includes(item.to);
-                return renderSidebarItem(item, isActive, isFavorite, true);
-              })}
-              <div className="px-4 py-2">
-                <div className="h-px bg-slate-700/50" />
-              </div>
+              {renderSectionHeader('Favorites', 'favorites', favoriteItems.length)}
+              {sectionStates.favorites && !isCollapsed && (
+                <>
+                  {favoriteItems.map((item) => {
+                    const isActive = isItemActive(item);
+                    const isFavorite = userFavorites.includes(item.to);
+                    return renderSidebarItem(item, isActive, isFavorite, true);
+                  })}
+                  <div className="px-4 py-2">
+                    <div className="h-px bg-slate-700/50" />
+                  </div>
+                </>
+              )}
             </>
           )}
 
           {/* MiniMart Section */}
-          {!isCollapsed && (
-            <div className="px-4 py-2">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
-            </div>
+          {renderSectionHeader('MiniMart', 'minimart', nonFavoriteMinimartItems.filter((item) => {
+            if (!isAdmin && item.to === '/admin/reports') {
+              return false;
+            }
+            return true;
+          }).length)}
+          {sectionStates.minimart && (
+            <>
+              {nonFavoriteMinimartItems
+                .filter((item) => {
+                  // Hide Reports for staff
+                  if (!isAdmin && item.to === '/admin/reports') {
+                    return false;
+                  }
+                  return true;
+                })
+                .map((item) => {
+                  const isActive = isItemActive(item);
+                  const isFavorite = userFavorites.includes(item.to);
+                  return renderSidebarItem(item, isActive, isFavorite, true);
+                })}
+            </>
           )}
-          {nonFavoriteMinimartItems
-            .filter((item) => {
-              // Hide Reports for staff
-              if (!isAdmin && item.to === '/admin/reports') {
-                return false;
-              }
-              return true;
-            })
-            .map((item) => {
-              const isActive = isItemActive(item);
-              const isFavorite = userFavorites.includes(item.to);
-              return renderSidebarItem(item, isActive, isFavorite, true);
-            })}
 
           {/* Hotel Section */}
-          {!isCollapsed && (
-            <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
-            </div>
+          {renderSectionHeader('Hotel', 'hotel', nonFavoriteHotelItems.filter((item) => {
+            if (!isAdmin && (item.to === '/admin/hotel/reports/stays' || item.to === '/admin/hotel/reports' || item.to === '/admin/hotel/analytics-v2')) {
+              return false;
+            }
+            return true;
+          }).length)}
+          {sectionStates.hotel && (
+            <>
+              {nonFavoriteHotelItems
+                .filter((item) => {
+                  // Hide Reports and Analytics for staff
+                  if (!isAdmin && (item.to === '/admin/hotel/reports/stays' || item.to === '/admin/hotel/reports' || item.to === '/admin/hotel/analytics-v2')) {
+                    return false;
+                  }
+                  return true;
+                })
+                .map((item) => {
+                  const isActive = isItemActive(item);
+                  const isFavorite = userFavorites.includes(item.to);
+                  return renderSidebarItem(item, isActive, isFavorite, true);
+                })}
+            </>
           )}
-          {nonFavoriteHotelItems
-            .filter((item) => {
-              // Hide Reports and Analytics for staff
-              if (!isAdmin && (item.to === '/admin/hotel/reports/stays' || item.to === '/admin/hotel/reports' || item.to === '/admin/hotel/analytics-v2')) {
-                return false;
-              }
-              return true;
-            })
-            .map((item) => {
-              const isActive = isItemActive(item);
-              const isFavorite = userFavorites.includes(item.to);
-              return renderSidebarItem(item, isActive, isFavorite, true);
-            })}
 
           {/* Staff Section - Only show to admins */}
           {isAdmin && (
             <>
-              {!isCollapsed && (
-                <div className="px-4 py-2 mt-4">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Staff</p>
-                </div>
+              {renderSectionHeader('Staff', 'staff', nonFavoriteStaffItems.length)}
+              {sectionStates.staff && (
+                <>
+                  {nonFavoriteStaffItems.map((item) => {
+                    const isActive = isItemActive(item);
+                    const isFavorite = userFavorites.includes(item.to);
+                    return renderSidebarItem(item, isActive, isFavorite, true);
+                  })}
+                </>
               )}
-              {nonFavoriteStaffItems.map((item) => {
-                const isActive = isItemActive(item);
-                const isFavorite = userFavorites.includes(item.to);
-                return renderSidebarItem(item, isActive, isFavorite, true);
-              })}
             </>
           )}
         </nav>
