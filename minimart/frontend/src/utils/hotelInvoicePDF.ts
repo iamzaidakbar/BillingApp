@@ -181,6 +181,16 @@ export async function generateHotelInvoicePDF(invoiceData: InvoiceData): Promise
       doc.line(margin, yPos, pageWidth - margin, yPos);
       yPos += 5;
 
+      // Show discount if applicable
+      if (invoiceData.totals.discount && invoiceData.totals.discount > 0) {
+        addText('Original Room Charges:', 9, true, 'right', pageWidth - margin - 60);
+        addText(formatPrice(invoiceData.totals.roomTotal + invoiceData.totals.discount), 9, false, 'right', pageWidth - margin);
+        yPos += 4;
+        addText('Discount:', 9, true, 'right', pageWidth - margin - 60);
+        addText(`-${formatPrice(invoiceData.totals.discount)}`, 9, false, 'right', pageWidth - margin);
+        yPos += 4;
+      }
+
       addText('Room Total:', 10, true, 'right', pageWidth - margin - 60);
       addText(formatPrice(invoiceData.totals.roomTotal), 10, false, 'right', pageWidth - margin);
       yPos += 4;

@@ -50,6 +50,13 @@ export function generateHotelInvoiceWhatsAppMessage(invoiceData: InvoiceData): s
   invoiceData.roomCharges.forEach((charge) => {
     message += `${formatDate(charge.date)}: ${charge.nights} nights × ${formatPrice(charge.pricePerNight)} = ${formatPrice(charge.total)}\n`;
   });
+  
+  // Show discount if applicable
+  if (invoiceData.totals.discount && invoiceData.totals.discount > 0) {
+    message += `Original Room Charges: ${formatPrice(invoiceData.totals.roomTotal + invoiceData.totals.discount)}\n`;
+    message += `Discount: -${formatPrice(invoiceData.totals.discount)}\n`;
+  }
+  
   message += `Room Total: ${formatPrice(invoiceData.totals.roomTotal)}\n\n`;
   
   if (invoiceData.miniMartCharges.length > 0) {
