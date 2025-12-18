@@ -244,7 +244,7 @@ export function AuditTrailPage() {
               min={filters.from || undefined}
             />
           </FilterField>
-        </div>
+          </div>
       </FilterSection>
 
       {/* Logs Table */}

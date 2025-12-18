@@ -735,7 +735,7 @@ export const bookingService = {
     const currentExtraCharges = currentBooking.extraCharges || 0;
     const currentPosCharges = currentBooking.posCharges || 0;
     const currentAmountPaid = currentBooking.amountPaid || 0;
-
+    
     // Adjust baseRoomCharge if needed
     let newBaseRoomCharge = currentBaseRoomCharge;
     let newNightsCharged = nightsCharged;

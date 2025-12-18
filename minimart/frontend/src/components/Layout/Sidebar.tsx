@@ -376,16 +376,18 @@ export function Sidebar() {
           {favoriteItems.length > 0 && (
             <>
               {renderSectionHeader('Favorites', 'favorites', favoriteItems.length)}
-              {sectionStates.favorites && !isCollapsed && (
+              {(sectionStates.favorites || isCollapsed) && (
                 <>
                   {favoriteItems.map((item) => {
                     const isActive = isItemActive(item);
                     const isFavorite = userFavorites.includes(item.to);
                     return renderSidebarItem(item, isActive, isFavorite, true);
                   })}
-                  <div className="px-4 py-2">
-                    <div className="h-px bg-slate-700/50" />
-                  </div>
+                  {!isCollapsed && (
+                    <div className="px-4 py-2">
+                      <div className="h-px bg-slate-700/50" />
+                    </div>
+                  )}
                 </>
               )}
             </>
@@ -398,7 +400,7 @@ export function Sidebar() {
             }
             return true;
           }).length)}
-          {sectionStates.minimart && (
+          {(sectionStates.minimart || isCollapsed) && (
             <>
               {nonFavoriteMinimartItems
                 .filter((item) => {
@@ -423,7 +425,7 @@ export function Sidebar() {
             }
             return true;
           }).length)}
-          {sectionStates.hotel && (
+          {(sectionStates.hotel || isCollapsed) && (
             <>
               {nonFavoriteHotelItems
                 .filter((item) => {
@@ -445,7 +447,7 @@ export function Sidebar() {
           {isAdmin && (
             <>
               {renderSectionHeader('Staff', 'staff', nonFavoriteStaffItems.length)}
-              {sectionStates.staff && (
+              {(sectionStates.staff || isCollapsed) && (
                 <>
                   {nonFavoriteStaffItems.map((item) => {
                     const isActive = isItemActive(item);

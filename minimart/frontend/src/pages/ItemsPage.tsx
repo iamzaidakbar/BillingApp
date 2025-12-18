@@ -164,36 +164,36 @@ export function ItemsPage() {
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FilterField label="Category">
-            <select
-              value={selectedCategory}
-              onChange={(e) => handleCategoryFilter(e.target.value)}
+          <select
+            value={selectedCategory}
+            onChange={(e) => handleCategoryFilter(e.target.value)}
               className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-            >
-              <option value="">All Categories</option>
-              {activeCategories.map((category) => (
-                <option key={category._id} value={category._id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+          >
+            <option value="">All Categories</option>
+            {activeCategories.map((category) => (
+              <option key={category._id} value={category._id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
           </FilterField>
           <FilterField label="Options">
             <label className="flex items-center gap-3 p-3 bg-slate-800 border border-slate-700 rounded-xl cursor-pointer hover:bg-slate-800/80 transition-colors">
-              <input
-                type="checkbox"
-                checked={showInactive}
-                onChange={(e) => setShowInactive(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/50"
-              />
-              <span className="text-sm text-slate-300">Show inactive items</span>
-            </label>
+          <input
+            type="checkbox"
+            checked={showInactive}
+            onChange={(e) => setShowInactive(e.target.checked)}
+            className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/50"
+          />
+          <span className="text-sm text-slate-300">Show inactive items</span>
+        </label>
           </FilterField>
         </div>
         <div className="pt-2 border-t border-slate-800">
-          <div className="text-sm text-slate-400">
+        <div className="text-sm text-slate-400">
             Showing <span className="font-medium text-white">{filteredItems.length}</span> item{filteredItems.length !== 1 ? 's' : ''}
-          </div>
         </div>
+      </div>
       </FilterSection>
 
       {/* Error Message */}

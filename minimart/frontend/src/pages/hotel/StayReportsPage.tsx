@@ -184,19 +184,19 @@ export function StayReportsPage() {
           </FilterField>
           <FilterField label="Start Date">
             <DatePickerComponent
-              value={filters.startDate}
+                value={filters.startDate}
               onChange={(value) => handleFilterChange('startDate', value)}
               max={filters.endDate || undefined}
-            />
+              />
           </FilterField>
           <FilterField label="End Date">
             <DatePickerComponent
-              value={filters.endDate}
+                value={filters.endDate}
               onChange={(value) => handleFilterChange('endDate', value)}
               min={filters.startDate || undefined}
-            />
+              />
           </FilterField>
-        </div>
+          </div>
         <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-800">
           <button
             onClick={handleApplyFilters}

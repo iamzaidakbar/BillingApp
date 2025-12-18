@@ -96,7 +96,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
       setIsMobileOpen(false);
     } else {
       if (openOnHover) {
-        setIsHovered(false);
+      setIsHovered(false);
       } else {
         setIsCollapsed(true);
       }
@@ -108,7 +108,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
       setIsMobileOpen(true);
     } else {
       if (openOnHover) {
-        setIsHovered(true);
+      setIsHovered(true);
       } else {
         setIsCollapsed(false);
       }

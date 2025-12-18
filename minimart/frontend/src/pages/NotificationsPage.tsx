@@ -422,7 +422,7 @@ export function NotificationsPage() {
               min={filters.startDate || undefined}
             />
           </FilterField>
-        </div>
+          </div>
         <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-800">
           <button
             onClick={handleApplyFilters}
@@ -506,11 +506,11 @@ export function NotificationsPage() {
                   <div className="flex items-center gap-3 px-2">
                     <div className={`p-2 rounded-lg ${categoryInfo.bgColor} ${categoryInfo.borderColor} border`}>
                       {categoryInfo.icon}
-                    </div>
+                </div>
                     <h3 className={`text-sm font-semibold ${categoryInfo.color}`}>
                       {categoryInfo.label} ({categoryNotifications.length})
                     </h3>
-                  </div>
+                      </div>
                   <div className="space-y-2">
                     {categoryNotifications.map((notification) => (
                       <NotificationCard
@@ -525,8 +525,8 @@ export function NotificationsPage() {
                         formatDateTime={formatDateTime}
                       />
                     ))}
+                    </div>
                   </div>
-                </div>
               );
             })
           ) : (

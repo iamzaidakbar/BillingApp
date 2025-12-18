@@ -388,8 +388,8 @@ export function BookingsPage() {
                 label: 'Customer ID',
                 value: customerIdFilter.slice(-8),
                 onRemove: () => {
-                  searchParams.delete('customerId');
-                  setSearchParams(searchParams);
+                    searchParams.delete('customerId');
+                    setSearchParams(searchParams);
                 },
                 color: 'emerald' as const,
               },
@@ -397,9 +397,9 @@ export function BookingsPage() {
                 label: 'Booking ID',
                 value: bookingIdFilter.slice(-8),
                 onRemove: () => {
-                  searchParams.delete('bookingId');
-                  setSearchParams(searchParams);
-                  setSearchQuery('');
+                    searchParams.delete('bookingId');
+                    setSearchParams(searchParams);
+                    setSearchQuery('');
                 },
                 color: 'purple' as const,
               },

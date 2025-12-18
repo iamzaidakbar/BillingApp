@@ -387,13 +387,13 @@ export function NotificationBell() {
                         formatTime={formatTime}
                       />
                     )}
-                  </div>
-                ) : (
+              </div>
+            ) : (
                   // Show filtered list when a specific category is selected
-                  <div className="divide-y divide-slate-800">
+              <div className="divide-y divide-slate-800">
                     {filteredNotifications.map((notification) => (
                       <NotificationItem
-                        key={notification._id}
+                    key={notification._id}
                         notification={notification}
                         onMarkAsRead={handleMarkAsRead}
                         onDelete={handleDelete}
@@ -433,42 +433,42 @@ function NotificationItem({
 }: NotificationItemProps) {
   return (
     <div
-      className={`p-4 hover:bg-slate-800/50 transition-colors ${
+                    className={`p-4 hover:bg-slate-800/50 transition-colors ${
         !notification.isRead ? 'bg-slate-800/20' : ''
-      }`}
-    >
-      <div className="flex items-start gap-3">
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
         <div className={`p-2 rounded-lg border flex-shrink-0 ${getSeverityColor(notification.severity)}`}>
           {getTypeIcon(notification.type)}
-        </div>
-        <div className="flex-1 min-w-0">
+                      </div>
+                      <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <p className={`text-sm ${!notification.isRead ? 'text-white font-medium' : 'text-slate-300'}`}>
                 {notification.message}
               </p>
-              <p className="text-xs text-slate-400 mt-1">{formatTime(notification.createdAt)}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              {!notification.isRead && (
-                <button
+                        <p className="text-xs text-slate-400 mt-1">{formatTime(notification.createdAt)}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {!notification.isRead && (
+                          <button
                   onClick={(e) => onMarkAsRead(notification._id, e)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-emerald-400 transition-colors"
-                  title="Mark as read"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <button
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-emerald-400 transition-colors"
+                            title="Mark as read"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
                 onClick={(e) => onDelete(notification._id, e)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-red-400 transition-colors"
-                title="Delete"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-red-400 transition-colors"
+                          title="Delete"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
       </div>
     </div>
   );
@@ -509,12 +509,12 @@ function CategorySection({
             <span className={`text-xs font-semibold ${color}`}>
               {title} ({notifications.length})
             </span>
-          </div>
+              </div>
           {unreadCount > 0 && (
             <span className="text-xs text-emerald-400 font-medium">{unreadCount} unread</span>
-          )}
+            )}
+          </div>
         </div>
-      </div>
       <div className="divide-y divide-slate-800/50">
         {notifications.map((notification) => (
           <NotificationItem

@@ -142,26 +142,26 @@ export function InvoicesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FilterField label="Search">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Invoice number, customer name, or phone..."
                 className="w-full pl-12 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-              />
-            </div>
+          />
+        </div>
           </FilterField>
           <FilterField label="Invoice Type">
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as 'all' | 'hotel' | 'minimart')}
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'hotel' | 'minimart')}
               className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 min-h-[44px]"
-            >
-              <option value="all">All Types</option>
-              <option value="hotel">Hotel</option>
-              <option value="minimart">MiniMart</option>
-            </select>
+          >
+            <option value="all">All Types</option>
+            <option value="hotel">Hotel</option>
+            <option value="minimart">MiniMart</option>
+          </select>
           </FilterField>
         </div>
       </FilterSection>
