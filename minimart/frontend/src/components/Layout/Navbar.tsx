@@ -17,7 +17,7 @@ interface NavbarProps {
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const navigate = useNavigate();
   const { role, logout: logoutAuth } = useAuth();
-  const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
+  const { isMobileOpen, isMobile, toggleSidebar, openOnHover, isCollapsed } = useSidebar();
   const [showQRModal, setShowQRModal] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -111,14 +111,14 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
     <header className="h-16 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 flex items-center justify-between px-3 sm:px-4 lg:px-6 sticky top-0 z-30">
       {/* Left side - Hamburger + Title */}
       <div className="flex items-center gap-3 sm:gap-4">
-        {/* Hamburger Menu - Mobile Only */}
-        {isMobile && (
+        {/* Hamburger Menu - Mobile or Desktop (when hover mode is off) */}
+        {(isMobile || !openOnHover) && (
           <button
-            onClick={toggleMobile}
+            onClick={toggleSidebar}
             className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-            aria-label="Toggle menu"
+            aria-label="Toggle sidebar"
           >
-            {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {(isMobile ? isMobileOpen : !isCollapsed) ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         )}
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-white">{title}</h2>

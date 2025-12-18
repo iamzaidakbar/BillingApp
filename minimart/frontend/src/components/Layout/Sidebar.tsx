@@ -96,7 +96,7 @@ const loadSectionStates = (): SectionState => {
 
 export function Sidebar() {
   const { isAdmin } = useRole();
-  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
+  const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar, openOnHover, sidebarRef } = useSidebar();
   const location = useLocation();
   const [userFavorites, setUserFavorites] = useState<string[]>([]);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
@@ -309,8 +309,9 @@ export function Sidebar() {
 
       {/* Sidebar */}
       <aside
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        ref={sidebarRef as React.RefObject<HTMLElement>}
+        onMouseEnter={openOnHover && !isMobile ? () => setHovered(true) : undefined}
+        onMouseLeave={openOnHover && !isMobile ? () => setHovered(false) : undefined}
         className={`
           fixed left-0 top-0 h-full bg-slate-900 border-r border-slate-700/50 flex flex-col z-50
           transition-all duration-300 ease-in-out

@@ -1,10 +1,16 @@
 import mongoose, { Schema } from 'mongoose';
 import bcrypt from 'bcrypt';
 
+export interface NavbarPreferences {
+  openOnHover?: boolean; // true = hover, false = click (hamburger menu)
+  // Future navbar settings can be added here
+}
+
 export interface IAdminDocument extends mongoose.Document {
   username: string;
   password: string;
   favorites: string[];
+  navbarPreferences?: NavbarPreferences;
   // Role and access control
   role: 'admin' | 'staff';
   createdBy?: mongoose.Types.ObjectId; // Reference to Admin who created this staff
@@ -49,6 +55,16 @@ const AdminSchema = new Schema<IAdminDocument>(
     favorites: {
       type: [String],
       default: [],
+    },
+    navbarPreferences: {
+      type: {
+        openOnHover: {
+          type: Boolean,
+          default: false, // Default to click mode (hamburger menu)
+        },
+      },
+      default: {},
+      _id: false, // Don't create _id for subdocument
     },
     // Role and access control
     role: {

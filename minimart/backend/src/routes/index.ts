@@ -10,6 +10,7 @@ import reportRoutes from '../reports/report.routes';
 import hotelRoutes from '../hotel/routes';
 import notificationRoutes from './notification.routes';
 import favoritesRoutes from './favorites.routes';
+import navbarPreferencesRoutes from './navbarPreferences.routes';
 import minimartCustomerRoutes from './minimart-customer.routes';
 import invoiceRoutes from './invoice.routes';
 import purchaseRoutes from './purchase.routes';
@@ -55,6 +56,9 @@ router.use('/notifications', authMiddleware, notificationRoutes);
 
 // User favorites routes - protected
 router.use('/user/favorites', favoritesRoutes);
+
+// User navbar preferences routes - protected
+router.use('/user/navbar-preferences', navbarPreferencesRoutes);
 
 // MiniMart customer routes - protected
 router.use('/minimart/customers', authMiddleware, minimartCustomerRoutes);

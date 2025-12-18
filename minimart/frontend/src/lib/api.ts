@@ -563,6 +563,25 @@ export const favorites = {
 };
 
 // ============================================
+// Navbar Preferences API
+// ============================================
+
+export interface NavbarPreferences {
+  openOnHover: boolean;
+}
+
+export const navbarPreferences = {
+  get: async (): Promise<NavbarPreferences> => {
+    const response = await api.get<ApiResponse<NavbarPreferences>>('/user/navbar-preferences');
+    return response.data.data;
+  },
+  update: async (preferences: Partial<NavbarPreferences>): Promise<NavbarPreferences> => {
+    const response = await api.put<ApiResponse<NavbarPreferences>>('/user/navbar-preferences', preferences);
+    return response.data.data;
+  },
+};
+
+// ============================================
 // MiniMart Customers API
 // ============================================
 
