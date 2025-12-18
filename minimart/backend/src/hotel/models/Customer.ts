@@ -74,6 +74,17 @@ const CustomerSchema = new Schema<ICustomerDocument>(
         default: 0,
       },
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

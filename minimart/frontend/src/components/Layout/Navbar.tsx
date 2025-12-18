@@ -8,6 +8,7 @@ import showToast from '../../lib/toast';
 import NotificationBell from '../NotificationBell';
 import SilentCheckinQRModal from '../hotel/SilentCheckinQRModal';
 import { CommandPalette } from '../ui/CommandPalette';
+import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
   title?: string;
@@ -15,6 +16,7 @@ interface NavbarProps {
 
 export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   const navigate = useNavigate();
+  const { role, logout: logoutAuth } = useAuth();
   const { isMobileOpen, toggleMobile, isMobile } = useSidebar();
   const [showQRModal, setShowQRModal] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -94,14 +96,15 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
   }, [isProfileOpen]);
 
   const handleLogout = () => {
-    // Remove token
-    localStorage.removeItem('token');
+    // Use auth context logout (removes token and clears user state)
+    logoutAuth();
     
     // Show success message
     showToast.success('Logged out successfully');
     
-    // Redirect to login
-    navigate('/login', { replace: true });
+    // Redirect to appropriate login page based on role
+    const loginPath = role === 'staff' ? '/staff/login' : '/login';
+    navigate(loginPath, { replace: true });
   };
 
   return (
@@ -160,9 +163,22 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
             title="User Profile"
           >
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium text-white">
-                {profile?.nickname || profile?.username || 'Admin'}
-              </p>
+              <div className="flex items-center gap-2 justify-end">
+                <p className="text-sm font-medium text-white">
+                  {profile?.nickname || profile?.username || 'Admin'}
+                </p>
+                {role && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                      role === 'admin'
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                    }`}
+                  >
+                    {role === 'admin' ? 'Admin' : 'Staff'}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-400">{profile?.email || 'User'}</p>
             </div>
             {profile?.profileImage ? (
@@ -197,9 +213,22 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">
-                      {profile?.nickname || profile?.username || 'Admin'}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-white truncate">
+                        {profile?.nickname || profile?.username || 'Admin'}
+                      </p>
+                      {role && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium flex-shrink-0 ${
+                            role === 'admin'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                          }`}
+                        >
+                          {role === 'admin' ? 'Admin' : 'Staff'}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-400 truncate">
                       {profile?.email || profile?.username || 'User'}
                     </p>
@@ -230,41 +259,43 @@ export function Navbar({ title = 'Dashboard' }: NavbarProps) {
                 </div>
 
                 {/* Settings Section */}
-                <div className="px-2 mt-1">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-2">
-                    Settings
-                  </p>
-                  <button
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      navigate('/admin/settings');
-                    }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
-                  >
-                    <Settings className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
-                    <span className="text-sm font-medium">General Settings</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      navigate('/admin/password-security');
-                    }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
-                  >
-                    <Lock className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
-                    <span className="text-sm font-medium">Password & Security</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      navigate('/admin/account-info');
-                    }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
-                  >
-                    <Info className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
-                    <span className="text-sm font-medium">Account Information</span>
-                  </button>
-                </div>
+                {role === 'admin' && (
+                  <div className="px-2 mt-1">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-2">
+                      Settings
+                    </p>
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate('/admin/settings');
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
+                    >
+                      <Settings className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
+                      <span className="text-sm font-medium">General Settings</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate('/admin/password-security');
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
+                    >
+                      <Lock className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
+                      <span className="text-sm font-medium">Password & Security</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate('/admin/account-info');
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors group"
+                    >
+                      <Info className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
+                      <span className="text-sm font-medium">Account Information</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Contact & Social Section */}
                 {(profile?.email || profile?.phone || profile?.github || profile?.linkedin || profile?.portfolio) && (

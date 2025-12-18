@@ -111,6 +111,17 @@ const SaleSchema = new Schema<ISaleDocument>(
       trim: true,
       minlength: [2, 'Customer name must be at least 2 characters'],
     },
+    // Audit trail fields
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
   },
   {
     timestamps: true,

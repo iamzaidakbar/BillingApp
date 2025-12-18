@@ -32,6 +32,8 @@ export interface ISale {
 
 export interface ISaleDocument extends ISale, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }

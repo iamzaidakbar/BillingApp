@@ -1,14 +1,17 @@
 import { Request, Response } from 'express';
 import customerService from '../services/customer.service';
+import auditLogService from '../../services/auditLog.service';
 import { CreateCustomerDTO, UpdateCustomerDTO } from '../../types/hotel.types';
 import { validateObjectId } from '../../middleware/validateObjectId';
+import { AuthRequest } from '../../types/auth.types';
+import { getClientIp, getUserAgent } from '../../utils/audit';
 
 export const customerController = {
   /**
    * POST /api/hotel/customers/create
    * Create a new customer
    */
-  async create(req: Request, res: Response): Promise<void> {
+  async create(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const data = req.body as CreateCustomerDTO;
 
@@ -41,7 +44,25 @@ export const customerController = {
         return;
       }
 
-      const customer = await customerService.create(data);
+      const customer = await customerService.create(data, req.admin?.adminId);
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'create',
+            resourceType: 'Customer',
+            resourceId: customer._id.toString(),
+            changes: { after: { fullName: customer.fullName, phone: customer.phone } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
+      }
 
       res.status(201).json({
         success: true,
@@ -126,12 +147,12 @@ export const customerController = {
    * PUT /api/hotel/customers/:id
    * Update customer
    */
-  async update(req: Request, res: Response): Promise<void> {
+  async update(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
       const data = req.body as UpdateCustomerDTO;
 
-      const customer = await customerService.update(id, data);
+      const customer = await customerService.update(id, data, req.admin?.adminId);
 
       if (!customer) {
         res.status(404).json({
@@ -140,6 +161,24 @@ export const customerController = {
           message: 'Customer not found',
         });
         return;
+      }
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'update',
+            resourceType: 'Customer',
+            resourceId: customer._id.toString(),
+            changes: { after: data },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
       }
 
       res.json({
@@ -163,7 +202,7 @@ export const customerController = {
    * DELETE /api/hotel/customers/:id
    * Delete customer
    */
-  async delete(req: Request, res: Response): Promise<void> {
+  async delete(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
       const customer = await customerService.delete(id);
@@ -175,6 +214,24 @@ export const customerController = {
           message: 'Customer not found',
         });
         return;
+      }
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'delete',
+            resourceType: 'Customer',
+            resourceId: customer._id.toString(),
+            changes: { before: { fullName: customer.fullName } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('Failed to log audit action:', auditError);
+        }
       }
 
       res.json({

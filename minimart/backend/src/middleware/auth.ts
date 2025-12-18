@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { AuthRequest } from '../types/auth.types';
+import { AuthRequest, JWTPayload } from '../types/auth.types';
+import Admin from '../models/Admin';
 
 const JWT_SECRET: string = process.env.JWT_SECRET || 'fallback-secret-change-in-production';
 
@@ -8,11 +9,11 @@ const JWT_SECRET: string = process.env.JWT_SECRET || 'fallback-secret-change-in-
  * JWT Authentication Middleware
  * Extracts and verifies JWT token from Authorization header
  */
-export const authMiddleware = (
+export const authMiddleware = async (
   req: Request,
   res: Response,
   next: NextFunction
-): void => {
+): Promise<void> => {
   try {
     // Extract token from Authorization header
     const authHeader = req.headers.authorization;
@@ -50,17 +51,20 @@ export const authMiddleware = (
 
     // Verify token
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as {
-        adminId: string;
-        username: string;
-        iat?: number;
-        exp?: number;
-      };
+      const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
+
+      // For backward compatibility: if role is not in token, fetch from database
+      let role: 'admin' | 'staff' = decoded.role;
+      if (!role) {
+        const admin = await Admin.findById(decoded.adminId).select('role');
+        role = admin?.role || 'admin'; // Default to admin if not found (shouldn't happen)
+      }
 
       // Attach admin info to request
       (req as AuthRequest).admin = {
         adminId: decoded.adminId,
         username: decoded.username,
+        role,
       };
 
       next();

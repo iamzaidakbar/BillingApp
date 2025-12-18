@@ -7,10 +7,12 @@ import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Loader } from '../../components/ui/Loader';
+import { useRole } from '../../hooks/useRole';
 
 type TabType = 'hotel' | 'minimart';
 
 export function CustomersPage() {
+  const { isAdmin } = useRole();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('hotel');
   const [hotelCustomers, setHotelCustomers] = useState<Customer[]>([]);
@@ -396,13 +398,15 @@ export function CustomersPage() {
           >
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
-          >
-            <Plus className="w-5 h-5" />
-            Add Customer
-          </button>
+          {isAdmin && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
+            >
+              <Plus className="w-5 h-5" />
+              Add Customer
+            </button>
+          )}
         </div>
       </div>
 
@@ -539,20 +543,24 @@ export function CustomersPage() {
                             <Eye className="w-4 h-4" />
                           </button>
                         )}
-                        <button
-                          onClick={() => handleOpenEdit(customer)}
-                          className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(customer)}
-                          className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleOpenEdit(customer)}
+                            className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleDeleteClick(customer)}
+                            className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

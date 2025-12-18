@@ -6,8 +6,10 @@ import useItems from '../hooks/useItems';
 import useCategories from '../hooks/useCategories';
 import { Item, CreateItemDTO, UpdateItemDTO } from '../types';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useRole } from '../hooks/useRole';
 
 export function ItemsPage() {
+  const { isAdmin } = useRole();
   const {
     items,
     loading: itemsLoading,
@@ -117,14 +119,16 @@ export function ItemsPage() {
           >
             <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${itemsLoading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreate}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
-          >
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline">Add Item</span>
-            <span className="sm:hidden">Add</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
+            >
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Add Item</span>
+              <span className="sm:hidden">Add</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -174,8 +178,8 @@ export function ItemsPage() {
       {/* Items List */}
       <ItemList
         items={filteredItems}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteClick}
+        onEdit={isAdmin ? handleOpenEdit : undefined}
+        onDelete={isAdmin ? handleDeleteClick : undefined}
         isLoading={itemsLoading && items.length === 0}
       />
 

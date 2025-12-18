@@ -3,22 +3,23 @@ import bookingController from '../controllers/booking.controller';
 import roomChargeController from '../controllers/roomCharge.controller';
 import { authMiddleware } from '../../middleware/auth';
 import { validateObjectId } from '../../middleware/validateObjectId';
+import { requireAdmin, requireRole } from '../../middleware/authorize';
 
 const router = Router();
 
 /**
  * @route   POST /api/hotel/bookings/checkin
- * @desc    Check-in a customer
- * @access  Protected (JWT)
+ * @desc    Check-in a customer (staff can do this)
+ * @access  Protected (Admin/Staff)
  */
-router.post('/checkin', bookingController.checkIn);
+router.post('/checkin', requireRole(['admin', 'staff']), bookingController.checkIn);
 
 /**
  * @route   POST /api/hotel/bookings/checkout
- * @desc    Check-out a customer
- * @access  Protected (JWT)
+ * @desc    Check-out a customer (staff can do this)
+ * @access  Protected (Admin/Staff)
  */
-router.post('/checkout', bookingController.checkOut);
+router.post('/checkout', requireRole(['admin', 'staff']), bookingController.checkOut);
 
 /**
  * @route   POST /api/hotel/bookings/:id/early-checkout
@@ -30,37 +31,37 @@ router.post('/:id/early-checkout', validateObjectId('id'), bookingController.ear
 /**
  * @route   GET /api/hotel/bookings/active
  * @desc    Get active bookings
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/active', bookingController.getActive);
+router.get('/active', requireRole(['admin', 'staff']), bookingController.getActive);
 
 /**
  * @route   GET /api/hotel/bookings/history
  * @desc    Get booking history
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/history', bookingController.getHistory);
+router.get('/history', requireRole(['admin', 'staff']), bookingController.getHistory);
 
 /**
  * @route   GET /api/hotel/bookings?status=ACTIVE|CHECKED_OUT|CANCELLED
  * @desc    Get all bookings with optional status filter
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/', bookingController.getAll);
+router.get('/', requireRole(['admin', 'staff']), bookingController.getAll);
 
 /**
  * @route   GET /api/hotel/bookings/:id/invoice
  * @desc    Get invoice data for a booking
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/:id/invoice', validateObjectId('id'), bookingController.getInvoice);
+router.get('/:id/invoice', requireRole(['admin', 'staff']), validateObjectId('id'), bookingController.getInvoice);
 
 /**
  * @route   GET /api/hotel/bookings/:id
  * @desc    Get booking by ID
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/:id', validateObjectId('id'), bookingController.getById);
+router.get('/:id', requireRole(['admin', 'staff']), validateObjectId('id'), bookingController.getById);
 
 /**
  * @route   POST /api/hotel/bookings/add-room-charge
@@ -100,30 +101,30 @@ router.post('/:id/rate-stay', validateObjectId('id'), bookingController.rateStay
 /**
  * @route   POST /api/hotel/bookings/:id/cancel
  * @desc    Cancel a booking (Admin only)
- * @access  Protected (JWT, Admin only)
+ * @access  Protected (Admin only)
  */
-router.post('/:id/cancel', authMiddleware, validateObjectId('id'), bookingController.cancelBooking);
+router.post('/:id/cancel', requireAdmin, validateObjectId('id'), bookingController.cancelBooking);
 
 /**
  * @route   POST /api/hotel/bookings/:id/add-room
  * @desc    Attach an additional room to an existing active booking
- * @access  Protected (JWT, Admin only)
+ * @access  Protected (Admin only)
  */
-router.post('/:id/add-room', authMiddleware, validateObjectId('id'), bookingController.addRoom);
+router.post('/:id/add-room', requireAdmin, validateObjectId('id'), bookingController.addRoom);
 
 /**
  * @route   POST /api/hotel/bookings/:id/remove-room
  * @desc    Remove a room from an existing active booking
- * @access  Protected (JWT, Admin only)
+ * @access  Protected (Admin only)
  */
-router.post('/:id/remove-room', authMiddleware, validateObjectId('id'), bookingController.removeRoom);
+router.post('/:id/remove-room', requireAdmin, validateObjectId('id'), bookingController.removeRoom);
 
 /**
  * @route   PUT /api/hotel/bookings/:id/edit
  * @desc    Edit booking (Admin only)
- * @access  Protected (JWT, Admin only)
+ * @access  Protected (Admin only)
  */
-router.put('/:id/edit', authMiddleware, validateObjectId('id'), bookingController.editBooking);
+router.put('/:id/edit', requireAdmin, validateObjectId('id'), bookingController.editBooking);
 
 export default router;
 

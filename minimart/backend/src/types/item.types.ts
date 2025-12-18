@@ -12,6 +12,8 @@ export interface IItem {
 
 export interface IItemDocument extends IItem, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }

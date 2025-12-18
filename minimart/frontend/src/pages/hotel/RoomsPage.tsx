@@ -4,8 +4,10 @@ import { hotel } from '../../lib/api';
 import { Room, CreateRoomDTO, RoomStatus } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import { Loader } from '../../components/ui/Loader';
+import { useRole } from '../../hooks/useRole';
 
 export function RoomsPage() {
+  const { isAdmin } = useRole();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -133,13 +135,15 @@ export function RoomsPage() {
           >
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
-          >
-            <Plus className="w-5 h-5" />
-            Add Room
-          </button>
+          {isAdmin && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px]"
+            >
+              <Plus className="w-5 h-5" />
+              Add Room
+            </button>
+          )}
         </div>
       </div>
 
@@ -173,13 +177,15 @@ export function RoomsPage() {
                     <p className="text-sm text-slate-400 capitalize">{room.type}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleOpenEdit(room)}
-                  className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-                  title="Edit"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => handleOpenEdit(room)}
+                    className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
               <div className="space-y-3">
                 <div>
@@ -190,16 +196,22 @@ export function RoomsPage() {
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 mb-2">Status</p>
-                  <select
-                    value={room.status}
-                    onChange={(e) => handleStatusChange(room._id, e.target.value as RoomStatus)}
-                    className={`w-full px-3 py-2 rounded-lg text-sm font-medium border transition-colors min-h-[44px] ${getStatusColor(room.status)}`}
-                  >
-                    <option value="available">Available</option>
-                    <option value="occupied">Occupied</option>
-                    <option value="cleaning">Cleaning</option>
-                    <option value="maintenance">Maintenance</option>
-                  </select>
+                  {isAdmin ? (
+                    <select
+                      value={room.status}
+                      onChange={(e) => handleStatusChange(room._id, e.target.value as RoomStatus)}
+                      className={`w-full px-3 py-2 rounded-lg text-sm font-medium border transition-colors min-h-[44px] ${getStatusColor(room.status)}`}
+                    >
+                      <option value="available">Available</option>
+                      <option value="occupied">Occupied</option>
+                      <option value="cleaning">Cleaning</option>
+                      <option value="maintenance">Maintenance</option>
+                    </select>
+                  ) : (
+                    <div className={`w-full px-3 py-2 rounded-lg text-sm font-medium border min-h-[44px] flex items-center ${getStatusColor(room.status)}`}>
+                      {room.status.charAt(0).toUpperCase() + room.status.slice(1)}
+                    </div>
+                  )}
                 </div>
                 {room.status === 'occupied' && room.occupant && (
                   <div className="mt-2 p-2 bg-red-500/10 border border-red-500/30 rounded-lg">

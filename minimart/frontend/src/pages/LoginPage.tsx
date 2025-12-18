@@ -3,18 +3,22 @@ import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, Lock, User, Mail, X } from 'lucide-react';
 import api, { auth } from '../lib/api';
 import showToast from '../lib/toast';
+import { useAuth } from '../context/AuthContext';
+import { decodeJWT } from '../utils/jwt';
 
 interface LoginResponse {
   success: boolean;
   token: string;
   admin: {
     username: string;
+    role: 'admin' | 'staff';
   };
   message?: string;
 }
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { setUser } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,9 +52,19 @@ export function LoginPage() {
         // Save token to localStorage
         localStorage.setItem('token', response.data.token);
         
+        // Extract user info from token
+        const decoded = decodeJWT(response.data.token);
+        if (decoded) {
+          setUser({
+            adminId: decoded.adminId,
+            username: decoded.username,
+            role: decoded.role || 'admin',
+          });
+        }
+        
         showToast.success(`Welcome back, ${response.data.admin.username}!`);
         
-        // Redirect to dashboard
+        // Redirect to admin dashboard
         navigate('/admin', { replace: true });
       } else {
         throw new Error('Login failed');
@@ -181,8 +195,8 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Link to Signup */}
-          <div className="mt-6 text-center">
+          {/* Links */}
+          <div className="mt-6 space-y-3 text-center">
             <p className="text-sm text-slate-400">
               Don't have an account?{' '}
               <Link
@@ -190,6 +204,15 @@ export function LoginPage() {
                 className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
               >
                 Create Admin Account
+              </Link>
+            </p>
+            <p className="text-sm text-slate-400">
+              Staff member?{' '}
+              <Link
+                to="/staff/login"
+                className="text-blue-400 hover:text-blue-300 font-medium transition-colors"
+              >
+                Staff Login
               </Link>
             </p>
           </div>

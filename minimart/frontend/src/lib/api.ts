@@ -39,8 +39,9 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // Clear token and redirect to login
       localStorage.removeItem('token');
-      // Only redirect if not already on login page
-      if (window.location.pathname !== '/login') {
+      // Only redirect if not already on login page or staff login page
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/login' && currentPath !== '/staff/login') {
         window.location.href = '/login';
       }
     }
@@ -697,6 +698,132 @@ export const invoices = {
   getById: async (id: string): Promise<Invoice> => {
     const response = await api.get<ApiResponse<Invoice>>(`/invoices/${id}`);
     return response.data.data;
+  },
+};
+
+// ============================================
+// Audit Log API
+// ============================================
+
+export interface AuditLog {
+  _id: string;
+  userId: {
+    _id: string;
+    username: string;
+    nickname?: string;
+  };
+  userRole: 'admin' | 'staff';
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  changes?: {
+    before?: any;
+    after?: any;
+  };
+  ipAddress?: string;
+  userAgent?: string;
+  timestamp: string;
+  createdAt: string;
+}
+
+export const auditLogs = {
+  getAll: async (params?: {
+    page?: number;
+    limit?: number;
+    userId?: string;
+    userRole?: 'admin' | 'staff';
+    action?: string;
+    resourceType?: string;
+    resourceId?: string;
+    from?: string;
+    to?: string;
+  }): Promise<{
+    logs: AuditLog[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  }> => {
+    const response = await api.get<ApiResponse<AuditLog[]> & {
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    }>('/audit-logs', { params });
+    return {
+      logs: response.data.data,
+      pagination: response.data.pagination,
+    };
+  },
+  getByResource: async (resourceType: string, resourceId: string): Promise<AuditLog[]> => {
+    const response = await api.get<ApiResponse<AuditLog[]>>(`/audit-logs/${resourceType}/${resourceId}`);
+    return response.data.data;
+  },
+};
+
+// ============================================
+// Staff Management API
+// ============================================
+
+export interface Staff {
+  _id: string;
+  username: string;
+  nickname?: string;
+  email?: string;
+  phone?: string;
+  role: 'admin' | 'staff';
+  isActive: boolean;
+  createdBy?: { _id: string; username: string } | null;
+  deletedBy?: { _id: string; username: string } | null;
+  deletedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateStaffData {
+  username: string;
+  password: string;
+  confirmPassword?: string;
+  nickname?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface UpdateStaffData {
+  nickname?: string;
+  email?: string;
+  phone?: string;
+}
+
+export const staff = {
+  getAll: async (): Promise<Staff[]> => {
+    const response = await api.get<{ success: boolean; staff: Staff[] }>('/auth/staff');
+    return response.data.staff;
+  },
+  getById: async (id: string): Promise<Staff> => {
+    const response = await api.get<{ success: boolean; staff: Staff }>(`/auth/staff/${id}`);
+    return response.data.staff;
+  },
+  create: async (data: CreateStaffData): Promise<Staff> => {
+    const response = await api.post<{ success: boolean; staff: Staff; message?: string }>('/auth/staff/create', {
+      username: data.username,
+      password: data.password,
+      nickname: data.nickname,
+      email: data.email,
+      phone: data.phone,
+    });
+    return response.data.staff;
+  },
+  update: async (id: string, data: UpdateStaffData): Promise<Staff> => {
+    const response = await api.put<{ success: boolean; staff: Staff; message?: string }>(`/auth/staff/${id}`, data);
+    return response.data.staff;
+  },
+  delete: async (id: string): Promise<void> => {
+    await api.delete<{ success: boolean; message?: string }>(`/auth/staff/${id}`);
   },
 };
 

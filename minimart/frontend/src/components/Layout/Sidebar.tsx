@@ -17,10 +17,13 @@ import {
   Star,
   QrCode,
   FileCheck,
+  Shield,
+  FileText,
 } from 'lucide-react';
 import { useSidebar } from '../../hooks/useSidebar';
 import { favorites } from '../../lib/api';
 import showToast from '../../lib/toast';
+import { useRole } from '../../hooks/useRole';
 
 interface SidebarItem {
   to: string;
@@ -49,10 +52,16 @@ const hotelItems: SidebarItem[] = [
   { to: '/admin/hotel/analytics-v2', icon: BarChart3, label: 'Analytics V2' },
 ];
 
+const staffItems: SidebarItem[] = [
+  { to: '/admin/staff', icon: Shield, label: 'Staff Management' },
+  { to: '/admin/audit-trail', icon: FileText, label: 'Audit Trail' },
+];
+
 // Combine all items for easy access
-const allItems: SidebarItem[] = [...minimartItems, ...hotelItems];
+const allItems: SidebarItem[] = [...minimartItems, ...hotelItems, ...staffItems];
 
 export function Sidebar() {
+  const { isAdmin } = useRole();
   const { isCollapsed, setHovered, isMobileOpen, isMobile, toggleSidebar } = useSidebar();
   const location = useLocation();
   const [userFavorites, setUserFavorites] = useState<string[]>([]);
@@ -116,6 +125,7 @@ export function Sidebar() {
   // Get non-favorite items (excluding favorites)
   const nonFavoriteMinimartItems = minimartItems.filter((item) => !userFavorites.includes(item.to));
   const nonFavoriteHotelItems = hotelItems.filter((item) => !userFavorites.includes(item.to));
+  const nonFavoriteStaffItems = staffItems.filter((item) => !userFavorites.includes(item.to));
 
   // Render a sidebar item with favorite star
   const renderSidebarItem = (
@@ -291,11 +301,19 @@ export function Sidebar() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">MiniMart</p>
             </div>
           )}
-          {nonFavoriteMinimartItems.map((item) => {
-            const isActive = isItemActive(item);
-            const isFavorite = userFavorites.includes(item.to);
-            return renderSidebarItem(item, isActive, isFavorite, true);
-          })}
+          {nonFavoriteMinimartItems
+            .filter((item) => {
+              // Hide Reports for staff
+              if (!isAdmin && item.to === '/admin/reports') {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
+              const isActive = isItemActive(item);
+              const isFavorite = userFavorites.includes(item.to);
+              return renderSidebarItem(item, isActive, isFavorite, true);
+            })}
 
           {/* Hotel Section */}
           {!isCollapsed && (
@@ -303,11 +321,35 @@ export function Sidebar() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hotel</p>
             </div>
           )}
-          {nonFavoriteHotelItems.map((item) => {
-            const isActive = isItemActive(item);
-            const isFavorite = userFavorites.includes(item.to);
-            return renderSidebarItem(item, isActive, isFavorite, true);
-          })}
+          {nonFavoriteHotelItems
+            .filter((item) => {
+              // Hide Reports and Analytics for staff
+              if (!isAdmin && (item.to === '/admin/hotel/reports/stays' || item.to === '/admin/hotel/reports' || item.to === '/admin/hotel/analytics-v2')) {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
+              const isActive = isItemActive(item);
+              const isFavorite = userFavorites.includes(item.to);
+              return renderSidebarItem(item, isActive, isFavorite, true);
+            })}
+
+          {/* Staff Section - Only show to admins */}
+          {isAdmin && (
+            <>
+              {!isCollapsed && (
+                <div className="px-4 py-2 mt-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Staff</p>
+                </div>
+              )}
+              {nonFavoriteStaffItems.map((item) => {
+                const isActive = isItemActive(item);
+                const isFavorite = userFavorites.includes(item.to);
+                return renderSidebarItem(item, isActive, isFavorite, true);
+              })}
+            </>
+          )}
         </nav>
       </aside>
     </>

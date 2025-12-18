@@ -5,6 +5,12 @@ export interface IAdminDocument extends mongoose.Document {
   username: string;
   password: string;
   favorites: string[];
+  // Role and access control
+  role: 'admin' | 'staff';
+  createdBy?: mongoose.Types.ObjectId; // Reference to Admin who created this staff
+  isActive: boolean; // For soft deletion
+  deletedAt?: Date; // Soft deletion timestamp
+  deletedBy?: mongoose.Types.ObjectId; // Reference to Admin who deleted this staff
   // Profile fields
   nickname?: string;
   email?: string;
@@ -43,6 +49,31 @@ const AdminSchema = new Schema<IAdminDocument>(
     favorites: {
       type: [String],
       default: [],
+    },
+    // Role and access control
+    role: {
+      type: String,
+      enum: ['admin', 'staff'],
+      default: 'admin',
+      required: true,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
     },
     // Profile fields
     nickname: {

@@ -10,6 +10,7 @@ const pageTitles: Record<string, string> = {
   '/admin/pos': 'Point of Sale',
   '/admin/bills': 'Bills',
   '/admin/reports': 'Reports',
+  '/admin/staff': 'Staff Management',
   '/admin/hotel/customers': 'Hotel Customers',
   '/admin/hotel/rooms': 'Hotel Rooms',
   '/admin/hotel/checkin': 'Check-In',
@@ -21,6 +22,7 @@ const pageTitles: Record<string, string> = {
   '/admin/hotel/silent-checkin/requests': 'Silent Check-In Requests',
   '/admin/hotel/audit-logs': 'Audit Logs',
   '/admin/notifications': 'Notifications',
+  '/admin/audit-trail': 'Audit Trail',
 };
 
 function AdminLayoutContent() {

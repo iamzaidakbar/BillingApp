@@ -1,6 +1,7 @@
 import Category from '../models/Category';
 import { ICategoryDocument, CreateCategoryDTO, UpdateCategoryDTO } from '../types/category.types';
 import { invalidateCategoriesCache } from '../middleware/cache';
+import { Types } from 'mongoose';
 
 export const categoryService = {
   /**
@@ -24,8 +25,11 @@ export const categoryService = {
   /**
    * Create a new category
    */
-  async create(data: CreateCategoryDTO): Promise<ICategoryDocument> {
-    const category = new Category(data);
+  async create(data: CreateCategoryDTO, createdBy?: string): Promise<ICategoryDocument> {
+    const category = new Category({
+      ...data,
+      createdBy: createdBy ? new Types.ObjectId(createdBy) : undefined,
+    });
     const saved = await category.save();
     // Invalidate cache
     invalidateCategoriesCache();
@@ -35,10 +39,14 @@ export const categoryService = {
   /**
    * Update a category by ID
    */
-  async update(id: string, data: UpdateCategoryDTO): Promise<ICategoryDocument | null> {
+  async update(id: string, data: UpdateCategoryDTO, updatedBy?: string): Promise<ICategoryDocument | null> {
+    const updateData: any = { ...data };
+    if (updatedBy) {
+      updateData.updatedBy = new Types.ObjectId(updatedBy);
+    }
     const result = await Category.findByIdAndUpdate(
       id,
-      { $set: data },
+      { $set: updateData },
       { new: true, runValidators: true }
     );
     if (result) {

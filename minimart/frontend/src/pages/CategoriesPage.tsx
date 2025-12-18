@@ -5,8 +5,10 @@ import CategoryForm from '../components/Category/CategoryForm';
 import useCategories from '../hooks/useCategories';
 import { Category, CreateCategoryDTO, UpdateCategoryDTO } from '../types';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useRole } from '../hooks/useRole';
 
 export function CategoriesPage() {
+  const { isAdmin } = useRole();
   const {
     categories,
     loading,
@@ -96,14 +98,16 @@ export function CategoriesPage() {
           >
             <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreate}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
-          >
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline">Add Category</span>
-            <span className="sm:hidden">Add</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={handleOpenCreate}
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-colors min-h-[44px] text-sm sm:text-base"
+            >
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Add Category</span>
+              <span className="sm:hidden">Add</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -130,8 +134,8 @@ export function CategoriesPage() {
       {/* Category List */}
       <CategoryList
         categories={filteredCategories}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteClick}
+        onEdit={isAdmin ? handleOpenEdit : undefined}
+        onDelete={isAdmin ? handleDeleteClick : undefined}
         isLoading={loading && categories.length === 0}
       />
 

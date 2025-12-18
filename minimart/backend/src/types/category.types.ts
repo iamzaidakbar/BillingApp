@@ -8,6 +8,8 @@ export interface ICategory {
 
 export interface ICategoryDocument extends ICategory, Document {
   _id: Types.ObjectId;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }

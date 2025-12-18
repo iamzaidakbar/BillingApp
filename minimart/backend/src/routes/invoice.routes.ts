@@ -1,21 +1,22 @@
 import { Router } from 'express';
 import invoiceController from '../controllers/invoice.controller';
 import { validateObjectId } from '../middleware/validateObjectId';
+import { requireRole } from '../middleware/authorize';
 
 const router = Router();
 
 /**
  * @route   GET /api/invoices/list
  * @desc    Get all invoices
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/list', invoiceController.list);
+router.get('/list', requireRole(['admin', 'staff']), invoiceController.list);
 
 /**
  * @route   GET /api/invoices/:id
  * @desc    Get invoice by ID
- * @access  Protected (JWT)
+ * @access  Protected (Admin/Staff)
  */
-router.get('/:id', validateObjectId('id'), invoiceController.getById);
+router.get('/:id', requireRole(['admin', 'staff']), validateObjectId('id'), invoiceController.getById);
 
 export default router;

@@ -35,6 +35,7 @@ export interface LoginResponse {
   token: string;
   admin: {
     username: string;
+    role: 'admin' | 'staff';
   };
   message?: string;
 }
@@ -44,13 +45,37 @@ export interface SignupResponse {
   token: string;
   admin: {
     username: string;
+    role: 'admin' | 'staff';
   };
   message?: string;
+}
+
+export interface JWTPayload {
+  adminId: string;
+  username: string;
+  role: 'admin' | 'staff';
+  iat?: number;
+  exp?: number;
+}
+
+export interface CreateStaffDTO {
+  username: string;
+  password: string;
+  nickname?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface UpdateStaffDTO {
+  nickname?: string;
+  email?: string;
+  phone?: string;
 }
 
 export interface AuthRequest extends Express.Request {
   admin?: {
     adminId: string;
     username: string;
+    role: 'admin' | 'staff';
   };
 }

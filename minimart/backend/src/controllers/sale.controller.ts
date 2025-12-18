@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import saleService from '../services/sale.service';
+import auditLogService from '../services/auditLog.service';
 import { CreateSaleDTO, PaymentDTO } from '../types/sale.types';
+import { AuthRequest } from '../types/auth.types';
+import { getClientIp, getUserAgent } from '../utils/audit';
 
 const VALID_PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'WALLET', 'OTHER'];
 
@@ -9,7 +12,7 @@ export const saleController = {
    * POST /api/sales
    * Create a new sale with split payment support
    */
-  async create(req: Request, res: Response): Promise<void> {
+  async create(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { items, paymentMethod, payments, discount, customerName } = req.body as CreateSaleDTO;
 
@@ -105,13 +108,35 @@ export const saleController = {
       }
 
       // Create sale
-      const result = await saleService.create({
-        items,
-        paymentMethod,
-        payments,
-        discount: discount ?? 0,
-        customerName,
-      });
+      const result = await saleService.create(
+        {
+          items,
+          paymentMethod,
+          payments,
+          discount: discount ?? 0,
+          customerName,
+        },
+        req.admin?.adminId
+      );
+
+      // Log audit action
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'create',
+            resourceType: 'Sale',
+            resourceId: result.sale._id.toString(),
+            changes: { after: { invoiceNumber: result.sale.invoiceNumber, total: result.sale.total } },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          // Don't fail the request if audit logging fails
+          console.error('Failed to log audit action:', auditError);
+        }
+      }
 
       res.status(201).json({
         success: true,
