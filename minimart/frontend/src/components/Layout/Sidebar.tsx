@@ -146,8 +146,8 @@ export function Sidebar() {
           to={item.to}
           title={isCollapsed ? item.label : undefined}
           onClick={isMobile ? toggleSidebar : undefined}
-          className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
-            isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2'
+          className={`flex items-center rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] ${
+            isCollapsed ? 'px-0 py-3 justify-center' : 'px-4 py-3 ml-2 gap-3'
           } ${
             isActive
               ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
