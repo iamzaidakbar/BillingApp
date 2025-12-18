@@ -689,7 +689,7 @@ export const bookingService = {
       throw new Error('Booking not found');
     }
 
-    // Calculate actual nights stayed
+    // Calculate actual nights stayed (used for reports and optional adjustments)
     const diffTime = checkOutDate.getTime() - checkInDate.getTime();
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const actualNights = Math.max(1, diffDays); // At least 1 night
@@ -722,9 +722,13 @@ export const bookingService = {
     const nightsCharged = currentBooking.nightsCharged || 0;
 
     // CHECKOUT ADJUSTMENT LOGIC
-    // If nightsCharged < actualNights: Charge remaining nights
-    // If nightsCharged > actualNights: Add refund/adjustment
-    // If nightsCharged === actualNights: No adjustment needed
+    // IMPORTANT: Do not automatically add extra nights/charges for overdue stays.
+    // Behaviour:
+    // - If nightsCharged < actualNights (guest stayed longer / overdue): KEEP existing charges as-is.
+    //   Any extra nights or charges must be explicitly applied via adjustStay or edit flows.
+    // - If nightsCharged > actualNights (guest stayed fewer nights than already charged):
+    //   Reduce baseRoomCharge to refund unused nights.
+    // - If nightsCharged === actualNights: No adjustment needed.
 
     // Get current booking financial state
     const currentBaseRoomCharge = currentBooking.baseRoomCharge || 0;
@@ -732,27 +736,21 @@ export const bookingService = {
     const currentPosCharges = currentBooking.posCharges || 0;
     const currentAmountPaid = currentBooking.amountPaid || 0;
 
-    // Calculate correct baseRoomCharge based on actual nights for all rooms
-    const correctBaseRoomCharge = actualNights * totalNightlyRate;
-    
     // Adjust baseRoomCharge if needed
     let newBaseRoomCharge = currentBaseRoomCharge;
-    if (nightsCharged < actualNights) {
-      // Guest stayed longer - add remaining nights
-      const nightsNeeded = actualNights - nightsCharged;
-      const additionalCharge = nightsNeeded * totalNightlyRate;
-      newBaseRoomCharge = currentBaseRoomCharge + additionalCharge;
-      console.log(`[CHECKOUT] Added ${nightsNeeded} additional night(s) charge for booking ${data.bookingId}`);
-    } else if (nightsCharged > actualNights) {
-      // Guest left early - reduce baseRoomCharge
+    let newNightsCharged = nightsCharged;
+
+    if (nightsCharged > actualNights) {
+      // Guest left early - reduce baseRoomCharge so they are not overcharged
       const nightsOvercharged = nightsCharged - actualNights;
       const refundAmount = nightsOvercharged * totalNightlyRate;
       newBaseRoomCharge = currentBaseRoomCharge - refundAmount;
-      console.log(`[CHECKOUT] Adjusted baseRoomCharge by -₹${refundAmount} for ${nightsOvercharged} unused night(s) for booking ${data.bookingId}`);
-    } else {
-      // Nights match - ensure baseRoomCharge is correct
-      newBaseRoomCharge = correctBaseRoomCharge;
+      newNightsCharged = actualNights;
+      console.log(
+        `[CHECKOUT] Adjusted baseRoomCharge by -₹${refundAmount} for ${nightsOvercharged} unused night(s) for booking ${data.bookingId}`
+      );
     }
+    // When nightsCharged <= actualNights we intentionally do NOT increase charges automatically.
 
     // Calculate final totals using simple financial model: baseRoomCharge + extraCharges + posCharges
     const finalTotalAmount = newBaseRoomCharge + currentExtraCharges + currentPosCharges;
@@ -765,7 +763,10 @@ export const bookingService = {
       baseRoomCharge: newBaseRoomCharge,
       totalAmount: finalTotalAmount,
       balanceDue: finalBalanceDue,
-      nightsCharged: actualNights, // Ensure nightsCharged matches actual nights
+      // nightsCharged:
+      // - stays the same for overdue stays (no automatic extra nights)
+      // - is reduced for early departures to match actual nights
+      nightsCharged: newNightsCharged,
     };
 
     // Add stay rating if provided

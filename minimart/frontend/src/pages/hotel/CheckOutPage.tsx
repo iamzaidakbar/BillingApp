@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import StayRatingModal from '../../components/hotel/StayRatingModal';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
+import EditBookingModal from '../../components/hotel/EditBookingModal';
 
 export function CheckOutPage() {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export function CheckOutPage() {
   const [showExtendModal, setShowExtendModal] = useState(false);
   const [extendingCheckout, setExtendingCheckout] = useState(false);
   const [newCheckoutDate, setNewCheckoutDate] = useState('');
+  const [showEditBookingModal, setShowEditBookingModal] = useState(false);
+  const [bookingToEdit, setBookingToEdit] = useState<Booking | null>(null);
 
   useEffect(() => {
     fetchActiveBookings();
@@ -422,6 +425,51 @@ export function CheckOutPage() {
                         ? `Expected checkout date (${new Date(selectedBooking.expectedCheckOutAt).toLocaleDateString()}) has passed. Please process checkout.`
                         : 'This booking has been active for more than 7 days. Please process checkout.'}
                     </p>
+                    <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                      <button
+                        type="button"
+                        className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2"
+                        onClick={async () => {
+                          if (!selectedBooking) return;
+                          try {
+                            // Refresh booking data before extending
+                            const latest = await hotel.bookings.getById(selectedBooking._id);
+                            setSelectedBooking(latest);
+
+                            const baseDate = latest.expectedCheckOutAt
+                              ? new Date(latest.expectedCheckOutAt)
+                              : new Date();
+                            // Add exactly one more night
+                            baseDate.setDate(baseDate.getDate() + 1);
+                            setNewCheckoutDate(baseDate.toISOString());
+                            setShowExtendModal(true);
+                          } catch (error) {
+                            console.error('Failed to prepare extension:', error);
+                            showToast.error('Failed to prepare extension');
+                          }
+                        }}
+                      >
+                        Add one more night
+                      </button>
+                      <button
+                        type="button"
+                        className="text-amber-300 hover:text-amber-200 underline underline-offset-2"
+                        onClick={async () => {
+                          if (!selectedBooking) return;
+                          try {
+                            // Load full booking details for edit modal
+                            const latest = await hotel.bookings.getById(selectedBooking._id);
+                            setBookingToEdit(latest);
+                            setShowEditBookingModal(true);
+                          } catch (error) {
+                            console.error('Failed to open edit booking modal:', error);
+                            showToast.error('Failed to open edit booking');
+                          }
+                        }}
+                      >
+                        Charge extra
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -696,6 +744,33 @@ export function CheckOutPage() {
           onClose={() => {
             setShowInvoice(false);
             navigate('/admin/hotel/bookings');
+          }}
+        />
+      )}
+
+      {/* Edit Booking Modal (for Charge extra from overdue warning) */}
+      {showEditBookingModal && bookingToEdit && (
+        <EditBookingModal
+          booking={bookingToEdit}
+          isOpen={showEditBookingModal}
+          onClose={() => {
+            setShowEditBookingModal(false);
+            setBookingToEdit(null);
+          }}
+          onSuccess={async () => {
+            setShowEditBookingModal(false);
+            setBookingToEdit(null);
+            // Refresh bookings and selected booking after edits
+            await fetchActiveBookings();
+            if (selectedBooking) {
+              try {
+                const refreshed = await hotel.bookings.getById(selectedBooking._id);
+                setSelectedBooking(refreshed);
+              } catch (error) {
+                console.error('Failed to refresh selected booking after edit:', error);
+              }
+            }
+            showToast.success('Booking updated successfully');
           }}
         />
       )}
