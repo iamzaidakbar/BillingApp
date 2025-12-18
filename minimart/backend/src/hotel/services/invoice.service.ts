@@ -50,6 +50,7 @@ export interface InvoiceData {
   }>;
   totals: {
     roomTotal: number;
+    discount?: number; // Total discount applied
     posCharges: number;
     extraCharges: number;
     grandTotal: number;
@@ -111,6 +112,10 @@ export const invoiceService = {
     // Totals
     // Use simple financial model
     const roomTotal = booking.baseRoomCharge || 0;
+    const discount = booking.discount || 0;
+    // Calculate total discount: discount per room per night × nights × number of rooms
+    const numberOfRooms = populatedRooms.length || 1;
+    const totalDiscount = discount * numberOfNights * numberOfRooms;
     const posCharges = booking.posCharges || 0;
     const extraCharges = booking.extraCharges || 0;
     const grandTotal = booking.totalAmount || 0;
@@ -155,6 +160,7 @@ export const invoiceService = {
       miniMartCharges,
       totals: {
         roomTotal,
+        discount: totalDiscount > 0 ? totalDiscount : undefined,
         posCharges,
         extraCharges,
         grandTotal,

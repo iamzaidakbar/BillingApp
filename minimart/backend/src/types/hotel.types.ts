@@ -141,6 +141,7 @@ export interface IBooking {
   aadhaarVerified?: boolean;
   stayRating?: IStayRating;
   paymentStatus: PaymentStatus;
+  discount?: number; // Discount per room per night
   baseRoomCharge: number;
   extraCharges: number;
   posCharges: number;
@@ -171,6 +172,7 @@ export interface CheckInDTO {
   numberOfGuests: number;
   idProofType: IdProofType;
   idProofNumber: string;
+  discount?: number; // Discount per room per night
 }
 
 export interface CheckOutDTO {

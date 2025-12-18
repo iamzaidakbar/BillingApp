@@ -84,7 +84,7 @@ export function StaffSidebar() {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 py-4 px-2 space-y-2 overflow-y-auto overflow-x-hidden">
+        <nav className="flex-1 py-4 px-2 space-y-2 overflow-y-auto overflow-x-hidden no-scrollbar">
           {/* Dashboard */}
           <NavLink
             to="/staff"

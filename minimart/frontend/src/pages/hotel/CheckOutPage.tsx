@@ -562,6 +562,22 @@ export function CheckOutPage() {
             <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
               <h3 className="text-lg font-semibold text-white mb-4">Charges Summary</h3>
               <div className="space-y-3">
+                {(selectedBooking.discount || 0) > 0 && (
+                  <div className="space-y-1 pb-2 border-b border-slate-700">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-400">Original Room Charges:</span>
+                      <span className="text-slate-300 line-through">
+                        ₹{((selectedBooking.baseRoomCharge || 0) + (selectedBooking.discount || 0) * (selectedBooking.intendedNights || 0) * ((selectedBooking.roomIds?.length || 1))).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-emerald-400">Discount ({selectedBooking.discount} × {selectedBooking.intendedNights || 0} nights × {selectedBooking.roomIds?.length || 1} rooms):</span>
+                      <span className="text-emerald-400 font-medium">
+                        -₹{((selectedBooking.discount || 0) * (selectedBooking.intendedNights || 0) * (selectedBooking.roomIds?.length || 1)).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">Room Charges:</span>
                   <span className="text-white font-medium">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>

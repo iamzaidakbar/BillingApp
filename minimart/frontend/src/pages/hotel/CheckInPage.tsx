@@ -40,6 +40,7 @@ export function CheckInPage() {
     numberOfGuests: 1,
     idProofType: 'adhaar',
     idProofNumber: '',
+    discount: 0, // Discount per room per night
   });
   
   // Calculate intended nights from expected checkout
@@ -64,6 +65,16 @@ export function CheckInPage() {
     (sum, room) => sum + room.pricePerNight,
     0
   );
+
+  // Calculate effective room price with discount
+  const discount = formData.discount || 0;
+  const minRoomPrice = selectedRooms.length > 0 
+    ? Math.min(...selectedRooms.map((room) => room.pricePerNight))
+    : 0;
+  const maxDiscountAllowed = minRoomPrice;
+  const totalDiscountPerNight = discount * selectedRooms.length;
+  const effectiveNightlyRate = Math.max(0, totalNightlyRate - totalDiscountPerNight);
+  const totalRoomCharges = intendedNights * effectiveNightlyRate;
 
   // Reset form when switching between existing/new customer
   useEffect(() => {
@@ -181,6 +192,18 @@ export function CheckInPage() {
       return;
     }
 
+    // Validate discount
+    if (formData.discount && formData.discount > 0) {
+      if (selectedRooms.length === 0) {
+        showToast.error('Please select at least one room before applying discount');
+        return;
+      }
+      if (formData.discount > maxDiscountAllowed) {
+        showToast.error(`Discount cannot exceed ₹${maxDiscountAllowed.toLocaleString()} (minimum room price per night)`);
+        return;
+      }
+    }
+
     try {
       setLoading(true);
 
@@ -206,6 +229,8 @@ export function CheckInPage() {
         expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         customerId: useExistingCustomer ? formData.customerId : undefined,
         customerData: cleanedCustomerData,
+        // Only include discount if it's greater than 0
+        discount: (formData.discount || 0) > 0 ? formData.discount : undefined,
       };
       await hotel.bookings.checkIn(checkInData);
       showToast.success('Check-in successful!');
@@ -450,6 +475,7 @@ export function CheckInPage() {
             />
 
             <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Expected Check-Out</label>
               <DateTimePicker
                 value={formData.expectedCheckOutAt}
                 onChange={(value) => setFormData({ ...formData, expectedCheckOutAt: value })}
@@ -458,6 +484,38 @@ export function CheckInPage() {
                 required
                 showTime={true}
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Discount (per room per night)
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-medium">₹</span>
+                <input
+                  type="number"
+                  min="0"
+                  max={maxDiscountAllowed}
+                  step="1"
+                  value={formData.discount || 0}
+                  onChange={(e) => {
+                    const value = Math.max(0, Math.min(maxDiscountAllowed, parseFloat(e.target.value) || 0));
+                    setFormData({ ...formData, discount: value });
+                  }}
+                  placeholder="0"
+                  className="w-full pl-8 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
+                />
+              </div>
+              {selectedRooms.length > 0 && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Max discount: ₹{maxDiscountAllowed.toLocaleString()} (minimum room price)
+                </p>
+              )}
+              {discount > maxDiscountAllowed && (
+                <p className="mt-1 text-xs text-red-400">
+                  Discount cannot exceed ₹{maxDiscountAllowed.toLocaleString()}
+                </p>
+              )}
               {formData.expectedCheckOutAt && intendedNights > 0 && (
                 <div className="mt-2 space-y-1 text-sm">
                   <p className="text-emerald-400 flex items-center gap-1">
@@ -466,12 +524,29 @@ export function CheckInPage() {
                     {intendedNights !== 1 ? 's' : ''}
                 </p>
                   {selectedRooms.length > 0 && (
-                    <p className="text-slate-400">
-                      {selectedRooms.length} room
-                      {selectedRooms.length !== 1 ? 's' : ''} • Approx. ₹
-                      {(totalNightlyRate * intendedNights).toLocaleString()}
-                      {' '}for stay (before extra/POS charges)
-                    </p>
+                    <div className="space-y-1">
+                      {discount > 0 ? (
+                        <>
+                          <p className="text-slate-400">
+                            {selectedRooms.length} room{selectedRooms.length !== 1 ? 's' : ''} • 
+                            Original: ₹{(totalNightlyRate * intendedNights).toLocaleString()}
+                          </p>
+                          <p className="text-emerald-400 font-medium">
+                            Discount: ₹{discount.toLocaleString()} per room/night • 
+                            Total discount: ₹{(totalDiscountPerNight * intendedNights).toLocaleString()}
+                          </p>
+                          <p className="text-white font-semibold">
+                            Effective price: ₹{totalRoomCharges.toLocaleString()} for stay
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-slate-400">
+                          {selectedRooms.length} room{selectedRooms.length !== 1 ? 's' : ''} • 
+                          Approx. ₹{(totalNightlyRate * intendedNights).toLocaleString()}
+                          {' '}for stay (before extra/POS charges)
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               )}

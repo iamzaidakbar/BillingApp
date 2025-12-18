@@ -122,6 +122,7 @@ export interface Booking {
   aadhaarVerified?: boolean;
   stayRating?: StayRating;
   paymentStatus: PaymentStatus;
+  discount?: number; // Discount per room per night
   baseRoomCharge: number;
   extraCharges: number;
   posCharges: number;
@@ -146,6 +147,7 @@ export interface CheckInDTO {
   numberOfGuests: number;
   idProofType: IdProofType;
   idProofNumber: string;
+  discount?: number; // Discount per room per night
 }
 
 export interface CheckOutDTO {
@@ -238,6 +240,7 @@ export interface InvoiceData {
   }>;
   totals: {
     roomTotal: number;
+    discount?: number; // Total discount applied
     miniMartTotal: number;
     grandTotal: number;
   };

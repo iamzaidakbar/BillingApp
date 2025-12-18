@@ -129,6 +129,11 @@ const BookingSchema = new Schema<IBookingDocument>(
       },
       default: 'unpaid',
     },
+    discount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Discount cannot be negative'],
+    },
     baseRoomCharge: {
       type: Number,
       required: true,

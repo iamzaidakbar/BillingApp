@@ -153,6 +153,7 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const isActive = !booking.checkOutDate && !booking.cancelledAt;
 
   // Calculate totals using simple financial model: baseRoomCharge + extraCharges + posCharges
+  const discount = booking.discount || 0;
   const baseRoomCharge = booking.baseRoomCharge || 0;
   const extraCharges = booking.extraCharges || 0;
   const posCharges = booking.posCharges || 0;
@@ -162,6 +163,11 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   
   // Keep miniMartTotal for backward compatibility with old bookings
   const miniMartTotal = booking.miniMartTotal || posCharges;
+  
+  // Calculate total discount if applicable
+  const numberOfRooms = roomObjects.length || 1;
+  const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+  const totalDiscount = discount > 0 ? discount * numberOfNights * numberOfRooms : 0;
 
   const handleCheckout = () => {
     navigate(`/admin/hotel/checkout?bookingId=${booking._id}`);
@@ -513,6 +519,22 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
           <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
             <h4 className="font-semibold text-white mb-4">Charges Summary</h4>
             <div className="space-y-2 text-sm">
+              {totalDiscount > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Original Room Charges:</span>
+                    <span className="text-slate-500 line-through">
+                      {formatPrice(baseRoomCharge + totalDiscount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-emerald-400">Discount ({discount} × {numberOfNights} nights × {numberOfRooms} rooms):</span>
+                    <span className="text-emerald-400 font-medium">
+                      -{formatPrice(totalDiscount)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-slate-400">Room Charges:</span>
                 <span className="text-white">{formatPrice(baseRoomCharge)}</span>

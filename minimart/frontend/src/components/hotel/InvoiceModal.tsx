@@ -202,10 +202,31 @@ export function InvoiceModal({ invoiceData, onClose }: InvoiceModalProps) {
 
               {/* Totals */}
               <div className="border-b border-dashed border-slate-300 pb-4 mb-4">
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-600">Room Total:</span>
-                  <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
-                </div>
+                {invoiceData.totals.discount && invoiceData.totals.discount > 0 ? (
+                  <>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-600">Original Room Charges:</span>
+                      <span className="text-slate-500 line-through">
+                        {formatPrice(invoiceData.totals.roomTotal + invoiceData.totals.discount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-emerald-600">Discount:</span>
+                      <span className="text-emerald-600 font-medium">
+                        -{formatPrice(invoiceData.totals.discount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-600">Room Total:</span>
+                      <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-600">Room Total:</span>
+                    <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
+                  </div>
+                )}
                 {invoiceData.totals.miniMartTotal > 0 && (
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600">Desi Zaika Total:</span>

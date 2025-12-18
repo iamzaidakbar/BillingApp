@@ -598,7 +598,32 @@ export const bookingService = {
       (sum, room) => sum + (room.pricePerNight || 0),
       0
     );
-    const baseRoomCharge = intendedNights * totalNightlyRate;
+
+    // Validate and apply discount (per room per night)
+    const discount = data.discount || 0;
+    if (discount < 0) {
+      throw new Error('Discount cannot be negative');
+    }
+
+    // Validate discount doesn't exceed room price per night
+    // Check each room to ensure discount doesn't exceed any room's price
+    const minRoomPrice = Math.min(...rooms.map((room) => room.pricePerNight || 0));
+    if (discount > minRoomPrice) {
+      throw new Error(`Discount (₹${discount}) cannot exceed the minimum room price per night (₹${minRoomPrice})`);
+    }
+
+    // Calculate effective nightly rate after discount
+    // Discount is applied per room, so total discount = discount * number of rooms
+    const totalDiscountPerNight = discount * rooms.length;
+    const effectiveNightlyRate = totalNightlyRate - totalDiscountPerNight;
+    
+    // Ensure effective rate is not negative
+    if (effectiveNightlyRate < 0) {
+      throw new Error('Discount is too high - would result in negative room charge');
+    }
+
+    // Calculate base room charge with discount applied
+    const baseRoomCharge = intendedNights * effectiveNightlyRate;
 
     // Map requestedRoomIds to ObjectIds in the same order
     const roomIdMap = new Map<string, Types.ObjectId>();
@@ -631,7 +656,8 @@ export const bookingService = {
       idProofNumber: data.idProofNumber,
       paymentStatus: 'unpaid',
       status: 'ACTIVE',
-      baseRoomCharge,
+      discount: discount, // Store discount per room per night
+      baseRoomCharge, // Already calculated with discount applied
       extraCharges: 0,
       posCharges: 0,
       totalAmount: baseRoomCharge, // baseRoomCharge + extraCharges + posCharges

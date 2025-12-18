@@ -203,10 +203,29 @@ function HotelInvoiceContent({ invoice, invoiceData, formatPrice, formatDate }: 
       <div className="border-b border-dashed border-slate-300 pb-4">
         <h3 className="font-semibold mb-2">Room Charges</h3>
         <div className="space-y-1 text-sm">
-          <div className="flex justify-between">
-            <span>Room {invoiceData.room.roomNumber} ({invoiceData.booking.numberOfNights} nights)</span>
-            <span>{formatPrice(invoiceData.totals.roomTotal)}</span>
-          </div>
+          {invoiceData.totals.discount && invoiceData.totals.discount > 0 ? (
+            <>
+              <div className="flex justify-between">
+                <span>Room {invoiceData.room.roomNumber} ({invoiceData.booking.numberOfNights} nights) - Original:</span>
+                <span className="line-through text-slate-500">
+                  {formatPrice(invoiceData.totals.roomTotal + invoiceData.totals.discount)}
+                </span>
+              </div>
+              <div className="flex justify-between text-emerald-600">
+                <span>Discount:</span>
+                <span className="font-medium">-{formatPrice(invoiceData.totals.discount)}</span>
+              </div>
+              <div className="flex justify-between font-medium">
+                <span>Room Total:</span>
+                <span>{formatPrice(invoiceData.totals.roomTotal)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between">
+              <span>Room {invoiceData.room.roomNumber} ({invoiceData.booking.numberOfNights} nights)</span>
+              <span>{formatPrice(invoiceData.totals.roomTotal)}</span>
+            </div>
+          )}
         </div>
       </div>
 
