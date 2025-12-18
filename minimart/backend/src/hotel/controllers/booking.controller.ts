@@ -1,13 +1,16 @@
 import { Request, Response } from 'express';
 import bookingService from '../services/booking.service';
 import { CheckInDTO, CheckOutDTO } from '../../types/hotel.types';
+import auditLogService from '../../services/auditLog.service';
+import { AuthRequest } from '../../types/auth.types';
+import { getClientIp, getUserAgent } from '../../utils/audit';
 
 export const bookingController = {
   /**
    * POST /api/hotel/bookings/checkin
    * Check-in a customer
    */
-  async checkIn(req: Request, res: Response): Promise<void> {
+  async checkIn(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const data = req.body as CheckInDTO;
 
@@ -70,6 +73,34 @@ export const bookingController = {
 
       const booking = await bookingService.checkIn(data);
 
+      // Audit: hotel check-in
+      if (req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'hotel_checkin',
+            resourceType: 'HotelBooking',
+            resourceId: booking._id.toString(),
+            changes: {
+              after: {
+                customerId: booking.customerId,
+                roomIds: booking.roomIds || [booking.roomId],
+                checkInDate: booking.checkInDate,
+                expectedCheckOutAt: booking.expectedCheckOutAt,
+                intendedNights: booking.intendedNights,
+                baseRoomCharge: booking.baseRoomCharge,
+                totalAmount: booking.totalAmount,
+              },
+            },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('[AUDIT] Failed to log hotel_checkin:', auditError);
+        }
+      }
+
       res.status(201).json({
         success: true,
         data: booking,
@@ -91,7 +122,7 @@ export const bookingController = {
    * POST /api/hotel/bookings/checkout
    * Check-out a customer
    */
-  async checkOut(req: Request, res: Response): Promise<void> {
+  async checkOut(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const data = req.body as CheckOutDTO;
 
@@ -104,7 +135,49 @@ export const bookingController = {
         return;
       }
 
+      // Capture state before checkout for audit trail
+      const beforeBooking = await bookingService.getById(data.bookingId);
+
       const booking = await bookingService.checkOut(data);
+
+      // Audit: hotel checkout including nights/charges changes
+      if (beforeBooking && req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'hotel_checkout',
+            resourceType: 'HotelBooking',
+            resourceId: booking._id.toString(),
+            changes: {
+              before: {
+                status: beforeBooking.status,
+                intendedNights: beforeBooking.intendedNights,
+                nightsCharged: beforeBooking.nightsCharged,
+                baseRoomCharge: beforeBooking.baseRoomCharge,
+                extraCharges: beforeBooking.extraCharges,
+                totalAmount: beforeBooking.totalAmount,
+                balanceDue: beforeBooking.balanceDue,
+                checkOutDate: beforeBooking.checkOutDate,
+              },
+              after: {
+                status: booking.status,
+                intendedNights: booking.intendedNights,
+                nightsCharged: booking.nightsCharged,
+                baseRoomCharge: booking.baseRoomCharge,
+                extraCharges: booking.extraCharges,
+                totalAmount: booking.totalAmount,
+                balanceDue: booking.balanceDue,
+                checkOutDate: booking.checkOutDate,
+              },
+            },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('[AUDIT] Failed to log hotel_checkout:', auditError);
+        }
+      }
 
       res.json({
         success: true,
@@ -386,7 +459,7 @@ export const bookingController = {
    * POST /api/hotel/bookings/adjust-stay
    * Adjust booking stay (extend or reduce)
    */
-  async adjustStay(req: Request, res: Response): Promise<void> {
+  async adjustStay(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { bookingId, newCheckOutDate } = req.body;
 
@@ -399,10 +472,46 @@ export const bookingController = {
         return;
       }
 
+      // Capture state before adjustment for audit trail
+      const beforeBooking = await bookingService.getById(bookingId);
+
       const booking = await bookingService.adjustStay({
         bookingId,
         newCheckOutDate: new Date(newCheckOutDate),
       });
+
+      // Audit: nights added/removed via adjust stay
+      if (beforeBooking && req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'hotel_adjust_stay',
+            resourceType: 'HotelBooking',
+            resourceId: booking._id.toString(),
+            changes: {
+              before: {
+                expectedCheckOutAt: beforeBooking.expectedCheckOutAt,
+                intendedNights: beforeBooking.intendedNights,
+                baseRoomCharge: beforeBooking.baseRoomCharge,
+                totalAmount: beforeBooking.totalAmount,
+                balanceDue: beforeBooking.balanceDue,
+              },
+              after: {
+                expectedCheckOutAt: booking.expectedCheckOutAt,
+                intendedNights: booking.intendedNights,
+                baseRoomCharge: booking.baseRoomCharge,
+                totalAmount: booking.totalAmount,
+                balanceDue: booking.balanceDue,
+              },
+            },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('[AUDIT] Failed to log hotel_adjust_stay:', auditError);
+        }
+      }
 
       res.json({
         success: true,
@@ -571,7 +680,7 @@ export const bookingController = {
    * PUT /api/hotel/bookings/:id/edit
    * Edit booking (Admin only)
    */
-  async editBooking(req: Request, res: Response): Promise<void> {
+  async editBooking(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const authReq = req as any;
       if (!authReq.admin) {
@@ -624,11 +733,52 @@ export const bookingController = {
         return;
       }
 
+      // Capture state before manual edit (extra charges / nights changes)
+      const beforeBooking = await bookingService.getById(id);
+
       const booking = await bookingService.editBooking(id, {
         pricePerNight,
         nights,
         extraCharges,
       });
+
+      // Audit: manual booking edits (e.g. extra charges, nights changes)
+      if (beforeBooking && req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'hotel_edit_booking',
+            resourceType: 'HotelBooking',
+            resourceId: booking._id.toString(),
+            changes: {
+              before: {
+                intendedNights: beforeBooking.intendedNights,
+                baseRoomCharge: beforeBooking.baseRoomCharge,
+                extraCharges: beforeBooking.extraCharges,
+                totalAmount: beforeBooking.totalAmount,
+                balanceDue: beforeBooking.balanceDue,
+              },
+              after: {
+                intendedNights: booking.intendedNights,
+                baseRoomCharge: booking.baseRoomCharge,
+                extraCharges: booking.extraCharges,
+                totalAmount: booking.totalAmount,
+                balanceDue: booking.balanceDue,
+                input: {
+                  pricePerNight,
+                  nights,
+                  extraCharges,
+                },
+              },
+            },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('[AUDIT] Failed to log hotel_edit_booking:', auditError);
+        }
+      }
 
       res.status(200).json({
         success: true,
@@ -650,7 +800,7 @@ export const bookingController = {
    * POST /api/hotel/bookings/:id/early-checkout
    * Early checkout - Adjust room charges based on actual stay duration
    */
-  async earlyCheckout(req: Request, res: Response): Promise<void> {
+  async earlyCheckout(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
 
@@ -663,7 +813,49 @@ export const bookingController = {
         return;
       }
 
+      // Capture state before early checkout
+      const beforeBooking = await bookingService.getById(id);
+
       const booking = await bookingService.earlyCheckout(id);
+
+      // Audit: urgent / early checkout with charge adjustments
+      if (beforeBooking && req.admin?.adminId && req.admin?.role) {
+        try {
+          await auditLogService.logAction({
+            userId: req.admin.adminId,
+            userRole: req.admin.role,
+            action: 'hotel_early_checkout',
+            resourceType: 'HotelBooking',
+            resourceId: booking._id.toString(),
+            changes: {
+              before: {
+                intendedNights: beforeBooking.intendedNights,
+                actualNightsStayed: beforeBooking.actualNightsStayed,
+                baseRoomCharge: beforeBooking.baseRoomCharge,
+                posCharges: beforeBooking.posCharges,
+                totalAmount: beforeBooking.totalAmount,
+                amountPaid: beforeBooking.amountPaid,
+                balanceDue: beforeBooking.balanceDue,
+                paymentStatus: beforeBooking.paymentStatus,
+              },
+              after: {
+                intendedNights: booking.intendedNights,
+                actualNightsStayed: booking.actualNightsStayed,
+                baseRoomCharge: booking.baseRoomCharge,
+                posCharges: booking.posCharges,
+                totalAmount: booking.totalAmount,
+                amountPaid: booking.amountPaid,
+                balanceDue: booking.balanceDue,
+                paymentStatus: booking.paymentStatus,
+              },
+            },
+            ipAddress: getClientIp(req),
+            userAgent: getUserAgent(req),
+          });
+        } catch (auditError) {
+          console.error('[AUDIT] Failed to log hotel_early_checkout:', auditError);
+        }
+      }
 
       res.status(200).json({
         success: true,
