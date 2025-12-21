@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Search, FileText, Eye, RefreshCw } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { StayReport, InvoiceData } from '../../types/hotel';
 import showToast from '../../lib/toast';
 import InvoiceModal from '../../components/hotel/InvoiceModal';
 import { DatePickerComponent } from '../../components/ui/DatePicker';
-import { Loader } from '../../components/ui/Loader';
+import { DataTable, Column } from '../../components/ui/DataTable';
 import { FilterSection, FilterField, ActiveFilters } from '../../components/ui/FilterSection';
 
 export function StayReportsPage() {
@@ -101,6 +101,106 @@ export function StayReportsPage() {
       setLoadingInvoice(false);
     }
   };
+
+  const columns: Column<StayReport>[] = useMemo(() => [
+    {
+      key: 'customerName',
+      header: 'Customer',
+      accessor: (report) => report.customerName.toLowerCase(),
+      render: (report) => (
+        <div>
+          <p className="text-sm font-medium text-white">{report.customerName}</p>
+          <p className="text-xs text-slate-400">{report.customerPhone}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'roomNumber',
+      header: 'Room',
+      accessor: (report) => report.roomNumber,
+      render: (report) => (
+        <>
+          <span className="text-sm text-white">{report.roomNumber}</span>
+          <span className="text-xs text-slate-400 ml-2 capitalize">({report.roomType})</span>
+        </>
+      ),
+    },
+    {
+      key: 'checkInDate',
+      header: 'Check-In',
+      accessor: (report) => new Date(report.checkInDate).getTime(),
+      render: (report) => <span className="text-sm text-slate-300">{formatDate(report.checkInDate)}</span>,
+    },
+    {
+      key: 'checkOutDate',
+      header: 'Check-Out',
+      accessor: (report) => new Date(report.checkOutDate).getTime(),
+      render: (report) => <span className="text-sm text-slate-300">{formatDate(report.checkOutDate)}</span>,
+    },
+    {
+      key: 'numberOfNights',
+      header: 'Nights',
+      align: 'left',
+      accessor: (report) => report.numberOfNights,
+      render: (report) => <span className="text-sm text-white font-medium">{report.numberOfNights}</span>,
+    },
+    {
+      key: 'roomTotal',
+      header: 'Room Total',
+      align: 'right',
+      accessor: (report) => report.roomTotal,
+      render: (report) => <span className="text-sm text-white">{formatPrice(report.roomTotal)}</span>,
+    },
+    {
+      key: 'discount',
+      header: 'Discount',
+      align: 'right',
+      accessor: (report) => report.discount || 0,
+      render: (report) => (
+        report.discount && report.discount > 0 ? (
+          <span className="text-emerald-400">-{formatPrice(report.discount)}</span>
+        ) : (
+          <span className="text-slate-500">—</span>
+        )
+      ),
+      hideOn: 'lg',
+    },
+    {
+      key: 'miniMartTotal',
+      header: 'MiniMart',
+      align: 'right',
+      accessor: (report) => report.miniMartTotal,
+      render: (report) => <span className="text-sm text-white">{formatPrice(report.miniMartTotal)}</span>,
+    },
+    {
+      key: 'grandTotal',
+      header: 'Grand Total',
+      align: 'right',
+      accessor: (report) => report.grandTotal,
+      render: (report) => (
+        <span className="text-sm font-semibold text-emerald-400">{formatPrice(report.grandTotal)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'center',
+      sortable: false,
+      render: (report) => (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            handleViewDetails(report);
+          }}
+          disabled={loadingInvoice}
+          className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors disabled:opacity-50"
+          title="View Details"
+        >
+          <Eye className="w-4 h-4" />
+        </button>
+      ),
+    },
+  ], [loadingInvoice]);
 
   return (
     <div className="space-y-6">
@@ -214,132 +314,22 @@ export function StayReportsPage() {
       </FilterSection>
 
       {/* Reports Table */}
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader text="Loading stay reports..." />
-        </div>
-      ) : reports.length === 0 ? (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
-          <div className="flex flex-col items-center justify-center text-slate-400">
-            <FileText className="w-12 h-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-1">No stay reports found</p>
-            <p className="text-sm">Complete checkouts will appear here</p>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-800/50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Customer</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Room</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Check-In</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Check-Out</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Nights</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Room Total</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap hidden lg:table-cell">Discount</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">MiniMart</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Grand Total</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {reports.map((report) => (
-                  <tr key={report._id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div>
-                        <p className="text-sm font-medium text-white">{report.customerName}</p>
-                        <p className="text-xs text-slate-400">{report.customerPhone}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-sm text-white">{report.roomNumber}</span>
-                      <span className="text-xs text-slate-400 ml-2 capitalize">({report.roomType})</span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-300 whitespace-nowrap">{formatDate(report.checkInDate)}</td>
-                    <td className="px-4 py-3 text-sm text-slate-300 whitespace-nowrap">{formatDate(report.checkOutDate)}</td>
-                    <td className="px-4 py-3 text-sm text-white font-medium whitespace-nowrap">{report.numberOfNights}</td>
-                    <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.roomTotal)}</td>
-                    <td className="px-4 py-3 text-sm text-right whitespace-nowrap hidden lg:table-cell">
-                      {report.discount && report.discount > 0 ? (
-                        <span className="text-emerald-400">-{formatPrice(report.discount)}</span>
-                      ) : (
-                        <span className="text-slate-500">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.miniMartTotal)}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-emerald-400 text-right whitespace-nowrap">
-                      {formatPrice(report.grandTotal)}
-                    </td>
-                    <td className="px-4 py-3 text-center whitespace-nowrap">
-                      <button
-                        onClick={() => handleViewDetails(report)}
-                        disabled={loadingInvoice}
-                        className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-emerald-400 transition-colors disabled:opacity-50"
-                        title="View Details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination Footer */}
-          {pagination.total > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
-              <div className="text-sm text-slate-400">
-                Showing <span className="font-medium text-white">{(pagination.page - 1) * pagination.limit + 1}</span> to{' '}
-                <span className="font-medium text-white">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> of{' '}
-                <span className="font-medium text-white">{pagination.total}</span> reports
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-slate-400">Rows per page:</span>
-                  <select
-                    value={pagination.limit}
-                    onChange={(e) => {
-                      setPagination((prev) => ({
-                        ...prev,
-                        limit: Number(e.target.value),
-                        page: 1,
-                      }));
-                    }}
-                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-                  >
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setPagination((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
-                    disabled={pagination.page === 1}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
-                    Page {pagination.page} of {pagination.totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPagination((prev) => ({ ...prev, page: Math.min(prev.totalPages, prev.page + 1) }))}
-                    disabled={pagination.page >= pagination.totalPages}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <DataTable
+        data={reports}
+        columns={columns}
+        keyExtractor={(report) => report._id}
+        loading={loading}
+        emptyMessage="No stay reports found"
+        emptyIcon={<FileText className="w-12 h-12 mb-4 opacity-50" />}
+        pagination={{
+          page: pagination.page,
+          limit: pagination.limit,
+          total: pagination.total,
+          onPageChange: (page) => setPagination((prev) => ({ ...prev, page })),
+          onLimitChange: (limit) => setPagination((prev) => ({ ...prev, limit, page: 1 })),
+        }}
+        maxHeight="calc(100vh - 550px)"
+      />
 
       {/* Invoice Modal */}
       {selectedInvoice && (

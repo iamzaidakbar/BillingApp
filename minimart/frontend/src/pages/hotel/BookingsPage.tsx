@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, Search, Eye, X, Edit, ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
+import { RefreshCw, Search, Eye, X, Edit, Calendar } from 'lucide-react';
 import { hotel } from '../../lib/api';
 import { Booking } from '../../types/hotel';
 import showToast from '../../lib/toast';
@@ -8,13 +8,11 @@ import { BookingDetailModal } from '../../components/hotel/BookingDetailModal';
 import CancelBookingModal from '../../components/hotel/CancelBookingModal';
 import EditBookingModal from '../../components/hotel/EditBookingModal';
 import { DateTimePicker } from '../../components/ui/DateTimePicker';
-import { Loader } from '../../components/ui/Loader';
 import { useRole } from '../../hooks/useRole';
 import { ActiveFilters } from '../../components/ui/FilterSection';
+import { DataTable, Column } from '../../components/ui/DataTable';
 
 type FilterType = 'all' | 'active' | 'checked-out' | 'cancelled';
-type SortField = 'checkInDate' | 'totalAmount' | 'balanceDue';
-type SortDirection = 'asc' | 'desc';
 
 export function BookingsPage() {
   const { isAdmin } = useRole();
@@ -23,8 +21,6 @@ export function BookingsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortField, setSortField] = useState<SortField>('checkInDate');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -40,7 +36,6 @@ export function BookingsPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
   const [totalCount, setTotalCount] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
 
   // Get URL params for filtering
   const customerIdFilter = searchParams.get('customerId');
@@ -94,7 +89,6 @@ export function BookingsPage() {
         setBookings(allBookings);
         // We'll calculate the count after filtering
         setTotalCount(allBookings.length);
-        setTotalPages(1);
       } else {
         // Normal paginated fetch
         // Use bookingIdFilter in search if provided, otherwise use searchQuery
@@ -108,7 +102,6 @@ export function BookingsPage() {
         
         setBookings(result.data);
         setTotalCount(result.totalCount);
-        setTotalPages(result.totalPages);
       }
     } catch (error) {
       console.error('Failed to fetch bookings:', error);
@@ -144,44 +137,269 @@ export function BookingsPage() {
     return filtered;
   }, [bookings, customerIdFilter, bookingIdFilter]);
 
-  // Client-side sorting (since backend doesn't support sort params yet)
-  const sortedBookings = useMemo(() => {
-    return [...filteredBookings].sort((a, b) => {
-      let aValue: any;
-      let bValue: any;
+  // Helper function to get populated rooms
+  const getPopulatedRooms = (booking: Booking): any[] => {
+    return Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+      ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
+      : (() => {
+          const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+          return room ? [room] : [];
+        })();
+  };
 
-      if (sortField === 'checkInDate') {
-        aValue = new Date(a.checkInDate).getTime();
-        bValue = new Date(b.checkInDate).getTime();
-      } else if (sortField === 'totalAmount') {
-        aValue = calculateTotalPayable(a);
-        bValue = calculateTotalPayable(b);
-      } else if (sortField === 'balanceDue') {
-        aValue = calculateBalanceDue(a);
-        bValue = calculateBalanceDue(b);
-      }
+  // Helper function to calculate room charges
+  const getRoomCharges = (booking: Booking): number => {
+    const populatedRooms = getPopulatedRooms(booking);
+    const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+    const totalNightlyRate = populatedRooms.reduce((sum, r: any) => sum + (r.pricePerNight || 0), 0);
+    const originalRoomCharges = totalNightlyRate * numberOfNights;
+    
+    if (originalRoomCharges > 0) return originalRoomCharges;
+    
+    const numberOfRooms = populatedRooms.length > 0 ? populatedRooms.length : 1;
+    const totalDiscount = booking.discount && booking.discount > 0
+      ? booking.discount * numberOfNights * numberOfRooms
+      : 0;
+    return (booking.baseRoomCharge || 0) + totalDiscount;
+  };
 
-      if (sortDirection === 'asc') {
-        return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
-      } else {
-        return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
-      }
-    });
-  }, [filteredBookings, sortField, sortDirection]);
+  // Define columns
+  const columns: Column<Booking>[] = [
+    {
+      key: 'bookingId',
+      header: 'Booking ID',
+      accessor: (booking) => booking._id.slice(-8),
+      render: (booking) => (
+        <span className="font-mono text-xs text-slate-400">{booking._id.slice(-8)}</span>
+      ),
+    },
+    {
+      key: 'guestName',
+      header: 'Guest Name',
+      accessor: (booking) => {
+        const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
+        return customer?.fullName || 'Unknown';
+      },
+      render: (booking) => {
+        const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
+        return (
+          <>
+            <p className="font-medium text-white text-sm">{customer?.fullName || 'Unknown'}</p>
+            <p className="text-xs text-slate-500">{customer?.phone || ''}</p>
+          </>
+        );
+      },
+    },
+    {
+      key: 'room',
+      header: 'Room',
+      accessor: (booking) => {
+        const rooms = getPopulatedRooms(booking);
+        return rooms.map((r: any) => r.roomNumber).join(', ');
+      },
+      render: (booking) => {
+        const populatedRooms = getPopulatedRooms(booking);
+        if (populatedRooms.length > 0) {
+          return (
+            <div className="flex flex-col">
+              <span className="text-slate-300 text-sm">
+                {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
+              </span>
+              {populatedRooms.length > 1 && (
+                <span className="text-xs text-slate-500">{populatedRooms.length} rooms</span>
+              )}
+            </div>
+          );
+        }
+        return <span className="text-slate-400 text-sm">N/A</span>;
+      },
+    },
+    {
+      key: 'checkInDate',
+      header: 'Check-In',
+      accessor: (booking) => new Date(booking.checkInDate).getTime(),
+      render: (booking) => (
+        <span className="text-slate-300 text-sm">{formatDateTime(booking.checkInDate)}</span>
+      ),
+    },
+    {
+      key: 'expectedCheckOutAt',
+      header: 'Expected Check-Out',
+      accessor: (booking) => booking.expectedCheckOutAt ? new Date(booking.expectedCheckOutAt).getTime() : 0,
+      render: (booking) => (
+        <span className="text-slate-300 text-sm">
+          {booking.expectedCheckOutAt ? formatDateTime(booking.expectedCheckOutAt) : '—'}
+        </span>
+      ),
+      hideOn: 'lg',
+    },
+    {
+      key: 'checkOutDate',
+      header: 'Actual Check-Out',
+      accessor: (booking) => booking.checkOutDate ? new Date(booking.checkOutDate).getTime() : 0,
+      render: (booking) => (
+        <span className="text-slate-300 text-sm">
+          {booking.checkOutDate ? formatDateTime(booking.checkOutDate) : '—'}
+        </span>
+      ),
+      hideOn: 'xl',
+    },
+    {
+      key: 'roomCharges',
+      header: 'Room Charges',
+      align: 'right',
+      accessor: (booking) => getRoomCharges(booking),
+      render: (booking) => (
+        <span className="text-white text-sm">₹{getRoomCharges(booking).toLocaleString()}</span>
+      ),
+    },
+    {
+      key: 'discount',
+      header: 'Discount',
+      align: 'right',
+      accessor: (booking) => {
+        if (!booking.discount || booking.discount <= 0) return 0;
+        const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+          ? booking.roomIds.length
+          : 1;
+        const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+        return booking.discount * numberOfNights * numberOfRooms;
+      },
+      render: (booking) => {
+        if (booking.discount && booking.discount > 0) {
+          const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+            ? booking.roomIds.length
+            : 1;
+          const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+          const totalDiscount = booking.discount * numberOfNights * numberOfRooms;
+          return (
+            <span className="text-orange-400 text-sm">₹{totalDiscount.toLocaleString()}</span>
+          );
+        }
+        return <span className="text-slate-500 text-sm">₹0</span>;
+      },
+      hideOn: 'lg',
+    },
+    {
+      key: 'totalAmount',
+      header: 'Total Amount',
+      align: 'right',
+      accessor: (booking) => calculateTotalPayable(booking),
+      render: (booking) => (
+        <span className="font-semibold text-emerald-400 text-sm">
+          ₹{calculateTotalPayable(booking).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      key: 'balance',
+      header: 'Balance',
+      align: 'right',
+      accessor: (booking) => calculateBalanceDue(booking),
+      render: (booking) => {
+        const balanceDue = calculateBalanceDue(booking);
+        return balanceDue > 0 ? (
+          <span className="text-red-400 text-sm font-medium">₹{balanceDue.toLocaleString()}</span>
+        ) : (
+          <span className="text-slate-500 text-sm">₹0</span>
+        );
+      },
+    },
+    {
+      key: 'paymentStatus',
+      header: 'Payment Status',
+      accessor: (booking) => booking.paymentStatus,
+      render: (booking) => (
+        <span
+          className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium ${
+            booking.paymentStatus === 'paid'
+              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+              : booking.paymentStatus === 'partial'
+              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+              : 'bg-red-500/20 text-red-400 border border-red-500/30'
+          }`}
+        >
+          {booking.paymentStatus.toUpperCase()}
+        </span>
+      ),
+    },
+    {
+      key: 'bookingStatus',
+      header: 'Booking Status',
+      accessor: (booking) => {
+        const status = getBookingStatus(booking);
+        return status.label;
+      },
+      render: (booking) => {
+        const status = getBookingStatus(booking);
+        return (
+          <span className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium border ${status.bg} ${status.color}`}>
+            {status.label}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'center',
+      sortable: false,
+      render: (booking) => {
+        const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
+        const isCancellable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
+        const isEditable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
+        const isExtendable = derivedStatus === 'ACTIVE' && 
+                             !booking.cancelledAt && 
+                             !booking.checkOutDate && 
+                             (booking.actualNightsStayed === null || booking.actualNightsStayed === undefined);
+
+        return (
+          <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => handleViewDetails(booking)}
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+              title="View Details"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+            {isAdmin && isEditable && (
+              <button
+                onClick={() => handleEditClick(booking)}
+                className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
+                title="Edit Booking"
+              >
+                <Edit className="w-4 h-4" />
+              </button>
+            )}
+            {isAdmin && isExtendable && (
+              <button
+                onClick={() => handleExtendClick(booking)}
+                className="p-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 hover:text-purple-300 transition-colors"
+                title="Extend Checkout Date"
+              >
+                <Calendar className="w-4 h-4" />
+              </button>
+            )}
+            {isAdmin && isCancellable && (
+              <button
+                onClick={() => handleCancelClick(booking)}
+                className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
+                title="Cancel Booking"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
 
   const clearFilters = () => {
     setSearchParams({});
     setSearchQuery('');
   };
 
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('desc');
-    }
-  };
 
   const handleViewDetails = async (booking: Booking) => {
     try {
@@ -338,21 +556,11 @@ export function BookingsPage() {
     return Math.max(0, totalPayable - (booking.amountPaid || 0));
   };
 
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) {
-      return <ArrowUpDown className="w-3 h-3 ml-1 text-slate-500" />;
-    }
-    return sortDirection === 'asc' ? (
-      <ArrowUp className="w-3 h-3 ml-1 text-emerald-400" />
-    ) : (
-      <ArrowDown className="w-3 h-3 ml-1 text-emerald-400" />
-    );
-  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row pt-4 items-center justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white">Bookings</h1>
           <p className="text-sm text-slate-400 mt-1">Manage all hotel bookings</p>
@@ -431,313 +639,30 @@ export function BookingsPage() {
       </div>
 
       {/* Bookings Table */}
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader text="Loading bookings..." />
-        </div>
-      ) : sortedBookings.length === 0 ? (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
-          <div className="flex flex-col items-center justify-center text-slate-400">
-            <Calendar className="w-12 h-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-1">No bookings found</p>
-            {(searchQuery || customerIdFilter || bookingIdFilter) && (
-              <p className="text-sm">Try adjusting your search or filters</p>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">
-                    <button
-                      onClick={() => handleSort('checkInDate')}
-                      className="flex items-center hover:text-slate-300 transition-colors"
-                    >
-                      Booking ID
-                      <SortIcon field="checkInDate" />
-                    </button>
-                  </th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Guest Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Room</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Check-In</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Expected Check-Out</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden xl:table-cell whitespace-nowrap">Actual Check-Out</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Room Charges</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap hidden lg:table-cell">Discount</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Total Amount</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Balance</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Payment Status</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Booking Status</th>
-                  <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedBookings.map((booking) => {
-                  const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
-                  
-                  // Use roomIds array (preferred) or fallback to roomId for legacy bookings
-                  const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
-                    ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
-                    : (() => {
-                        const room = typeof booking.roomId === 'object' ? booking.roomId : null;
-                        return room ? [room] : [];
-                      })();
-                  
-                  const status = getBookingStatus(booking);
-                  const balanceDue = calculateBalanceDue(booking);
-                  // Fallback for old bookings
-                  const derivedStatus = booking.status || (booking.cancelledAt ? 'CANCELLED' : booking.checkOutDate ? 'CHECKED_OUT' : 'ACTIVE');
-                  const isCancellable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
-                  const isEditable = derivedStatus === 'ACTIVE' && !booking.cancelledAt && !booking.checkOutDate;
-                  const isExtendable = derivedStatus === 'ACTIVE' && 
-                                       !booking.cancelledAt && 
-                                       !booking.checkOutDate && 
-                                       (booking.actualNightsStayed === null || booking.actualNightsStayed === undefined);
-
-                  return (
-                    <tr
-                      key={booking._id}
-                      className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
-                    >
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs text-slate-400">{booking._id.slice(-8)}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <p className="font-medium text-white text-sm">{customer?.fullName || 'Unknown'}</p>
-                        <p className="text-xs text-slate-500">{customer?.phone || ''}</p>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        {populatedRooms.length > 0 ? (
-                          <div className="flex flex-col">
-                            <span className="text-slate-300 text-sm">
-                              {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
-                            </span>
-                            {populatedRooms.length > 1 && (
-                              <span className="text-xs text-slate-500">
-                                {populatedRooms.length} rooms
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 text-sm">N/A</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <span className="text-slate-300 text-sm">{formatDateTime(booking.checkInDate)}</span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
-                        <span className="text-slate-300 text-sm">
-                          {booking.expectedCheckOutAt ? formatDateTime(booking.expectedCheckOutAt) : '—'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden xl:table-cell whitespace-nowrap">
-                        <span className="text-slate-300 text-sm">
-                          {booking.checkOutDate ? formatDateTime(booking.checkOutDate) : '—'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
-                        {(() => {
-                          // Calculate original room charges from actual room prices
-                          // Use roomIds array (preferred) or fallback to roomId for legacy bookings
-                          const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
-                            ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
-                            : (() => {
-                                const room = typeof booking.roomId === 'object' ? booking.roomId : null;
-                                return room ? [room] : [];
-                              })();
-                          
-                          const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
-                          
-                          // Calculate original total from room prices
-                          const totalNightlyRate = populatedRooms.reduce(
-                            (sum, r: any) => sum + (r.pricePerNight || 0),
-                            0
-                          );
-                          const originalRoomCharges = totalNightlyRate * numberOfNights;
-                          
-                          // If we can't get room prices, fallback to baseRoomCharge + discount
-                          const finalRoomCharges = originalRoomCharges > 0
-                            ? originalRoomCharges
-                            : (() => {
-                                const numberOfRooms = populatedRooms.length > 0
-                                  ? populatedRooms.length
-                                  : 1;
-                                const totalDiscount = booking.discount && booking.discount > 0
-                                  ? booking.discount * numberOfNights * numberOfRooms
-                                  : 0;
-                                return (booking.baseRoomCharge || 0) + totalDiscount;
-                              })();
-                          
-                          return (
-                            <span className="text-white text-sm">
-                              ₹{finalRoomCharges.toLocaleString()}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap hidden lg:table-cell">
-                        {booking.discount && booking.discount > 0 ? (() => {
-                          const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
-                            ? booking.roomIds.length
-                            : 1;
-                          const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
-                          const totalDiscount = booking.discount * numberOfNights * numberOfRooms;
-                          return (
-                            <span className="text-orange-400 text-sm">
-                              ₹{totalDiscount.toLocaleString()}
-                            </span>
-                          );
-                        })() : (
-                          <span className="text-slate-500 text-sm">₹0</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
-                        <span className="font-semibold text-emerald-400 text-sm">
-                          ₹{calculateTotalPayable(booking).toLocaleString()}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
-                        {balanceDue > 0 ? (
-                          <span className="text-red-400 text-sm font-medium">₹{balanceDue.toLocaleString()}</span>
-                        ) : (
-                          <span className="text-slate-500 text-sm">₹0</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium ${
-                            booking.paymentStatus === 'paid'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : booking.paymentStatus === 'partial'
-                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                          }`}
-                        >
-                          {booking.paymentStatus.toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-start px-2 py-0.5 rounded text-xs font-medium border ${status.bg} ${status.color}`}>
-                          {status.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleViewDetails(booking)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
-                            title="View Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          {isAdmin && isEditable && (
-                            <button
-                              onClick={() => handleEditClick(booking)}
-                              className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
-                              title="Edit Booking"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </button>
-                          )}
-                          {isAdmin && isExtendable && (
-                            <button
-                              onClick={() => handleExtendClick(booking)}
-                              className="p-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 hover:text-purple-300 transition-colors"
-                              title="Extend Checkout Date"
-                            >
-                              <Calendar className="w-4 h-4" />
-                            </button>
-                          )}
-                          {isAdmin && isCancellable && (
-                            <button
-                              onClick={() => handleCancelClick(booking)}
-                              className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
-                              title="Cancel Booking"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          
-          {/* Pagination Footer */}
-          {totalCount > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
-              <div className="text-sm text-slate-400">
-                {customerIdFilter ? (
-                  // When filtering by customer, show filtered count
-                  <>
-                    Showing <span className="font-medium text-white">{sortedBookings.length}</span> booking{sortedBookings.length !== 1 ? 's' : ''}
-                    <span className="ml-2 text-xs text-slate-500">(filtered by customer)</span>
-                  </>
-                ) : (
-                  // Normal pagination display
-                  <>
-                    Showing <span className="font-medium text-white">{(page - 1) * limit + 1}</span> to{' '}
-                    <span className="font-medium text-white">{Math.min(page * limit, bookingIdFilter ? sortedBookings.length : totalCount)}</span> of{' '}
-                    <span className="font-medium text-white">{bookingIdFilter ? sortedBookings.length : totalCount}</span> bookings
-                    {bookingIdFilter && (
-                      <span className="ml-2 text-xs text-slate-500">(filtered)</span>
-                    )}
-                  </>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                {!customerIdFilter && (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-slate-400">Rows per page:</span>
-                      <select
-                        value={limit}
-                        onChange={(e) => {
-                          setLimit(Number(e.target.value));
-                          setPage(1);
-                        }}
-                        className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-                      >
-                        <option value={10}>10</option>
-                        <option value={25}>25</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        disabled={page === 1}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Previous
-                      </button>
-                      <span className="text-sm text-slate-400 min-w-[80px] text-center">
-                        Page {page} of {totalPages}
-                      </span>
-                      <button
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        disabled={page === totalPages}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <DataTable
+        data={filteredBookings}
+        columns={columns}
+        keyExtractor={(booking) => booking._id}
+        loading={loading}
+        emptyMessage={searchQuery || customerIdFilter || bookingIdFilter ? 'No bookings found. Try adjusting your search or filters.' : 'No bookings found'}
+        emptyIcon={<Calendar className="w-12 h-12 mb-4 opacity-50" />}
+        defaultSort={{ key: 'checkInDate', direction: 'desc' }}
+        pagination={
+          !customerIdFilter
+            ? {
+                page,
+                limit,
+                total: bookingIdFilter ? filteredBookings.length : totalCount,
+                onPageChange: setPage,
+                onLimitChange: (newLimit) => {
+                  setLimit(newLimit);
+                  setPage(1);
+                },
+              }
+            : undefined
+        }
+        maxHeight="calc(100vh - 435px)"
+      />
 
       {/* Booking Details Modal */}
       {showDetailsModal && selectedBooking && (
@@ -794,8 +719,7 @@ export function BookingsPage() {
         
         if (populatedRooms.length === 0) return null;
         
-        // Use first room for price calculation
-        const room = populatedRooms[0];
+        // Calculate total room charge for all rooms
 
         return (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">

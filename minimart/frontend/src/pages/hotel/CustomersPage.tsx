@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Plus, RefreshCw, Search, Edit2, Trash2, Users, Star, Eye, MessageCircle } from 'lucide-react';
 import { hotel, minimart } from '../../lib/api';
 import { Customer, CreateCustomerDTO, Booking } from '../../types/hotel';
@@ -6,7 +6,7 @@ import { MiniMartCustomer, CreateMiniMartCustomerDTO } from '../../types/minimar
 import showToast from '../../lib/toast';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { Loader } from '../../components/ui/Loader';
+import { DataTable, Column } from '../../components/ui/DataTable';
 import { useRole } from '../../hooks/useRole';
 
 type TabType = 'hotel' | 'minimart';
@@ -381,6 +381,139 @@ export function CustomersPage() {
     : setMinimartPagination;
   const isHotelTab = activeTab === 'hotel';
 
+  // Define columns for DataTable
+  const columns: Column<Customer | MiniMartCustomer>[] = useMemo(() => {
+    const baseColumns: Column<Customer | MiniMartCustomer>[] = [
+      {
+        key: 'name',
+        header: 'Name',
+        render: (customer) => (
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+            </div>
+            <div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isHotelTab) {
+                    navigate(`/admin/hotel/customers/${customer._id}`);
+                  }
+                }}
+                className={`font-medium text-white text-sm hover:text-emerald-400 transition-colors text-left ${
+                  !isHotelTab ? 'cursor-default' : ''
+                }`}
+              >
+                {customer.fullName}
+              </button>
+              {customer.address && (
+                <p className="text-xs text-slate-500 hidden sm:block">{customer.address}</p>
+              )}
+            </div>
+          </div>
+        ),
+        accessor: (customer) => customer.fullName.toLowerCase(),
+      },
+      {
+        key: 'phone',
+        header: 'Phone',
+        accessor: (customer) => customer.phone,
+        render: (customer) => <span className="text-slate-300 text-sm">{customer.phone}</span>,
+      },
+      {
+        key: 'email',
+        header: 'Email',
+        accessor: (customer) => customer.email || '',
+        render: (customer) => <span className="text-slate-300 text-sm">{customer.email || '—'}</span>,
+        hideOn: 'md',
+      },
+    ];
+
+    if (isHotelTab) {
+      baseColumns.push(
+        {
+          key: 'adhaarNumber',
+          header: 'Aadhaar',
+          accessor: (customer) => (customer as Customer).adhaarNumber || '',
+          render: (customer) => (
+            <span className="text-slate-300 text-sm font-mono">{(customer as Customer).adhaarNumber}</span>
+          ),
+          hideOn: 'lg',
+        },
+        {
+          key: 'rating',
+          header: 'Rating',
+          accessor: (customer) => {
+            const avgRating = calculateAverageRating(customer as Customer);
+            return avgRating ?? 0;
+          },
+          render: (customer) => renderStars(calculateAverageRating(customer as Customer)),
+        }
+      );
+    }
+
+    baseColumns.push({
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      sortable: false,
+      render: (customer) => (
+        <div className="flex items-center justify-end gap-2">
+          {customer.phone && !customer.phone.startsWith('TEMP-') && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenWhatsApp(customer.phone);
+              }}
+              className="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 hover:text-emerald-300 transition-colors"
+              title="Open WhatsApp"
+            >
+              <MessageCircle className="w-4 h-4" />
+            </button>
+          )}
+          {isHotelTab && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/admin/hotel/customers/${customer._id}`);
+              }}
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+              title="View Details"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenEdit(customer);
+              }}
+              className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
+              title="Edit"
+            >
+              <Edit2 className="w-4 h-4" />
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDeleteClick(customer);
+              }}
+              className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
+              title="Delete"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      ),
+    });
+
+    return baseColumns;
+  }, [isHotelTab, isAdmin, navigate]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -447,180 +580,22 @@ export function CustomersPage() {
       </div>
 
       {/* Customers List */}
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader text="Loading customers..." />
-        </div>
-      ) : currentCustomers.length === 0 ? (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-12">
-          <div className="flex flex-col items-center justify-center text-slate-400">
-            <Users className="w-12 h-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-1">No customers found</p>
-            <p className="text-sm">Create your first customer to get started</p>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-800">
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Name</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Phone</th>
-                  <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden md:table-cell whitespace-nowrap">Email</th>
-                  {isHotelTab && (
-                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Aadhaar</th>
-                  )}
-                  {isHotelTab && (
-                    <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Rating</th>
-                  )}
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentCustomers.map((customer) => (
-                  <tr
-                    key={customer._id}
-                    className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
-                          <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
-                        </div>
-                        <div>
-                          <button
-                            onClick={() => {
-                              if (isHotelTab) {
-                                navigate(`/admin/hotel/customers/${customer._id}`);
-                              }
-                            }}
-                            className={`font-medium text-white text-sm hover:text-emerald-400 transition-colors text-left ${
-                              !isHotelTab ? 'cursor-default' : ''
-                            }`}
-                          >
-                            {customer.fullName}
-                          </button>
-                          {customer.address && (
-                            <p className="text-xs text-slate-500 hidden sm:block">{customer.address}</p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                      <span className="text-slate-300 text-sm">{customer.phone}</span>
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 hidden md:table-cell whitespace-nowrap">
-                      <span className="text-slate-300 text-sm">{customer.email || '—'}</span>
-                    </td>
-                    {isHotelTab && (
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden lg:table-cell whitespace-nowrap">
-                        <span className="text-slate-300 text-sm font-mono">{(customer as Customer).adhaarNumber}</span>
-                      </td>
-                    )}
-                    {isHotelTab && (
-                      <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        {renderStars(calculateAverageRating(customer as Customer))}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-2">
-                        {customer.phone && !customer.phone.startsWith('TEMP-') && (
-                          <button
-                            onClick={() => handleOpenWhatsApp(customer.phone)}
-                            className="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 hover:text-emerald-300 transition-colors"
-                            title="Open WhatsApp"
-                          >
-                            <MessageCircle className="w-4 h-4" />
-                          </button>
-                        )}
-                        {isHotelTab && (
-                          <button
-                            onClick={() => navigate(`/admin/hotel/customers/${customer._id}`)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
-                            title="View Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                        )}
-                        {isAdmin && (
-                          <button
-                            onClick={() => handleOpenEdit(customer)}
-                            className="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 hover:text-blue-300 transition-colors"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                        )}
-                        {isAdmin && (
-                          <button
-                            onClick={() => handleDeleteClick(customer)}
-                            className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 hover:text-red-300 transition-colors"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          
-          {/* Pagination Footer */}
-          {currentPagination.totalCount > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-slate-800 bg-slate-900/50">
-              <div className="text-sm text-slate-400">
-                Showing <span className="font-medium text-white">{(currentPagination.page - 1) * currentPagination.limit + 1}</span> to{' '}
-                <span className="font-medium text-white">{Math.min(currentPagination.page * currentPagination.limit, currentPagination.totalCount)}</span> of{' '}
-                <span className="font-medium text-white">{currentPagination.totalCount}</span> customers
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-slate-400">Rows per page:</span>
-                  <select
-                    value={currentPagination.limit}
-                    onChange={(e) => {
-                      setCurrentPagination((prev) => ({
-                        ...prev,
-                        limit: Number(e.target.value),
-                        page: 1,
-                      }));
-                    }}
-                    className="px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-                  >
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCurrentPagination((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
-                    disabled={currentPagination.page === 1}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm text-slate-400 min-w-[80px] text-center">
-                    Page {currentPagination.page} of {currentPagination.totalPages}
-                  </span>
-                  <button
-                    onClick={() => setCurrentPagination((prev) => ({ ...prev, page: Math.min(prev.totalPages, prev.page + 1) }))}
-                    disabled={currentPagination.page === currentPagination.totalPages}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <DataTable
+        data={currentCustomers}
+        columns={columns}
+        keyExtractor={(customer) => customer._id}
+        loading={loading}
+        emptyMessage="No customers found"
+        emptyIcon={<Users className="w-12 h-12 mb-4 opacity-50" />}
+        pagination={{
+          page: currentPagination.page,
+          limit: currentPagination.limit,
+          total: currentPagination.totalCount,
+          onPageChange: (page) => setCurrentPagination((prev) => ({ ...prev, page })),
+          onLimitChange: (limit) => setCurrentPagination((prev) => ({ ...prev, limit, page: 1 })),
+        }}
+        maxHeight="calc(100vh - 415px)"
+      />
 
       {/* Add/Edit Modal */}
       {isFormOpen && (
