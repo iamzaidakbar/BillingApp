@@ -222,10 +222,10 @@ export function InvoiceModal({ invoiceData, onClose }: InvoiceModalProps) {
                     </div>
                   </>
                 ) : (
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-slate-600">Room Total:</span>
-                    <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
-                  </div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-600">Room Total:</span>
+                  <span className="font-medium">{formatPrice(invoiceData.totals.roomTotal)}</span>
+                </div>
                 )}
                 {invoiceData.totals.miniMartTotal > 0 && (
                   <div className="flex justify-between text-xs mb-1">

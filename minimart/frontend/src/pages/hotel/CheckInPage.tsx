@@ -507,11 +507,11 @@ export function CheckInPage() {
                           </p>
                         </>
                       ) : (
-                        <p className="text-slate-400">
+                    <p className="text-slate-400">
                           {selectedRooms.length} room{selectedRooms.length !== 1 ? 's' : ''} • 
                           Approx. ₹{(totalNightlyRate * intendedNights).toLocaleString()}
-                          {' '}for stay (before extra/POS charges)
-                        </p>
+                      {' '}for stay (before extra/POS charges)
+                    </p>
                       )}
                     </div>
                   )}
