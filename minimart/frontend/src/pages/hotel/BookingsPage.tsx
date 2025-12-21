@@ -310,12 +310,8 @@ export function BookingsPage() {
   };
 
   const calculateTotalPayable = (booking: Booking): number => {
-    // Prefer totalAmount if it exists and is > 0 (for new bookings)
-    if (booking.totalAmount && booking.totalAmount > 0) {
-      return booking.totalAmount;
-    }
-    
-    // Fallback: Use simple financial model: baseRoomCharge + extraCharges + posCharges
+    // Always calculate from components: baseRoomCharge (already has discount) + extraCharges + posCharges
+    // This ensures accuracy even if totalAmount field is stale
     const calculated = (booking.baseRoomCharge || 0) + (booking.extraCharges || 0) + (booking.posCharges || 0);
     
     // If calculated is 0, try to calculate from room and nights (for old bookings)
@@ -337,14 +333,9 @@ export function BookingsPage() {
   };
 
   const calculateBalanceDue = (booking: Booking): number => {
-    // Prefer balanceDue if it exists (for new bookings)
-    if (booking.balanceDue !== undefined && booking.balanceDue !== null) {
-      return booking.balanceDue;
-    }
-    
-    // Fallback: Use simple financial model: totalAmount - amountPaid
+    // Always calculate from components to ensure accuracy
     const totalPayable = calculateTotalPayable(booking);
-    return totalPayable - (booking.amountPaid || 0);
+    return Math.max(0, totalPayable - (booking.amountPaid || 0));
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
@@ -474,9 +465,10 @@ export function BookingsPage() {
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Check-In</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden lg:table-cell whitespace-nowrap">Expected Check-Out</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 hidden xl:table-cell whitespace-nowrap">Actual Check-Out</th>
-                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">
-                    Total Payable
-                  </th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Room Charges</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap hidden lg:table-cell">Discount</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Total Amount</th>
+                  <th className="text-right px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Balance</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Payment Status</th>
                   <th className="text-left px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Booking Status</th>
                   <th className="text-center px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-400 whitespace-nowrap">Actions</th>
@@ -559,14 +551,70 @@ export function BookingsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
-                        <div className="flex flex-col items-end">
-                          <span className="font-semibold text-emerald-400 text-sm">
-                            ₹{calculateTotalPayable(booking).toLocaleString()}
-                          </span>
-                          {balanceDue > 0 && (
-                            <span className="text-xs text-red-400 mt-0.5">Balance: ₹{balanceDue.toLocaleString()}</span>
-                          )}
-                        </div>
+                        {(() => {
+                          // Calculate original room charges from actual room prices
+                          const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+                            ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
+                            : room && typeof room === 'object'
+                            ? [room]
+                            : [];
+                          
+                          const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+                          
+                          // Calculate original total from room prices
+                          const totalNightlyRate = populatedRooms.reduce(
+                            (sum, r: any) => sum + (r.pricePerNight || 0),
+                            0
+                          );
+                          const originalRoomCharges = totalNightlyRate * numberOfNights;
+                          
+                          // If we can't get room prices, fallback to baseRoomCharge + discount
+                          const finalRoomCharges = originalRoomCharges > 0
+                            ? originalRoomCharges
+                            : (() => {
+                                const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+                                  ? booking.roomIds.length
+                                  : 1;
+                                const totalDiscount = booking.discount && booking.discount > 0
+                                  ? booking.discount * numberOfNights * numberOfRooms
+                                  : 0;
+                                return (booking.baseRoomCharge || 0) + totalDiscount;
+                              })();
+                          
+                          return (
+                            <span className="text-white text-sm">
+                              ₹{finalRoomCharges.toLocaleString()}
+                            </span>
+                          );
+                        })()}
+                      </td>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap hidden lg:table-cell">
+                        {booking.discount && booking.discount > 0 ? (() => {
+                          const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+                            ? booking.roomIds.length
+                            : 1;
+                          const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
+                          const totalDiscount = booking.discount * numberOfNights * numberOfRooms;
+                          return (
+                            <span className="text-orange-400 text-sm">
+                              ₹{totalDiscount.toLocaleString()}
+                            </span>
+                          );
+                        })() : (
+                          <span className="text-slate-500 text-sm">₹0</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
+                        <span className="font-semibold text-emerald-400 text-sm">
+                          ₹{calculateTotalPayable(booking).toLocaleString()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
+                        {balanceDue > 0 ? (
+                          <span className="text-red-400 text-sm font-medium">₹{balanceDue.toLocaleString()}</span>
+                        ) : (
+                          <span className="text-slate-500 text-sm">₹0</span>
+                        )}
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
                         <span

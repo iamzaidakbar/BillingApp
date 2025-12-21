@@ -849,6 +849,15 @@ export const bookingService = {
     // Calculate room charges total from baseRoomCharge for report
     const roomTotalForReport = updatedBooking.baseRoomCharge || 0;
 
+    // Calculate total discount: discount per room per night × nights × number of rooms
+    const discountPerRoomPerNight = updatedBooking.discount || 0;
+    const numberOfRooms = Array.isArray(updatedBooking.roomIds) && updatedBooking.roomIds.length > 0
+      ? updatedBooking.roomIds.length
+      : 1;
+    const totalDiscount = discountPerRoomPerNight > 0
+      ? discountPerRoomPerNight * actualNights * numberOfRooms
+      : 0;
+
     // Create stay report
     const customer = await Customer.findById(booking.customerId).lean();
     if (customer) {
@@ -865,6 +874,7 @@ export const bookingService = {
         reasonForVisit: booking.reasonForVisit,
         numberOfGuests: booking.numberOfGuests,
         roomTotal: roomTotalForReport,
+        discount: totalDiscount > 0 ? totalDiscount : undefined,
         miniMartTotal: updatedBooking.posCharges || 0,
         grandTotal: finalTotalAmount,
       });

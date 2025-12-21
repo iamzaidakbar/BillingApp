@@ -238,6 +238,7 @@ export function StayReportsPage() {
                   <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Check-Out</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Nights</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Room Total</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap hidden lg:table-cell">Discount</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">MiniMart</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Grand Total</th>
                   <th className="px-4 py-3 text-center text-xs font-semibold text-slate-400 uppercase whitespace-nowrap">Actions</th>
@@ -260,6 +261,13 @@ export function StayReportsPage() {
                     <td className="px-4 py-3 text-sm text-slate-300 whitespace-nowrap">{formatDate(report.checkOutDate)}</td>
                     <td className="px-4 py-3 text-sm text-white font-medium whitespace-nowrap">{report.numberOfNights}</td>
                     <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.roomTotal)}</td>
+                    <td className="px-4 py-3 text-sm text-right whitespace-nowrap hidden lg:table-cell">
+                      {report.discount && report.discount > 0 ? (
+                        <span className="text-emerald-400">-{formatPrice(report.discount)}</span>
+                      ) : (
+                        <span className="text-slate-500">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-sm text-white text-right whitespace-nowrap">{formatPrice(report.miniMartTotal)}</td>
                     <td className="px-4 py-3 text-sm font-semibold text-emerald-400 text-right whitespace-nowrap">
                       {formatPrice(report.grandTotal)}

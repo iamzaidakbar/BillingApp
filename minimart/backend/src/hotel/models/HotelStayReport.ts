@@ -13,6 +13,7 @@ export interface IHotelStayReport {
   reasonForVisit?: string;
   numberOfGuests: number;
   roomTotal: number;
+  discount?: number; // Total discount applied
   miniMartTotal: number;
   grandTotal: number;
 }
@@ -82,6 +83,11 @@ const HotelStayReportSchema = new Schema<IHotelStayReportDocument>(
       type: Number,
       required: [true, 'Room total is required'],
       min: [0, 'Room total cannot be negative'],
+    },
+    discount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Discount cannot be negative'],
     },
     miniMartTotal: {
       type: Number,

@@ -185,6 +185,7 @@ export interface StayReport {
   reasonForVisit?: string;
   numberOfGuests: number;
   roomTotal: number;
+  discount?: number; // Total discount applied
   miniMartTotal: number;
   grandTotal: number;
   createdAt: string;

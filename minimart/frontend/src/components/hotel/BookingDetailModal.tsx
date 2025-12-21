@@ -157,9 +157,12 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
   const baseRoomCharge = booking.baseRoomCharge || 0;
   const extraCharges = booking.extraCharges || 0;
   const posCharges = booking.posCharges || 0;
-  const totalAmount = booking.totalAmount || 0;
+  // Always calculate totalAmount from components to ensure accuracy
+  const totalAmount = baseRoomCharge + extraCharges + posCharges;
   const amountPaid = booking.amountPaid || 0;
-  const balanceDue = booking.balanceDue || 0;
+  const balanceDue = booking.balanceDue !== undefined && booking.balanceDue !== null
+    ? booking.balanceDue
+    : totalAmount - amountPaid;
   
   // Keep miniMartTotal for backward compatibility with old bookings
   const miniMartTotal = booking.miniMartTotal || posCharges;
@@ -528,8 +531,8 @@ export function BookingDetailModal({ booking, onClose, onUpdate }: BookingDetail
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-emerald-400">Discount ({discount} × {numberOfNights} nights × {numberOfRooms} rooms):</span>
-                    <span className="text-emerald-400 font-medium">
+                    <span className="text-orange-400">Discount ({discount} × {numberOfNights} nights × {numberOfRooms} rooms):</span>
+                    <span className="text-orange-400 font-medium">
                       -{formatPrice(totalDiscount)}
                     </span>
                   </div>

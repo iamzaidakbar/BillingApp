@@ -300,14 +300,24 @@ export function CheckOutPage() {
     0
   );
   
-  // Use simple financial model with fallback for old bookings
-  let totalAmount = selectedBooking?.totalAmount || 0;
+  // Calculate totalAmount from components to ensure accuracy
+  // Calculate room charges from actual prices and discount
+  const numberOfNights = selectedBooking?.intendedNights || selectedBooking?.nightsCharged || 1;
+  const originalRoomCharges = totalNightlyRate * numberOfNights;
+  const numberOfRooms = selectedRooms.length || (Array.isArray(selectedBooking?.roomIds) && selectedBooking.roomIds.length > 0 ? selectedBooking.roomIds.length : 1);
+  const totalDiscount = (selectedBooking?.discount || 0) * numberOfNights * numberOfRooms;
+  const calculatedRoomCharges = originalRoomCharges - totalDiscount;
   
-  // Fallback: Calculate from simple fields if totalAmount is 0 (for old bookings)
+  // Use calculated room charges, or fallback to baseRoomCharge if calculation doesn't make sense
+  const roomCharges = calculatedRoomCharges > 0 ? calculatedRoomCharges : (selectedBooking?.baseRoomCharge || 0);
+  
+  // Calculate total amount from components
+  let totalAmount = roomCharges + (selectedBooking?.extraCharges || 0) + (selectedBooking?.posCharges || selectedBooking?.miniMartTotal || 0);
+  
+  // Fallback: If still 0, try stored totalAmount or calculate from room and nights (legacy bookings)
   if (totalAmount === 0 && selectedBooking) {
-    totalAmount = (selectedBooking.baseRoomCharge || 0) + (selectedBooking.extraCharges || 0) + (selectedBooking.posCharges || selectedBooking.miniMartTotal || 0);
+    totalAmount = selectedBooking.totalAmount || 0;
     
-    // If still 0, calculate from room and nights (legacy bookings)
     if (totalAmount === 0 && selectedRoom && selectedBooking.checkInDate) {
       const nights = selectedBooking.intendedNights || calculateNights(selectedBooking.checkInDate);
       totalAmount = nights * selectedRoom.pricePerNight + (selectedBooking.posCharges || selectedBooking.miniMartTotal || 0);
@@ -517,7 +527,18 @@ export function CheckOutPage() {
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-800">
                   <span className="text-slate-300">Room Stay Total:</span>
-                  <span className="text-white font-medium">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
+                  <span className="text-white font-medium">
+                    {(() => {
+                      // Calculate from actual room prices and discount
+                      const numberOfNights = selectedBooking.intendedNights || selectedBooking.nightsCharged || 1;
+                      const originalRoomCharges = totalNightlyRate * numberOfNights;
+                      const numberOfRooms = selectedRooms.length || (Array.isArray(selectedBooking.roomIds) && selectedBooking.roomIds.length > 0 ? selectedBooking.roomIds.length : 1);
+                      const totalDiscount = (selectedBooking.discount || 0) * numberOfNights * numberOfRooms;
+                      const discountedTotal = originalRoomCharges - totalDiscount;
+                      // Use calculated value if it makes sense, otherwise fallback to baseRoomCharge
+                      return discountedTotal > 0 ? discountedTotal : (selectedBooking.baseRoomCharge || 0);
+                    })().toLocaleString()}
+                  </span>
                 </div>
               </div>
             </div>
@@ -567,20 +588,41 @@ export function CheckOutPage() {
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-400">Original Room Charges:</span>
                       <span className="text-slate-300 line-through">
-                        ₹{((selectedBooking.baseRoomCharge || 0) + (selectedBooking.discount || 0) * (selectedBooking.intendedNights || 0) * ((selectedBooking.roomIds?.length || 1))).toLocaleString()}
+                        {(() => {
+                          // Calculate original room charges from actual room prices
+                          const numberOfNights = selectedBooking.intendedNights || selectedBooking.nightsCharged || 1;
+                          const originalRoomCharges = totalNightlyRate * numberOfNights;
+                          return `₹${originalRoomCharges.toLocaleString()}`;
+                        })()}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-emerald-400">Discount ({selectedBooking.discount} × {selectedBooking.intendedNights || 0} nights × {selectedBooking.roomIds?.length || 1} rooms):</span>
-                      <span className="text-emerald-400 font-medium">
-                        -₹{((selectedBooking.discount || 0) * (selectedBooking.intendedNights || 0) * (selectedBooking.roomIds?.length || 1)).toLocaleString()}
+                      <span className="text-orange-400">Discount ({selectedBooking.discount} × {selectedBooking.intendedNights || selectedBooking.nightsCharged || 1} nights × {selectedRooms.length || (Array.isArray(selectedBooking.roomIds) && selectedBooking.roomIds.length > 0 ? selectedBooking.roomIds.length : 1)} rooms):</span>
+                      <span className="text-orange-400 font-medium">
+                        {(() => {
+                          const numberOfNights = selectedBooking.intendedNights || selectedBooking.nightsCharged || 1;
+                          const numberOfRooms = selectedRooms.length || (Array.isArray(selectedBooking.roomIds) && selectedBooking.roomIds.length > 0 ? selectedBooking.roomIds.length : 1);
+                          const totalDiscount = (selectedBooking.discount || 0) * numberOfNights * numberOfRooms;
+                          return `-₹${totalDiscount.toLocaleString()}`;
+                        })()}
                       </span>
                     </div>
                   </div>
                 )}
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">Room Charges:</span>
-                  <span className="text-white font-medium">₹{(selectedBooking.baseRoomCharge || 0).toLocaleString()}</span>
+                  <span className="text-white font-medium">
+                    {(() => {
+                      // Calculate from actual room prices and discount to ensure accuracy
+                      const numberOfNights = selectedBooking.intendedNights || selectedBooking.nightsCharged || 1;
+                      const originalRoomCharges = totalNightlyRate * numberOfNights;
+                      const numberOfRooms = selectedRooms.length || (Array.isArray(selectedBooking.roomIds) && selectedBooking.roomIds.length > 0 ? selectedBooking.roomIds.length : 1);
+                      const totalDiscount = (selectedBooking.discount || 0) * numberOfNights * numberOfRooms;
+                      const discountedRoomCharges = originalRoomCharges - totalDiscount;
+                      // Use calculated value if it makes sense, otherwise fallback to baseRoomCharge
+                      return `₹${(discountedRoomCharges > 0 ? discountedRoomCharges : (selectedBooking.baseRoomCharge || 0)).toLocaleString()}`;
+                    })()}
+                  </span>
                 </div>
                 {(selectedBooking.extraCharges || 0) !== 0 && (
                   <div className="flex justify-between text-sm">
@@ -693,8 +735,13 @@ export function CheckOutPage() {
                   })()
                 : false;
 
-              // Show Early Checkout button if checkout date is not today and early checkout hasn't been applied
+              // Show Early Checkout button only if:
+              // 1. Checkout date is not today (early checkout scenario)
+              // 2. Booking is not overdue
+              // 3. Early checkout hasn't been applied
+              const bookingIsOverdue = selectedBooking ? isOverdue(selectedBooking) : false;
               if (isEarlyCheckout && 
+                  !bookingIsOverdue &&
                   selectedBooking?.status === 'ACTIVE' && 
                   (selectedBooking.actualNightsStayed === null || selectedBooking.actualNightsStayed === undefined)) {
                 return (
