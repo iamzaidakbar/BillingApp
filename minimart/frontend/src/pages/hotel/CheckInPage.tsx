@@ -8,6 +8,7 @@ import { DateTimePicker } from '../../components/ui/DateTimePicker';
 import { Select } from '../../components/ui/Select';
 import { RoomSelector } from '../../components/hotel/RoomSelector';
 import { normalizeId } from '../../utils/helpers';
+import { validateCheckInForm, CheckInFormData, CheckInValidationContext } from '../../utils/validations/checkIn';
 
 export function CheckInPage() {
   const navigate = useNavigate();
@@ -142,22 +143,7 @@ export function CheckInPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (useExistingCustomer && !formData.customerId) {
-      showToast.error('Please select a customer');
-      return;
-    }
-
-    if (!useExistingCustomer) {
-      if (!formData.customerData?.fullName || !formData.customerData?.phone || !formData.customerData?.address) {
-        showToast.error('Please fill all required customer fields');
-        return;
-      }
-      if (formData.customerData.address.length < 5) {
-        showToast.error('Address must be at least 5 characters long');
-        return;
-      }
-    }
-
+    // Get room IDs for validation and submission
     const roomIds =
       formData.roomIds && formData.roomIds.length > 0
         ? formData.roomIds
@@ -165,43 +151,19 @@ export function CheckInPage() {
         ? [formData.roomId]
         : [];
 
-    if (roomIds.length === 0) {
-      showToast.error('Please select at least one room');
-      return;
-    }
+    // Prepare validation context
+    const validationContext: CheckInValidationContext = {
+      useExistingCustomer,
+      selectedRooms,
+      maxDiscountAllowed,
+    };
 
-    if (formData.numberOfGuests < 1) {
-      showToast.error('Number of guests must be at least 1');
-      return;
-    }
+    // Validate entire form using validation utilities
+    const validation = validateCheckInForm(formData as CheckInFormData, validationContext);
 
-    if (!formData.idProofNumber.trim()) {
-      showToast.error('ID proof number is required');
+    if (!validation.isValid) {
+      showToast.error(validation.error || 'Please fix the form errors');
       return;
-    }
-
-    if (!formData.expectedCheckOutAt) {
-      showToast.error('Expected check-out date is required');
-      return;
-    }
-
-    const checkOutDate = new Date(formData.expectedCheckOutAt);
-    const checkInDate = new Date();
-    if (checkOutDate <= checkInDate) {
-      showToast.error('Expected check-out date must be after check-in date');
-      return;
-    }
-
-    // Validate discount
-    if (formData.discount && formData.discount > 0) {
-      if (selectedRooms.length === 0) {
-        showToast.error('Please select at least one room before applying discount');
-        return;
-      }
-      if (formData.discount > maxDiscountAllowed) {
-        showToast.error(`Discount cannot exceed ₹${maxDiscountAllowed.toLocaleString()} (minimum room price per night)`);
-        return;
-      }
     }
 
     try {
@@ -210,10 +172,10 @@ export function CheckInPage() {
       // Prepare customerData - include Aadhaar if ID proof type is "adhaar"
       const cleanedCustomerData = useExistingCustomer ? undefined : formData.customerData 
         ? {
-            fullName: formData.customerData.fullName,
-            phone: formData.customerData.phone,
+            fullName: formData.customerData.fullName!,
+            phone: formData.customerData.phone!,
             email: formData.customerData.email || undefined,
-            address: formData.customerData.address,
+            address: formData.customerData.address!,
             // Include Aadhaar in customerData if ID proof type is "adhaar" (optional, for consistency)
             ...(formData.idProofType === 'adhaar' && formData.idProofNumber 
               ? { adhaarNumber: formData.idProofNumber } 
@@ -394,6 +356,7 @@ export function CheckInPage() {
                       customerData: { ...formData.customerData, fullName: e.target.value } as any,
                     })
                   }
+                  maxLength={100}
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                   required
                 />
@@ -401,15 +364,18 @@ export function CheckInPage() {
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
                 <input
-                  type="text"
-                  placeholder="Phone *"
+                  type="tel"
+                  placeholder="Phone * (10 digits)"
                   value={formData.customerData?.phone || ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    // Allow only digits, spaces, and + for phone
+                    const value = e.target.value.replace(/[^\d+\s]/g, '');
                     setFormData({
                       ...formData,
-                      customerData: { ...formData.customerData, phone: e.target.value } as any,
-                    })
-                  }
+                      customerData: { ...formData.customerData, phone: value } as any,
+                    });
+                  }}
+                  maxLength={15}
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                   required
                 />
@@ -433,7 +399,7 @@ export function CheckInPage() {
                 <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Address *"
+                  placeholder="Address * (min 5 characters)"
                   value={formData.customerData?.address || ''}
                   onChange={(e) =>
                     setFormData({
@@ -444,6 +410,7 @@ export function CheckInPage() {
                   className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                   required
                   minLength={5}
+                  maxLength={200}
                 />
               </div>
             </div>
@@ -562,8 +529,15 @@ export function CheckInPage() {
               <input
                 type="number"
                 min="1"
+                max="20"
+                step="1"
                 value={formData.numberOfGuests}
-                onChange={(e) => setFormData({ ...formData, numberOfGuests: parseInt(e.target.value) || 1 })}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 1;
+                  const clampedValue = Math.max(1, Math.min(20, value));
+                  setFormData({ ...formData, numberOfGuests: clampedValue });
+                }}
+                placeholder="Number of guests"
                 className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                 required
               />
@@ -612,13 +586,24 @@ export function CheckInPage() {
                 type="text"
                 value={formData.idProofNumber}
                 onChange={(e) => {
-                  const value = formData.idProofType === 'adhaar' 
-                    ? e.target.value.replace(/\D/g, '').slice(0, 12) // Only digits, max 12 for Aadhaar
-                    : e.target.value;
+                  let value = e.target.value;
+                  if (formData.idProofType === 'adhaar') {
+                    // Only digits, max 12 for Aadhaar
+                    value = value.replace(/\D/g, '').slice(0, 12);
+                  } else if (formData.idProofType === 'voter' || formData.idProofType === 'license') {
+                    // Allow alphanumeric for voter ID and license, max 50 characters
+                    value = value.slice(0, 50);
+                  }
                   setFormData({ ...formData, idProofNumber: value });
                 }}
-                placeholder={formData.idProofType === 'adhaar' ? 'Aadhaar Number (12 digits)' : 'Enter ID number'}
-                maxLength={formData.idProofType === 'adhaar' ? 12 : undefined}
+                placeholder={
+                  formData.idProofType === 'adhaar' 
+                    ? 'Aadhaar Number (12 digits)' 
+                    : formData.idProofType === 'voter'
+                    ? 'Voter ID Number (min 5 characters)'
+                    : 'Driving License Number (min 5 characters)'
+                }
+                maxLength={formData.idProofType === 'adhaar' ? 12 : 50}
                 className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                 required
               />
@@ -631,6 +616,7 @@ export function CheckInPage() {
                 onChange={(e) => setFormData({ ...formData, reasonForVisit: e.target.value })}
                 placeholder="Optional"
                 rows={3}
+                maxLength={500}
                 className="w-full px-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all resize-none hover:border-slate-600"
               />
             </div>
