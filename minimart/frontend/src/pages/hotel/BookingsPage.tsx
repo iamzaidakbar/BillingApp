@@ -477,14 +477,15 @@ export function BookingsPage() {
               <tbody>
                 {sortedBookings.map((booking) => {
                   const customer = typeof booking.customerId === 'object' ? booking.customerId : null;
-                  const room = typeof booking.roomId === 'object' ? booking.roomId : null;
-                  const extraRooms =
-                    Array.isArray(booking.roomIds) && booking.roomIds.length > 1
-                      ? booking.roomIds
-                          .slice(1)
-                          .map((r: any) => (r && typeof r === 'object' ? r.roomNumber : null))
-                          .filter(Boolean)
-                      : [];
+                  
+                  // Use roomIds array (preferred) or fallback to roomId for legacy bookings
+                  const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+                    ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
+                    : (() => {
+                        const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+                        return room ? [room] : [];
+                      })();
+                  
                   const status = getBookingStatus(booking);
                   const balanceDue = calculateBalanceDue(booking);
                   // Fallback for old bookings
@@ -511,27 +512,16 @@ export function BookingsPage() {
                         <p className="text-xs text-slate-500">{customer?.phone || ''}</p>
                       </td>
                       <td className="px-4 py-3 sm:px-6 sm:py-4 whitespace-nowrap">
-                        {room ? (
+                        {populatedRooms.length > 0 ? (
                           <div className="flex flex-col">
                             <span className="text-slate-300 text-sm">
-                              Room {room.roomNumber}
-                              {extraRooms.length > 0 && (
-                                <span className="text-xs text-slate-400 ml-1">
-                                  {' '}
-                                  +{extraRooms.length} more
-                                </span>
-                              )}
+                              {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
                             </span>
-                            <span className="text-xs text-slate-500">
-                              {room.type}
-                              {extraRooms.length > 0 && (
-                                <span className="ml-1">
-                                  (
-                                  {[room.roomNumber, ...extraRooms].join(', ')}
-                                  )
-                                </span>
-                              )}
-                            </span>
+                            {populatedRooms.length > 1 && (
+                              <span className="text-xs text-slate-500">
+                                {populatedRooms.length} rooms
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="text-slate-400 text-sm">N/A</span>
@@ -553,11 +543,13 @@ export function BookingsPage() {
                       <td className="px-4 py-3 sm:px-6 sm:py-4 text-right whitespace-nowrap">
                         {(() => {
                           // Calculate original room charges from actual room prices
+                          // Use roomIds array (preferred) or fallback to roomId for legacy bookings
                           const populatedRooms: any[] = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
                             ? booking.roomIds.filter((r: any) => r && typeof r === 'object')
-                            : room && typeof room === 'object'
-                            ? [room]
-                            : [];
+                            : (() => {
+                                const room = typeof booking.roomId === 'object' ? booking.roomId : null;
+                                return room ? [room] : [];
+                              })();
                           
                           const numberOfNights = booking.intendedNights || booking.nightsCharged || 1;
                           
@@ -572,8 +564,8 @@ export function BookingsPage() {
                           const finalRoomCharges = originalRoomCharges > 0
                             ? originalRoomCharges
                             : (() => {
-                                const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
-                                  ? booking.roomIds.length
+                                const numberOfRooms = populatedRooms.length > 0
+                                  ? populatedRooms.length
                                   : 1;
                                 const totalDiscount = booking.discount && booking.discount > 0
                                   ? booking.discount * numberOfNights * numberOfRooms
@@ -792,8 +784,18 @@ export function BookingsPage() {
 
       {/* Extend Checkout Date Modal */}
       {showExtendModal && bookingToExtend && (() => {
-        const room = typeof bookingToExtend.roomId === 'object' ? bookingToExtend.roomId : null;
-        if (!room) return null;
+        // Use roomIds array (preferred) or fallback to roomId for legacy bookings
+        const populatedRooms: any[] = Array.isArray(bookingToExtend.roomIds) && bookingToExtend.roomIds.length > 0
+          ? bookingToExtend.roomIds.filter((r: any) => r && typeof r === 'object')
+          : (() => {
+              const room = typeof bookingToExtend.roomId === 'object' ? bookingToExtend.roomId : null;
+              return room ? [room] : [];
+            })();
+        
+        if (populatedRooms.length === 0) return null;
+        
+        // Use first room for price calculation
+        const room = populatedRooms[0];
 
         return (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -805,8 +807,10 @@ export function BookingsPage() {
 
               <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Room:</span>
-                  <span className="text-white">{room.roomNumber}</span>
+                  <span className="text-slate-400">Room{populatedRooms.length > 1 ? 's' : ''}:</span>
+                  <span className="text-white">
+                    {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">Guest:</span>
@@ -848,7 +852,12 @@ export function BookingsPage() {
                   const diffTime = newDate.getTime() - checkInDate.getTime();
                   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
                   const newNights = Math.max(1, diffDays);
-                  const newRoomCharge = newNights * room.pricePerNight;
+                  // Calculate total room charge for all rooms
+                  const totalNightlyRate = populatedRooms.reduce(
+                    (sum, r: any) => sum + (r.pricePerNight || 0),
+                    0
+                  );
+                  const newRoomCharge = newNights * totalNightlyRate;
                   const currentExtraCharges = bookingToExtend.extraCharges || 0;
                   const currentPosCharges = bookingToExtend.posCharges || bookingToExtend.miniMartTotal || 0;
                   const newTotalAmount = newRoomCharge + currentExtraCharges + currentPosCharges;
