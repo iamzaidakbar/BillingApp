@@ -1435,10 +1435,14 @@ export const bookingService = {
       throw new Error('Cannot extend stay - room is already booked for the extended period');
     }
 
-    // Get room details for price calculation
-    const room = await Room.findById(roomId);
-    if (!room) {
-      throw new Error('Room not found');
+    // Get room details for price calculation (support multiple rooms)
+    const bookingRoomIds = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+      ? booking.roomIds.map((id: any) => id.toString())
+      : [roomId.toString()];
+    
+    const rooms = await Room.find({ _id: { $in: bookingRoomIds } }).lean();
+    if (!rooms || rooms.length === 0) {
+      throw new Error('Rooms not found for booking');
     }
 
     // Calculate new intended nights
@@ -1446,8 +1450,20 @@ export const bookingService = {
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     const newIntendedNights = Math.max(1, diffDays);
 
-    // Recalculate baseRoomCharge based on new intended nights
-    const newBaseRoomCharge = newIntendedNights * room.pricePerNight;
+    // Calculate total nightly rate for all rooms
+    const totalNightlyRate = rooms.reduce(
+      (sum: number, r: any) => sum + (r.pricePerNight || 0),
+      0
+    );
+    
+    // Get discount and apply it
+    const numberOfRooms = rooms.length;
+    const discountPerRoomPerNight = booking.discount || 0;
+    const totalDiscountPerNight = discountPerRoomPerNight * numberOfRooms;
+    const effectiveNightlyRate = totalNightlyRate - totalDiscountPerNight;
+    
+    // Recalculate baseRoomCharge based on new intended nights with discount applied
+    const newBaseRoomCharge = Math.max(0, newIntendedNights * effectiveNightlyRate);
 
     // Get current financial state
     const currentExtraCharges = booking.extraCharges || 0;

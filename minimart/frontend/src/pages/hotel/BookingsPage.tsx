@@ -719,102 +719,172 @@ export function BookingsPage() {
         
         if (populatedRooms.length === 0) return null;
         
-        // Calculate total room charge for all rooms
+        // Get number of rooms and discount
+        const numberOfRooms = populatedRooms.length;
+        const discountPerRoomPerNight = bookingToExtend.discount || 0;
 
         return (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
-              <div>
-                <h2 className="text-xl font-bold text-white mb-2">Extend Checkout Date</h2>
-                <p className="text-sm text-slate-400">Update expected checkout date and recalculate charges</p>
+            <div className="bg-slate-900 rounded-2xl border border-slate-800 w-full max-w-6xl flex flex-col max-h-[90vh]">
+              {/* Header */}
+              <div className="flex items-center justify-between p-5 border-b border-slate-700 flex-shrink-0">
+                <div>
+                  <h2 className="text-xl font-bold text-white mb-1">Extend Checkout Date</h2>
+                  <p className="text-sm text-slate-400">Update expected checkout date and recalculate charges</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowExtendModal(false);
+                    setNewCheckoutDate('');
+                    setBookingToExtend(null);
+                  }}
+                  className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Room{populatedRooms.length > 1 ? 's' : ''}:</span>
-                  <span className="text-white">
-                    {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Guest:</span>
-                  <span className="text-white">
-                    {typeof bookingToExtend.customerId === 'object' ? bookingToExtend.customerId.fullName : 'Unknown'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Current Expected Checkout:</span>
-                  <span className="text-white">
-                    {bookingToExtend.expectedCheckOutAt 
-                      ? new Date(bookingToExtend.expectedCheckOutAt).toLocaleString()
-                      : '—'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Current Booked Nights:</span>
-                  <span className="text-white">{bookingToExtend.intendedNights || 1}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Current Room Charges:</span>
-                  <span className="text-white">₹{(bookingToExtend.baseRoomCharge || 0).toLocaleString()}</span>
-                </div>
-              </div>
+              {/* Scrollable Content */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-5">
+                  <div className="grid grid-cols-2 gap-6">
+                    {/* Left Column - Form */}
+                    <div className="space-y-4">
+                      <div className="space-y-3 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                        <h3 className="text-sm font-semibold text-slate-300 mb-3">Booking Information</h3>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Room{populatedRooms.length > 1 ? 's' : ''}:</span>
+                          <span className="text-white">
+                            {populatedRooms.map((r: any) => r.roomNumber).join(', ')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Guest:</span>
+                          <span className="text-white">
+                            {typeof bookingToExtend.customerId === 'object' ? bookingToExtend.customerId.fullName : 'Unknown'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Current Expected Checkout:</span>
+                          <span className="text-white">
+                            {bookingToExtend.expectedCheckOutAt 
+                              ? new Date(bookingToExtend.expectedCheckOutAt).toLocaleString()
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Current Booked Nights:</span>
+                          <span className="text-white">{bookingToExtend.intendedNights || 1}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Current Room Charges:</span>
+                          <span className="text-white">₹{(bookingToExtend.baseRoomCharge || 0).toLocaleString()}</span>
+                        </div>
+                      </div>
 
-              <div className="space-y-2">
-                <DateTimePicker
-                  label="New Checkout Date & Time"
-                  value={newCheckoutDate}
-                  onChange={(value) => setNewCheckoutDate(value)}
-                  min={bookingToExtend.expectedCheckOutAt 
-                    ? new Date(bookingToExtend.expectedCheckOutAt).toISOString()
-                    : new Date().toISOString()}
-                  showTime={true}
-                />
-                {newCheckoutDate && (() => {
-                  const newDate = new Date(newCheckoutDate);
-                  const checkInDate = new Date(bookingToExtend.checkInDate);
-                  const diffTime = newDate.getTime() - checkInDate.getTime();
-                  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                  const newNights = Math.max(1, diffDays);
-                  // Calculate total room charge for all rooms
-                  const totalNightlyRate = populatedRooms.reduce(
-                    (sum, r: any) => sum + (r.pricePerNight || 0),
-                    0
-                  );
-                  const newRoomCharge = newNights * totalNightlyRate;
-                  const currentExtraCharges = bookingToExtend.extraCharges || 0;
-                  const currentPosCharges = bookingToExtend.posCharges || bookingToExtend.miniMartTotal || 0;
-                  const newTotalAmount = newRoomCharge + currentExtraCharges + currentPosCharges;
-                  const currentAmountPaid = bookingToExtend.amountPaid || 0;
-                  const newBalanceDue = newTotalAmount - currentAmountPaid;
-
-                  return (
-                    <div className="mt-3 space-y-2 bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                      <p className="text-sm font-medium text-slate-300 mb-2">New Charges Preview:</p>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">New Booked Nights:</span>
-                        <span className="text-emerald-400 font-medium">{newNights}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">New Room Charges:</span>
-                        <span className="text-emerald-400 font-medium">₹{newRoomCharge.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">New Total Amount:</span>
-                        <span className="text-white font-medium">₹{newTotalAmount.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between text-sm pt-2 border-t border-slate-700">
-                        <span className="text-slate-400">New Balance Due:</span>
-                        <span className={`font-medium ${newBalanceDue > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                          ₹{newBalanceDue.toLocaleString()}
-                        </span>
+                      <div className="space-y-2">
+                        <DateTimePicker
+                          label="New Checkout Date & Time"
+                          value={newCheckoutDate}
+                          onChange={(value) => setNewCheckoutDate(value)}
+                          min={bookingToExtend.expectedCheckOutAt 
+                            ? new Date(bookingToExtend.expectedCheckOutAt).toISOString()
+                            : new Date().toISOString()}
+                          showTime={true}
+                        />
                       </div>
                     </div>
-                  );
-                })()}
+
+                    {/* Right Column - Preview */}
+                    <div className="space-y-4">
+                      {newCheckoutDate && (() => {
+                        const newDate = new Date(newCheckoutDate);
+                        const checkInDate = new Date(bookingToExtend.checkInDate);
+                        const diffTime = newDate.getTime() - checkInDate.getTime();
+                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                        const newNights = Math.max(1, diffDays);
+                        
+                        // Calculate total room charge for all rooms with discount
+                        const totalNightlyRate = populatedRooms.reduce(
+                          (sum, r: any) => sum + (r.pricePerNight || 0),
+                          0
+                        );
+                        
+                        // Apply discount (per room per night)
+                        const totalDiscountPerNight = discountPerRoomPerNight * numberOfRooms;
+                        const effectiveNightlyRate = totalNightlyRate - totalDiscountPerNight;
+                        const newRoomCharge = Math.max(0, newNights * effectiveNightlyRate);
+                        
+                        const currentExtraCharges = bookingToExtend.extraCharges || 0;
+                        const currentPosCharges = bookingToExtend.posCharges || bookingToExtend.miniMartTotal || 0;
+                        const newTotalAmount = newRoomCharge + currentExtraCharges + currentPosCharges;
+                        const currentAmountPaid = bookingToExtend.amountPaid || 0;
+                        const newBalanceDue = newTotalAmount - currentAmountPaid;
+
+                        return (
+                          <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700 space-y-3 sticky top-0">
+                            <h3 className="text-sm font-semibold text-slate-300 mb-3">New Charges Preview</h3>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-slate-400">New Booked Nights:</span>
+                                <span className="text-emerald-400 font-medium">{newNights}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-slate-400">Room Charge (before discount):</span>
+                                <span className="text-white font-medium">₹{(newNights * totalNightlyRate).toLocaleString()}</span>
+                              </div>
+                              {discountPerRoomPerNight > 0 && (
+                                <div className="flex justify-between">
+                                  <span className="text-slate-400">Discount ({discountPerRoomPerNight} × {numberOfRooms} rooms × {newNights} nights):</span>
+                                  <span className="text-emerald-400 font-medium">-₹{(totalDiscountPerNight * newNights).toLocaleString()}</span>
+                                </div>
+                              )}
+                              <div className="flex justify-between">
+                                <span className="text-slate-400">New Room Charges (after discount):</span>
+                                <span className="text-emerald-400 font-medium">₹{newRoomCharge.toLocaleString()}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-slate-400">Extra Charges:</span>
+                                <span className="text-white font-medium">₹{currentExtraCharges.toLocaleString()}</span>
+                              </div>
+                              {currentPosCharges > 0 && (
+                                <div className="flex justify-between">
+                                  <span className="text-slate-400">POS Charges:</span>
+                                  <span className="text-white font-medium">₹{currentPosCharges.toLocaleString()}</span>
+                                </div>
+                              )}
+                              <div className="flex justify-between pt-2 border-t border-slate-700">
+                                <span className="text-slate-300 font-semibold">New Total Amount:</span>
+                                <span className="text-emerald-400 font-bold text-lg">₹{newTotalAmount.toLocaleString()}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-slate-400">Amount Paid:</span>
+                                <span className="text-blue-400 font-medium">₹{currentAmountPaid.toLocaleString()}</span>
+                              </div>
+                              <div className="flex justify-between pt-2 border-t border-slate-700">
+                                <span className="text-slate-300 font-semibold">New Balance Due:</span>
+                                <span className={`font-bold text-lg ${newBalanceDue > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                                  ₹{newBalanceDue.toLocaleString()}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                      {!newCheckoutDate && (
+                        <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                          <p className="text-sm text-slate-400 text-center py-4">
+                            Select a new checkout date to see preview
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              {/* Actions - Fixed at bottom */}
+              <div className="flex gap-3 p-5 border-t border-slate-700 flex-shrink-0">
                 <button
                   onClick={() => {
                     setShowExtendModal(false);
