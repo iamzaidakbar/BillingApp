@@ -1650,7 +1650,7 @@ export const bookingService = {
   },
 
   /**
-   * Edit booking - update room price, nights, or extra charges
+   * Edit booking - update room price, nights, extra charges, or customer
    * Admin only
    */
   async editBooking(
@@ -1659,10 +1659,13 @@ export const bookingService = {
       pricePerNight?: number;
       nights?: number;
       extraCharges?: number;
+      customerId?: string;
+      numberOfGuests?: number;
     }
   ): Promise<IBookingDocument> {
     const booking = await Booking.findById(bookingId)
       .populate('roomId')
+      .populate('roomIds')
       .lean() as any;
 
     if (!booking) {
@@ -1675,9 +1678,19 @@ export const bookingService = {
     const currentNights = updates.nights ?? booking.intendedNights ?? 1;
     const currentExtraCharges = updates.extraCharges ?? booking.extraCharges ?? 0;
     const currentPosCharges = booking.posCharges || 0;
-
-    // Calculate new base room charge
-    const newBaseRoomCharge = currentNights * currentPricePerNight;
+    
+    // Get number of rooms and discount
+    const numberOfRooms = Array.isArray(booking.roomIds) && booking.roomIds.length > 0
+      ? booking.roomIds.length
+      : 1;
+    const discountPerRoomPerNight = booking.discount || 0;
+    
+    // Calculate new base room charge with discount applied
+    // Discount is applied per room per night, so total discount = discount * numberOfRooms
+    const totalDiscountPerNight = discountPerRoomPerNight * numberOfRooms;
+    const totalNightlyRate = currentPricePerNight * numberOfRooms;
+    const effectiveNightlyRate = totalNightlyRate - totalDiscountPerNight;
+    const newBaseRoomCharge = Math.max(0, currentNights * effectiveNightlyRate);
 
     // Calculate new total amount: baseRoomCharge + extraCharges + posCharges
     const newTotalAmount = Math.max(0, newBaseRoomCharge + currentExtraCharges + currentPosCharges);
@@ -1703,6 +1716,21 @@ export const bookingService = {
       paymentStatus: newPaymentStatus,
       intendedNights: currentNights,
     };
+
+    // Update customerId if provided
+    if (updates.customerId) {
+      // Validate that the customer exists
+      const customer = await Customer.findById(updates.customerId);
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+      updateData.customerId = updates.customerId;
+    }
+
+    // Update numberOfGuests if provided
+    if (updates.numberOfGuests !== undefined) {
+      updateData.numberOfGuests = updates.numberOfGuests;
+    }
 
     // Update expected checkout date if nights changed
     if (updates.nights && booking.checkInDate) {

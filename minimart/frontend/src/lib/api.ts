@@ -324,7 +324,7 @@ const hotelApi = {
       const response = await api.post<ApiResponse<Booking>>(`/hotel/bookings/${id}/cancel`, { reason });
       return response.data.data;
     },
-    edit: async (id: string, data: { pricePerNight?: number; nights?: number; extraCharges?: number }): Promise<Booking> => {
+    edit: async (id: string, data: { pricePerNight?: number; nights?: number; extraCharges?: number; customerId?: string; numberOfGuests?: number }): Promise<Booking> => {
       const response = await api.put<ApiResponse<Booking>>(`/hotel/bookings/${id}/edit`, data);
       return response.data.data;
     },

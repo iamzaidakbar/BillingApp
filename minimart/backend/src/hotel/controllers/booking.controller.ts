@@ -693,14 +693,34 @@ export const bookingController = {
       }
 
       const { id } = req.params;
-      const { pricePerNight, nights, extraCharges } = req.body;
+      const { pricePerNight, nights, extraCharges, customerId, numberOfGuests } = req.body;
 
       // Validate that at least one field is provided
-      if (pricePerNight === undefined && nights === undefined && extraCharges === undefined) {
+      if (pricePerNight === undefined && nights === undefined && extraCharges === undefined && !customerId && numberOfGuests === undefined) {
         res.status(400).json({
           success: false,
           error: 'Validation Error',
-          message: 'At least one field must be provided: pricePerNight, nights, or extraCharges',
+          message: 'At least one field must be provided: pricePerNight, nights, extraCharges, customerId, or numberOfGuests',
+        });
+        return;
+      }
+
+      // Validate customerId if provided
+      if (customerId !== undefined && (typeof customerId !== 'string' || customerId.trim() === '')) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'customerId must be a non-empty string',
+        });
+        return;
+      }
+
+      // Validate numberOfGuests if provided
+      if (numberOfGuests !== undefined && (typeof numberOfGuests !== 'number' || numberOfGuests < 1)) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation Error',
+          message: 'numberOfGuests must be a number and at least 1',
         });
         return;
       }
@@ -740,6 +760,8 @@ export const bookingController = {
         pricePerNight,
         nights,
         extraCharges,
+        customerId,
+        numberOfGuests,
       });
 
       // Audit: manual booking edits (e.g. extra charges, nights changes)
