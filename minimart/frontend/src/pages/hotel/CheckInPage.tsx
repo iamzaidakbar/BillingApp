@@ -28,14 +28,23 @@ export function CheckInPage() {
     return today.toISOString();
   };
 
+  // Helper function to get default check-in time (current date/time)
+  const getDefaultCheckInTime = (): string => {
+    return new Date().toISOString();
+  };
+
   const [formData, setFormData] = useState<
-    Omit<CheckInDTO, 'expectedCheckOutAt'> & { expectedCheckOutAt: string }
+    Omit<CheckInDTO, 'expectedCheckOutAt' | 'checkInDate'> & { 
+      expectedCheckOutAt: string;
+      checkInDate: string;
+    }
   >({
     customerId: undefined,
     customerData: undefined,
     // New multi-room support: prefer roomIds, keep roomId for backward compatibility
     roomIds: [],
     roomId: '',
+    checkInDate: getDefaultCheckInTime(), // Default to current date/time
     expectedCheckOutAt: getDefaultCheckoutTime(), // Default to 11 AM (today or tomorrow)
     reasonForVisit: '',
     numberOfGuests: 1,
@@ -44,10 +53,10 @@ export function CheckInPage() {
     discount: 0, // Discount per room per night
   });
   
-  // Calculate intended nights from expected checkout
+  // Calculate intended nights from check-in and expected checkout
   const calculateIntendedNights = (): number => {
-    if (!formData.expectedCheckOutAt) return 0;
-    const checkIn = new Date();
+    if (!formData.expectedCheckOutAt || !formData.checkInDate) return 0;
+    const checkIn = new Date(formData.checkInDate);
     const checkOut = new Date(formData.expectedCheckOutAt);
     if (checkOut <= checkIn) return 0;
     const diffTime = checkOut.getTime() - checkIn.getTime();
@@ -188,6 +197,7 @@ export function CheckInPage() {
         roomIds,
         // For backward compatibility, always send first selected room as roomId
         roomId: roomIds[0],
+        checkInDate: new Date(formData.checkInDate).toISOString(),
         expectedCheckOutAt: new Date(formData.expectedCheckOutAt).toISOString(),
         customerId: useExistingCustomer ? formData.customerId : undefined,
         customerData: cleanedCustomerData,
@@ -442,11 +452,40 @@ export function CheckInPage() {
             />
 
             <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Check-In Date & Time</label>
+              <DateTimePicker
+                value={formData.checkInDate}
+                onChange={(value) => {
+                  setFormData({ ...formData, checkInDate: value });
+                  // Auto-update checkout date if it's before the new check-in date
+                  if (formData.expectedCheckOutAt && new Date(formData.expectedCheckOutAt) <= new Date(value)) {
+                    const newCheckOut = new Date(value);
+                    newCheckOut.setDate(newCheckOut.getDate() + 1);
+                    newCheckOut.setHours(11, 0, 0, 0);
+                    setFormData({ ...formData, checkInDate: value, expectedCheckOutAt: newCheckOut.toISOString() });
+                  }
+                }}
+                min={(() => {
+                  // Allow today at start of day
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  return today.toISOString();
+                })()}
+                placeholder="Select check-in date & time"
+                required
+                showTime={true}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Select today or any future date for advance booking
+              </p>
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">Expected Check-Out</label>
               <DateTimePicker
                 value={formData.expectedCheckOutAt}
                 onChange={(value) => setFormData({ ...formData, expectedCheckOutAt: value })}
-                min={new Date().toISOString()}
+                min={formData.checkInDate || new Date().toISOString()}
                 placeholder="Select checkout date & time"
                 required
                 showTime={true}
@@ -540,16 +579,6 @@ export function CheckInPage() {
                 placeholder="Number of guests"
                 className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all min-h-[44px] hover:border-slate-600"
                 required
-              />
-            </div>
-
-            <div className="relative">
-              <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={new Date().toLocaleString('en-IN')}
-                readOnly
-                className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-slate-800/50 border border-slate-700 rounded-xl text-slate-400 cursor-not-allowed min-h-[44px]"
               />
             </div>
           </div>

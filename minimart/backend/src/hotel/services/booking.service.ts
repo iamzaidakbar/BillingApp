@@ -525,21 +525,82 @@ export const bookingService = {
       throw new Error('One or more selected rooms were not found');
     }
 
-    // Validate availability
-    const unavailableRooms = rooms.filter((r) => r.status !== 'available');
-    if (unavailableRooms.length > 0) {
-      const numbers = unavailableRooms.map((r) => r.roomNumber).join(', ');
-      throw new Error(`Rooms ${numbers} are not available for check-in`);
+    // Validate and process check-in date (default to current date for backward compatibility)
+    const checkInDate = data.checkInDate
+      ? (typeof data.checkInDate === 'string' ? new Date(data.checkInDate) : data.checkInDate)
+      : new Date();
+
+    // Validate and process expected checkout date
+    if (!data.expectedCheckOutAt) {
+      throw new Error('Expected check-out date is required');
     }
 
-    // Ensure no active bookings already using any of these rooms (exclude cancelled bookings)
+    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string'
+      ? new Date(data.expectedCheckOutAt)
+      : data.expectedCheckOutAt;
+
+    // Validate expected checkout is after check-in
+    if (expectedCheckOutAt <= checkInDate) {
+      throw new Error('Expected check-out date must be after check-in date');
+    }
+
+    // Validate check-in date is not in the past (only allow current date or future)
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Reset to start of day for comparison
+    const checkInDateOnly = new Date(checkInDate);
+    checkInDateOnly.setHours(0, 0, 0, 0);
+    
+    if (checkInDateOnly < now) {
+      throw new Error('Check-in date cannot be in the past');
+    }
+
+    // Check room availability based on check-in date
+    // For immediate check-in (today), check current room status
+    // For future check-in, check for overlapping bookings
+    const isFutureBooking = checkInDateOnly > now;
+    
+    if (!isFutureBooking) {
+      // For immediate check-in, validate current room status
+      const unavailableRooms = rooms.filter((r) => r.status !== 'available');
+      if (unavailableRooms.length > 0) {
+        const numbers = unavailableRooms.map((r) => r.roomNumber).join(', ');
+        throw new Error(`Rooms ${numbers} are not available for check-in`);
+      }
+    }
+
+    // Check for conflicting bookings (active bookings that overlap with requested dates)
+    // A booking conflicts if:
+    // - It's not cancelled
+    // - It overlaps with the requested date range
+    // Two date ranges overlap if: (start1 < end2) AND (end1 > start2)
     const conflictingBookings = await Booking.find({
-      checkOutDate: null,
       cancelledAt: null,
       status: { $ne: 'CANCELLED' },
-      $or: [
-        { roomId: { $in: requestedRoomIds } },
-        { roomIds: { $in: requestedRoomIds } },
+      $and: [
+        {
+          $or: [
+            { roomId: { $in: requestedRoomIds } },
+            { roomIds: { $in: requestedRoomIds } },
+          ],
+        },
+        {
+          $or: [
+            // Active booking: check-in date is before requested checkout AND expected checkout is after requested check-in
+            {
+              checkOutDate: null,
+              checkInDate: { $lt: expectedCheckOutAt },
+              expectedCheckOutAt: { $gt: checkInDate },
+            },
+            // Checked out booking: check-in date is before requested checkout AND checkout date is after requested check-in
+            {
+              $and: [
+                { checkOutDate: { $ne: null } },
+                { checkInDate: { $lt: expectedCheckOutAt } },
+                { checkOutDate: { $gt: checkInDate } },
+              ],
+            },
+          ],
+        },
       ],
     })
       .populate('roomId', 'roomNumber')
@@ -568,24 +629,9 @@ export const bookingService = {
 
       throw new Error(
         conflictRooms
-          ? `Rooms ${conflictRooms} already have active bookings`
-          : 'One or more selected rooms already have active bookings'
+          ? `Rooms ${conflictRooms} are already booked for the selected dates`
+          : 'One or more selected rooms are already booked for the selected dates'
       );
-    }
-
-    // Validate and process expected checkout date
-    if (!data.expectedCheckOutAt) {
-      throw new Error('Expected check-out date is required');
-    }
-
-    const checkInDate = new Date();
-    const expectedCheckOutAt = typeof data.expectedCheckOutAt === 'string'
-      ? new Date(data.expectedCheckOutAt)
-      : data.expectedCheckOutAt;
-
-    // Validate expected checkout is after check-in
-    if (expectedCheckOutAt <= checkInDate) {
-      throw new Error('Expected check-out date must be after check-in date');
     }
 
     // Calculate intended nights (difference in nights, minimum 1)
@@ -668,11 +714,17 @@ export const bookingService = {
 
     const savedBooking = await booking.save();
 
-    // Update all room statuses to occupied
-    await Room.updateMany(
-      { _id: { $in: normalizedRoomIds } },
-      { status: 'occupied' }
-    );
+    // Only update room statuses to occupied if check-in date is today or in the past
+    // For future bookings, keep rooms as available until check-in date
+    // Reuse checkInDateOnly from earlier in the function
+    if (checkInDateOnly <= now) {
+      // Immediate check-in or past date: mark rooms as occupied
+      await Room.updateMany(
+        { _id: { $in: normalizedRoomIds } },
+        { status: 'occupied' }
+      );
+    }
+    // For future bookings, rooms remain available until check-in date
 
     // Populate and return
     return Booking.findById(savedBooking._id)

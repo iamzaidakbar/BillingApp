@@ -142,6 +142,7 @@ export interface CheckInDTO {
   roomIds?: string[];
   // Legacy single-room field for backward compatibility with older clients.
   roomId: string;
+  checkInDate?: Date | string; // Optional: Check-in date/time (defaults to current date for backward compatibility)
   expectedCheckOutAt: Date | string; // REQUIRED: Expected checkout date/time
   reasonForVisit?: string;
   numberOfGuests: number;
