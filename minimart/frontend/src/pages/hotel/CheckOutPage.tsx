@@ -840,7 +840,7 @@ export function CheckOutPage() {
 
       {/* Extend Checkout Date Modal */}
       {showExtendModal && selectedBooking && selectedRoom && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
             <div>
               <h2 className="text-xl font-bold text-white mb-2">Extend Checkout Date</h2>
@@ -940,7 +940,7 @@ export function CheckOutPage() {
 
       {/* Early Checkout Confirmation Modal */}
       {showEarlyCheckoutModal && selectedBooking && selectedRoom && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 max-w-md w-full space-y-4">
             <div>
               <h2 className="text-xl font-bold text-white mb-2">Early Checkout</h2>

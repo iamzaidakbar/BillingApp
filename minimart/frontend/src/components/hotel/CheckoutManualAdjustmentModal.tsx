@@ -109,7 +109,7 @@ export function CheckoutManualAdjustmentModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" style={{marginTop: '0'}}>
       <div className="bg-slate-900 rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl">
         <div className="p-5 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">

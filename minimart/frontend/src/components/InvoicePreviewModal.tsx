@@ -84,7 +84,7 @@ export function InvoicePreviewModal({ invoice, onClose }: InvoicePreviewModalPro
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
         <div className="bg-slate-900 rounded-2xl w-full max-w-2xl border border-slate-700 shadow-2xl p-12">
           <Loader text="Loading invoice..." />
         </div>
@@ -94,7 +94,7 @@ export function InvoicePreviewModal({ invoice, onClose }: InvoicePreviewModalPro
 
   if (!invoiceData) {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
         <div className="bg-slate-900 rounded-2xl w-full max-w-2xl border border-slate-700 shadow-2xl p-12">
           <div className="flex flex-col items-center gap-4">
             <p className="text-slate-400">Failed to load invoice data</p>
@@ -111,7 +111,7 @@ export function InvoicePreviewModal({ invoice, onClose }: InvoicePreviewModalPro
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
       <div className="bg-slate-900 rounded-2xl w-full max-w-3xl border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="p-6 border-b border-slate-800 flex items-center justify-between flex-shrink-0">

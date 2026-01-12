@@ -169,7 +169,7 @@ export function SilentCheckinApprovalModal({
   const availableRooms = rooms.filter((r) => r.status === 'available');
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 mt-0">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style={{marginTop: '0'}}>
       <div className="bg-slate-900 rounded-2xl w-full max-w-4xl border border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="p-6 border-b border-slate-800 flex items-center justify-between sticky top-0 bg-slate-900 z-10">
