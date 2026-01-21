@@ -1,6 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { LogIn, Lock, User, Mail, X } from 'lucide-react';
+import { LogIn, Lock, User, Mail, X, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import api, { auth } from '../lib/api';
 import showToast from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +25,13 @@ export function LoginPage() {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotPasswordUsername, setForgotPasswordUsername] = useState('');
   const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
+  const [showDemoCredentials, setShowDemoCredentials] = useState(false);
+
+  const fillDemoCredentials = () => {
+    setUsername('admin');
+    setPassword('admin123');
+    showToast.success('Demo credentials filled!');
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -194,6 +201,48 @@ export function LoginPage() {
               )}
             </button>
           </form>
+
+          {/* Demo Credentials Section */}
+          <div className="mt-6 border-t border-slate-700 pt-4">
+            <button
+              type="button"
+              onClick={() => setShowDemoCredentials(!showDemoCredentials)}
+              className="w-full flex items-center justify-between text-sm text-amber-400 hover:text-amber-300 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Eye className="w-4 h-4" />
+                Demo Credentials
+              </span>
+              {showDemoCredentials ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+            
+            {showDemoCredentials && (
+              <div className="mt-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400">Username:</span>
+                    <code className="text-amber-300 bg-slate-800 px-2 py-0.5 rounded font-mono">admin</code>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400">Password:</span>
+                    <code className="text-amber-300 bg-slate-800 px-2 py-0.5 rounded font-mono">admin123</code>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={fillDemoCredentials}
+                  className="w-full mt-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <LogIn className="w-4 h-4" />
+                  Use Demo Credentials
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Links */}
           <div className="mt-6 space-y-3 text-center">
