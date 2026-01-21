@@ -17,6 +17,7 @@
     "seed": "ts-node src/seed/seed.ts",
     "seed:admin": "ts-node src/scripts/seedAdmin.ts",
     "seed:hotel": "ts-node src/seed/runHotelSeed.ts",
+    "seed:demo": "ts-node src/seed/seedDemoData.ts",
     "migrate:indexes": "node migrations/create_indexes.js",
     "migrate:indexes:rollback": "node migrations/drop_indexes.js",
     "migrate:roomIds": "ts-node src/scripts/migrateRoomIds.ts"
