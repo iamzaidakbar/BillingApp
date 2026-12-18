@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { Plus, ImageIcon, AlertTriangle } from 'lucide-react';
+import { Plus, AlertTriangle } from 'lucide-react';
 import { Item } from '../types';
+import ProductImage from '../components/Item/ProductImage';
 
 interface POSItemCardProps {
   item: Item;
@@ -67,7 +68,7 @@ export const POSItemCard = memo(function POSItemCard({
 
       {/* Thumbnail / Image placeholder */}
       <div className="w-full h-16 rounded-lg bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center mb-3 overflow-hidden relative">
-        <ImageIcon className="w-6 h-6 text-slate-600" />
+        <ProductImage name={item.name} category={categoryName} imageUrl={item.imageUrl} />
         {/* Add button overlay on hover */}
         {!isDisabled && !cannotAddMore && (
           <div className="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/90 flex items-center justify-center transition-all duration-200">

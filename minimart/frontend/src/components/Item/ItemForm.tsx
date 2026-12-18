@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import { Item, Category } from '../../types';
+import { uploadImageToCloudinary } from '../../utils/cloudinary';
 
 const itemSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
@@ -10,6 +12,7 @@ const itemSchema = z.object({
   unitPrice: z.coerce.number().min(0, 'Price must be non-negative'),
   taxRate: z.coerce.number().min(0).max(100, 'Tax rate must be 0-100').optional(),
   sku: z.string().max(50).optional(),
+  imageUrl: z.union([z.literal(''), z.string().url('Enter a valid image URL')]).optional(),
   stockLevel: z.coerce.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
@@ -25,6 +28,9 @@ interface ItemFormProps {
 }
 
 export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: ItemFormProps) {
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageError, setImageError] = useState('');
+  const [imagePreview, setImagePreview] = useState(item?.imageUrl || '');
   const getCategoryId = () => {
     if (!item) return '';
     if (typeof item.categoryId === 'string') return item.categoryId;
@@ -34,6 +40,8 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ItemFormData>({
     resolver: zodResolver(itemSchema),
@@ -43,10 +51,35 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
       unitPrice: item?.unitPrice || 0,
       taxRate: item?.taxRate || 0,
       sku: item?.sku || '',
+      imageUrl: item?.imageUrl || '',
       stockLevel: item?.stockLevel || 0,
       isActive: item?.isActive ?? true,
     },
   });
+
+  const imageUrl = watch('imageUrl');
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(imageUrl || '');
+      return;
+    }
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [imageFile, imageUrl]);
+
+  const submitForm = async (data: ItemFormData) => {
+    setImageError('');
+    try {
+      const uploadedImageUrl = imageFile
+        ? await uploadImageToCloudinary(imageFile, 'item-images')
+        : data.imageUrl;
+      await onSubmit({ ...data, imageUrl: uploadedImageUrl ?? data.imageUrl });
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'Image upload failed');
+    }
+  };
 
   const activeCategories = categories.filter((cat) => cat.isActive);
 
@@ -67,7 +100,7 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <form onSubmit={handleSubmit(submitForm)} className="p-4 sm:p-6 space-y-4 sm:space-y-5">
           {/* Name Field */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -84,6 +117,65 @@ export function ItemForm({ item, categories, onSubmit, onCancel, isLoading }: It
             {errors.name && (
               <p className="mt-2 text-sm text-red-400">{errors.name.message}</p>
             )}
+          </div>
+
+          {/* Product image */}
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Product Image</label>
+            {imagePreview && (
+              <div className="mb-3 flex items-center gap-3">
+                <img src={imagePreview} alt="Product preview" className="w-20 h-20 rounded-lg object-cover border border-slate-700" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageFile(null);
+                    setImagePreview('');
+                    setValue('imageUrl', '');
+                  }}
+                  className="text-sm text-red-400 hover:text-red-300"
+                >
+                  Remove image
+                </button>
+              </div>
+            )}
+            <label className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-slate-800 border border-dashed border-slate-600 rounded-xl text-slate-300 hover:border-emerald-500 cursor-pointer transition-colors">
+              <ImagePlus className="w-4 h-4" />
+              <span>{imageFile ? imageFile.name : 'Choose an image to upload'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (!file.type.startsWith('image/')) {
+                    setImageError('Choose an image file.');
+                    return;
+                  }
+                  if (file.size > 5 * 1024 * 1024) {
+                    setImageError('Image must be 5 MB or smaller.');
+                    return;
+                  }
+                  setImageError('');
+                  setImageFile(file);
+                }}
+              />
+            </label>
+            <div className="mt-2">
+              <input
+                {...register('imageUrl')}
+                type="url"
+                placeholder="Or paste an image URL"
+                onChange={(event) => {
+                  setImageFile(null);
+                  register('imageUrl').onChange(event);
+                }}
+                className={`w-full px-3 py-2.5 bg-slate-800 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 ${errors.imageUrl ? 'border-red-500' : 'border-slate-700'}`}
+              />
+            </div>
+            {errors.imageUrl && <p className="mt-2 text-sm text-red-400">{errors.imageUrl.message}</p>}
+            {imageError && <p className="mt-2 text-sm text-red-400">{imageError}</p>}
+            <p className="mt-1 text-xs text-slate-500">Images are uploaded to Cloudinary. Maximum file size: 5 MB.</p>
           </div>
 
           {/* Category Field */}

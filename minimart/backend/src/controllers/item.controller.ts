@@ -75,7 +75,7 @@ export const itemController = {
    */
   async create(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
-      const { name, categoryId, unitPrice, taxRate, sku, stockLevel } = req.body as CreateItemDTO;
+      const { name, categoryId, unitPrice, taxRate, sku, imageUrl, stockLevel } = req.body as CreateItemDTO;
 
       // Validation
       if (!name || typeof name !== 'string' || name.trim() === '') {
@@ -112,6 +112,7 @@ export const itemController = {
           unitPrice,
           taxRate: taxRate ?? 0,
           sku: sku?.trim(),
+          imageUrl: typeof imageUrl === 'string' ? imageUrl.trim() : undefined,
           stockLevel: stockLevel ?? 0,
         },
         req.admin?.adminId
@@ -157,7 +158,7 @@ export const itemController = {
   async update(req: Request & AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const { name, categoryId, unitPrice, taxRate, sku, isActive, stockLevel } = req.body as UpdateItemDTO;
+      const { name, categoryId, unitPrice, taxRate, sku, imageUrl, isActive, stockLevel } = req.body as UpdateItemDTO;
 
       // Build update object with only provided fields
       const updateData: UpdateItemDTO = {};
@@ -204,6 +205,10 @@ export const itemController = {
 
       if (sku !== undefined) {
         updateData.sku = sku?.trim();
+      }
+
+      if (imageUrl !== undefined) {
+        updateData.imageUrl = typeof imageUrl === 'string' ? imageUrl.trim() : undefined;
       }
 
       if (isActive !== undefined) {

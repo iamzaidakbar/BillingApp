@@ -7,7 +7,7 @@ import createNotification from '../utils/createNotification';
 const LOW_STOCK_THRESHOLD = 5;
 
 // Fields to select for list queries (exclude heavy fields if any)
-const LIST_SELECT_FIELDS = '_id name categoryId unitPrice taxRate sku isActive stockLevel createdAt updatedAt';
+const LIST_SELECT_FIELDS = '_id name categoryId unitPrice taxRate sku imageUrl isActive stockLevel createdAt updatedAt';
 
 export const itemService = {
   /**

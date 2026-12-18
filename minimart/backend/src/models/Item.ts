@@ -29,6 +29,10 @@ const ItemSchema = new Schema<IItemDocument>(
       trim: true,
       sparse: true,
     },
+    imageUrl: {
+      type: String,
+      trim: true,
+    },
     isActive: {
       type: Boolean,
       default: true,

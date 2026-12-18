@@ -1,6 +1,7 @@
 import { Edit2, Trash2, Package } from 'lucide-react';
 import { Item, Category } from '../../types';
 import { Loader } from '../ui/Loader';
+import ProductImage from './ProductImage';
 
 interface ItemListProps {
   items: Item[];
@@ -68,8 +69,12 @@ export function ItemList({ items, onEdit, onDelete, isLoading }: ItemListProps) 
               >
                 <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                   <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
-                      <Package className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {typeof item.categoryId === 'string' ? (
+                        <ProductImage name={item.name} imageUrl={item.imageUrl} />
+                      ) : (
+                        <ProductImage name={item.name} category={item.categoryId.name} imageUrl={item.imageUrl} />
+                      )}
                     </div>
                     <div className="min-w-0">
                       <p className="font-medium text-white text-sm sm:text-base truncate">{item.name}</p>

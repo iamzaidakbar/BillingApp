@@ -6,6 +6,7 @@ export interface IItem {
   unitPrice: number;
   taxRate: number;
   sku?: string;
+  imageUrl?: string;
   isActive: boolean;
   stockLevel: number;
 }
@@ -24,6 +25,7 @@ export interface CreateItemDTO {
   unitPrice: number;
   taxRate?: number;
   sku?: string;
+  imageUrl?: string;
   stockLevel?: number;
 }
 
@@ -33,6 +35,7 @@ export interface UpdateItemDTO {
   unitPrice?: number;
   taxRate?: number;
   sku?: string;
+  imageUrl?: string;
   isActive?: boolean;
   stockLevel?: number;
 }
